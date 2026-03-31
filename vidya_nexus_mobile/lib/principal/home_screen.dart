@@ -1,0 +1,93 @@
+import 'package:flutter/material.dart';
+import 'package:persistent_bottom_nav_bar/persistent_bottom_nav_bar.dart';
+
+import '../services/logout_service.dart';
+import '../theme/colors.dart';
+import '../widgets/auth_scope.dart';
+import 'dashboard_screen.dart';
+import 'holidays_screen.dart';
+import 'profile_screen.dart';
+
+class PrincipalHomeScreen extends StatefulWidget {
+  const PrincipalHomeScreen({super.key});
+
+  @override
+  State<PrincipalHomeScreen> createState() => _PrincipalHomeScreenState();
+}
+
+class _PrincipalHomeScreenState extends State<PrincipalHomeScreen> {
+  late final PersistentTabController _tabController;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = PersistentTabController(initialIndex: 0);
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  List<Widget> _buildScreens() {
+    return [
+      const PrincipalDashboardScreen(),
+      const HolidaysScreen(),
+      const PrincipalProfileScreen(),
+    ];
+  }
+
+  List<PersistentBottomNavBarItem> _navBarItems() {
+    return [
+      PersistentBottomNavBarItem(
+        icon: const Icon(Icons.dashboard_rounded),
+        title: 'Dashboard',
+        activeColorPrimary: AppColors.primary,
+        inactiveColorPrimary: AppColors.mutedText,
+      ),
+      PersistentBottomNavBarItem(
+        icon: const Icon(Icons.calendar_month_rounded),
+        title: 'Holidays',
+        activeColorPrimary: AppColors.primary,
+        inactiveColorPrimary: AppColors.mutedText,
+      ),
+      PersistentBottomNavBarItem(
+        icon: const Icon(Icons.person_rounded),
+        title: 'Profile',
+        activeColorPrimary: AppColors.primary,
+        inactiveColorPrimary: AppColors.mutedText,
+      ),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AuthScope(
+      controller: AuthScope.read(context),
+      child: LogoutScope(
+        child: PersistentTabView(
+          context,
+          controller: _tabController,
+          screens: _buildScreens(),
+          items: _navBarItems(),
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          handleAndroidBackButtonPress: true,
+          resizeToAvoidBottomInset: true,
+          stateManagement: true,
+          navBarStyle: NavBarStyle.style6,
+          decoration: NavBarDecoration(
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x14000000),
+                blurRadius: 20,
+                offset: Offset(0, -4),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
