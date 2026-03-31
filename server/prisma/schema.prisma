@@ -1,0 +1,497 @@
+// ==============================
+// Prisma + Neon PostgreSQL Setup
+// ==============================
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==============================
+// ENUMS
+// ==============================
+
+enum SyllabusType {
+  CBSE
+  ICSE
+  STATE
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  ADMIN
+  PRINCIPAL
+  TEACHER
+  PARENT
+  ACCOUNTANT
+  LIBRARIAN
+  LAB_INSTRUCTOR
+  MANAGEMENT_HEAD
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  PROMOTED
+  LEFT
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+}
+
+enum InvoiceType {
+  RECEIVABLE
+  PAYABLE
+}
+
+enum InvoiceStatus {
+  PENDING
+  PAID
+  CANCELLED
+}
+
+enum AssetStatus {
+  ACTIVE
+  UNDER_MAINTENANCE
+  DAMAGED
+  LOST
+  DISPOSED
+}
+
+// ==============================
+// ORGANIZATION & BRANCH
+// ==============================
+
+model Organization {
+  id        String   @id @default(uuid())
+  name      String
+  code      String   @unique
+  branches  Branch[]
+  createdAt DateTime @default(now())
+}
+
+model Branch {
+  id             String        @id @default(uuid())
+  organizationId String
+  name           String
+  address        String?
+  syllabusType   SyllabusType
+
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+  academicYears  AcademicYear[]
+  users          User[]
+  assets         Asset[]
+  timetableStructures TimetableStructure[]
+
+  createdAt DateTime @default(now())
+}
+
+// ==============================
+// ACADEMIC YEAR CORE
+// ==============================
+
+model AcademicYear {
+  id        String   @id @default(uuid())
+  branchId  String
+  name      String
+  startDate DateTime
+  endDate   DateTime
+  isActive  Boolean  @default(false)
+
+  branch          Branch           @relation(fields: [branchId], references: [id])
+  classSections   ClassSection[]
+  enrollments     StudentEnrollment[]
+  timetables      TimetableEntry[]
+  attendances     Attendance[]
+  invoices        Invoice[]
+
+  @@unique([branchId, name])
+}
+
+// ==============================
+// GRADE & CLASS STRUCTURE
+// ==============================
+
+model Grade {
+  id           String        @id @default(uuid())
+  syllabusType SyllabusType
+  label        String
+  displayOrder Int           @default(0)
+  sections     ClassSection[]
+}
+
+model ClassSection {
+  id             String   @id @default(uuid())
+  academicYearId String
+  gradeId        String
+  section        String
+  classCode      String
+
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
+  grade        Grade        @relation(fields: [gradeId], references: [id])
+
+  students     StudentEnrollment[]
+  teacherLinks TeacherAssignment[]
+  timetable    TimetableEntry[]
+  attendances  Attendance[]
+
+  @@unique([academicYearId, gradeId, section])
+}
+
+// ==============================
+// USERS & AUTH
+// ==============================
+
+model User {
+  id           String   @id @default(uuid())
+  branchId     String
+  name         String
+  phone        String?
+  email        String?  @unique
+  passwordHash String?
+  role         UserRole
+  isActive     Boolean  @default(true)
+
+  branch Branch @relation(fields: [branchId], references: [id])
+
+  sentMemos         Memo[]              @relation("MemoSender")
+  memoRecipients    MemoRecipient[]
+  teacherAssignments TeacherAssignment[]
+  timetableEntries  TimetableEntry[]
+  attendancesMarked Attendance[]
+
+  refreshTokens RefreshToken[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ==============================
+// STUDENTS & PARENTS
+// ==============================
+
+model Student {
+  id           String   @id @default(uuid())
+  admissionNo  String   @unique
+  fullName     String
+  dateOfBirth  DateTime?
+  gender       String?
+  bloodGroup   String?
+  address      String?
+  photoUrl     String?
+
+  enrollments StudentEnrollment[]
+  guardians   Guardian[]
+  attendances Attendance[]
+  invoices    Invoice[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model StudentEnrollment {
+  id             String            @id @default(uuid())
+  studentId      String
+  academicYearId String
+  classSectionId String
+  rollNumber     String?
+  status         EnrollmentStatus  @default(ACTIVE)
+
+  student      Student      @relation(fields: [studentId], references: [id])
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
+  classSection ClassSection @relation(fields: [classSectionId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@unique([studentId, academicYearId])
+}
+
+model Guardian {
+  id           String @id @default(uuid())
+  studentId    String
+  name         String
+  relationship String
+  phone        String
+  email        String?
+  isEmergency  Boolean @default(false)
+
+  student Student @relation(fields: [studentId], references: [id])
+}
+
+// ==============================
+// SUBJECTS
+// ==============================
+
+model Subject {
+  id           String        @id @default(uuid())
+  syllabusType SyllabusType
+  name         String
+  code         String?
+
+  teacherAssignments TeacherAssignment[]
+  timetableEntries   TimetableEntry[]
+}
+
+// ==============================
+// TEACHER ASSIGNMENT & SUBSTITUTE
+// ==============================
+
+model TeacherAssignment {
+  id             String    @id @default(uuid())
+  teacherId      String
+  classSectionId String
+  subjectId      String
+  startDate      DateTime
+  endDate        DateTime?
+  isSubstitute   Boolean   @default(false)
+  substituteFor  String?
+
+  teacher      User         @relation(fields: [teacherId], references: [id])
+  classSection ClassSection @relation(fields: [classSectionId], references: [id])
+  subject      Subject      @relation(fields: [subjectId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+// ==============================
+// TIMETABLE
+// ==============================
+
+model TimetableStructure {
+  id       String   @id @default(uuid())
+  branchId String
+  name     String
+
+  branch   Branch            @relation(fields: [branchId], references: [id])
+  periods  TimetablePeriod[]
+}
+
+model TimetablePeriod {
+  id          String   @id @default(uuid())
+  structureId String
+  label       String
+  periodOrder Int
+  startTime   String
+  endTime     String
+
+  structure       TimetableStructure @relation(fields: [structureId], references: [id])
+  timetableEntries TimetableEntry[]
+}
+
+model TimetableEntry {
+  id             String   @id @default(uuid())
+  academicYearId String
+  classSectionId String
+  subjectId      String
+  teacherId      String
+  periodId       String
+  dayOfWeek      Int
+
+  academicYear AcademicYear     @relation(fields: [academicYearId], references: [id])
+  classSection ClassSection     @relation(fields: [classSectionId], references: [id])
+  subject      Subject          @relation(fields: [subjectId], references: [id])
+  teacher      User             @relation(fields: [teacherId], references: [id])
+  period       TimetablePeriod  @relation(fields: [periodId], references: [id])
+
+  @@unique([classSectionId, periodId, dayOfWeek])
+}
+
+// ==============================
+// ATTENDANCE
+// ==============================
+
+model Attendance {
+  id             String           @id @default(uuid())
+  studentId      String
+  academicYearId String
+  classSectionId String
+  date           DateTime
+  status         AttendanceStatus
+  markedById     String
+  notes          String?
+
+  student      Student      @relation(fields: [studentId], references: [id])
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
+  classSection ClassSection @relation(fields: [classSectionId], references: [id])
+  markedBy     User         @relation(fields: [markedById], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@unique([studentId, date])
+}
+
+// ==============================
+// FINANCE – UNIFIED INVOICES
+// ==============================
+
+model Invoice {
+  id             String        @id @default(uuid())
+  invoiceNo      String        @unique
+  academicYearId String
+  type           InvoiceType
+  amount         Float
+  paidAmount     Float         @default(0)
+  status         InvoiceStatus @default(PENDING)
+  dueDate        DateTime
+  description    String?
+
+  studentId String?
+  staffId   String?
+  vendorId  String?
+  assetId   String?
+
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
+  student      Student?     @relation(fields: [studentId], references: [id])
+  vendor       Vendor?      @relation(fields: [vendorId], references: [id])
+  asset        Asset?       @relation(fields: [assetId], references: [id])
+
+  payments Payment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Payment {
+  id          String   @id @default(uuid())
+  paymentNo   String   @unique
+  invoiceId   String
+  amount      Float
+  method      String
+  reference   String?
+  paymentDate DateTime @default(now())
+  notes       String?
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+// ==============================
+// VENDORS
+// ==============================
+
+model Vendor {
+  id          String  @id @default(uuid())
+  code        String  @unique
+  name        String
+  contactName String?
+  phone       String
+  email       String?
+  address     String?
+  gstin       String?
+  isActive    Boolean @default(true)
+
+  invoices    Invoice[]
+  maintenance AssetMaintenance[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ==============================
+// ASSET MANAGEMENT
+// ==============================
+
+model AssetCategory {
+  id   String  @id @default(uuid())
+  name String  @unique
+  type String?
+
+  assets Asset[]
+}
+
+model Asset {
+  id           String      @id @default(uuid())
+  assetCode    String      @unique
+  categoryId   String
+  branchId     String
+  name         String
+  description  String?
+  purchaseDate DateTime?
+  purchaseCost Float       @default(0)
+  currentValue Float       @default(0)
+  location     String?
+  status       AssetStatus @default(ACTIVE)
+
+  category AssetCategory @relation(fields: [categoryId], references: [id])
+  branch   Branch        @relation(fields: [branchId], references: [id])
+
+  borrows     AssetBorrowLog[]
+  maintenance AssetMaintenance[]
+  invoices    Invoice[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AssetBorrowLog {
+  id         String    @id @default(uuid())
+  assetId    String
+  borrowerId String
+  borrowerName String
+  issueDate  DateTime  @default(now())
+  dueDate    DateTime?
+  returnDate DateTime?
+  notes      String?
+
+  asset Asset @relation(fields: [assetId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+model AssetMaintenance {
+  id          String   @id @default(uuid())
+  assetId     String
+  vendorId    String?
+  cost        Float
+  description String
+  date        DateTime @default(now())
+
+  asset  Asset   @relation(fields: [assetId], references: [id])
+  vendor Vendor? @relation(fields: [vendorId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+// ==============================
+// MEMOS & ACKNOWLEDGEMENT
+// ==============================
+
+model Memo {
+  id        String   @id @default(uuid())
+  title     String
+  content   String
+  senderId  String
+  priority  String   @default("NORMAL")
+
+  sender     User            @relation("MemoSender", fields: [senderId], references: [id])
+  recipients MemoRecipient[]
+
+  createdAt DateTime @default(now())
+}
+
+model MemoRecipient {
+  id             String    @id @default(uuid())
+  memoId         String
+  userId         String
+  acknowledgedAt DateTime?
+
+  memo Memo @relation(fields: [memoId], references: [id])
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([memoId, userId])
+}
