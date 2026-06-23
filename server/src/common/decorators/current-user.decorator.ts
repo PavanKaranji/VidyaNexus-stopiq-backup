@@ -2,7 +2,10 @@ import { createParamDecorator, ExecutionContext } from '@nestjs/common';
 
 export interface CurrentUserPayload {
     userId: string;
-    branchId: string;
+    firebaseUid?: string;
+    branchId?: string;
+    organizationId?: string;
+    tenantId?: string;
     role: string;
     email?: string;
 }

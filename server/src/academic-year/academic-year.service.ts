@@ -1,10 +1,14 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { OnboardingService } from '../onboarding';
 import { PrismaService } from '../prisma';
 import { CreateAcademicYearDto, UpdateAcademicYearDto } from './dto';
 
 @Injectable()
 export class AcademicYearService {
-    constructor(private prisma: PrismaService) { }
+    constructor(
+        private prisma: PrismaService,
+        private readonly onboardingService: OnboardingService,
+    ) { }
 
     async create(dto: CreateAcademicYearDto) {
         // Validate branch exists
@@ -15,8 +19,11 @@ export class AcademicYearService {
             throw new NotFoundException(`Branch with ID ${dto.branchId} not found`);
         }
 
-        return this.prisma.academicYear.create({
+        await this.onboardingService.ensureStepReady(branch.organizationId, 'ACADEMIC_YEAR_CREATED');
+
+        const academicYear = await this.prisma.academicYear.create({
             data: {
+                tenantId: branch.organizationId,
                 branchId: dto.branchId,
                 name: dto.name,
                 startDate: new Date(dto.startDate),
@@ -25,6 +32,13 @@ export class AcademicYearService {
             },
             include: { branch: true },
         });
+
+        await this.onboardingService.markStepCompleted(branch.organizationId, 'ACADEMIC_YEAR_CREATED', {
+            branchId: dto.branchId,
+            academicYearId: academicYear.id,
+        });
+
+        return academicYear;
     }
 
     async findAll(branchId: string) {

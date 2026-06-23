@@ -8,6 +8,7 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.AcademicYearModule = void 0;
 const common_1 = require("@nestjs/common");
+const onboarding_1 = require("../onboarding");
 const academic_year_service_1 = require("./academic-year.service");
 const academic_year_controller_1 = require("./academic-year.controller");
 let AcademicYearModule = class AcademicYearModule {
@@ -15,6 +16,7 @@ let AcademicYearModule = class AcademicYearModule {
 exports.AcademicYearModule = AcademicYearModule;
 exports.AcademicYearModule = AcademicYearModule = __decorate([
     (0, common_1.Module)({
+        imports: [onboarding_1.OnboardingModule],
         controllers: [academic_year_controller_1.AcademicYearController],
         providers: [academic_year_service_1.AcademicYearService],
         exports: [academic_year_service_1.AcademicYearService],

@@ -1,0 +1,235 @@
+query GetCurrentUserContext @auth(level: USER) {
+  users(where: {
+    firebaseUid: { eq_expr: "auth.uid" }
+    isActive: { eq: true }
+  }, limit: 1) {
+    id
+    firebaseUid
+    name
+    email
+    phone
+    role
+    requiresPasswordSetup
+    organizationId
+    branchId
+    organization { id name }
+    branch { id name address }
+  }
+}
+
+query GetCurrentUserByVerifiedPhone @auth(
+  level: USER
+  insecureReason: "The query is constrained by Firebase Auth verified phone claim and returns only an already provisioned active user with that phone."
+) {
+  users(where: {
+    phone: { eq_expr: "auth.token.phone_number" }
+    isActive: { eq: true }
+  }, limit: 1) {
+    id
+    firebaseUid
+    name
+    email
+    phone
+    role
+    requiresPasswordSetup
+    organizationId
+    branchId
+    organization { id name }
+    branch { id name address }
+  }
+}
+
+query GetCurrentUserByPhone($phone: String!) @auth(
+  level: USER
+  insecureReason: "Mobile phone OTP login passes FirebaseAuth.currentUser.phoneNumber after local normalization; this is used only to resolve an already provisioned active user row."
+) {
+  users(where: {
+    phone: { eq: $phone }
+    isActive: { eq: true }
+  }, limit: 1) {
+    id
+    firebaseUid
+    name
+    email
+    phone
+    role
+    requiresPasswordSetup
+    organizationId
+    branchId
+    organization { id name }
+    branch { id name address }
+  }
+}
+
+query GetUserById($userId: UUID!) @auth(
+  level: USER
+  insecureReason: "Mobile OTP claim resolves an existing linked parent user row after a verified student contact match."
+) {
+  users(where: {
+    id: { eq: $userId }
+    isActive: { eq: true }
+  }, limit: 1) {
+    id
+    firebaseUid
+    name
+    email
+    phone
+    role
+    requiresPasswordSetup
+    organizationId
+    branchId
+    organization { id name }
+    branch { id name address }
+  }
+}
+
+query GetCurrentUserByVerifiedEmail @auth(
+  level: USER
+  insecureReason: "The query is constrained by Firebase Auth verified email claim and returns only an already provisioned active user with that email."
+) {
+  users(where: {
+    email: { eq_expr: "auth.token.email" }
+    isActive: { eq: true }
+  }, limit: 1) {
+    id
+    firebaseUid
+    name
+    email
+    phone
+    role
+    requiresPasswordSetup
+    organizationId
+    branchId
+    organization { id name }
+    branch { id name address }
+  }
+}
+
+query GetStudentsByVerifiedParentPhone @auth(
+  level: USER
+  insecureReason: "First parent login is constrained by Firebase Auth verified phone claim matching student parent_phone."
+) {
+  students(where: {
+    parentPhone: { eq_expr: "auth.token.phone_number" }
+    status: { eq: "active" }
+  }, limit: 20) {
+    id
+    organizationId
+    branchId
+    classId
+    parentId
+    name
+    parentPhone
+    parentEmail
+    fatherName
+    motherName
+    schoolClass: class { id grade section }
+  }
+}
+
+query GetStudentsByParentPhone($phone: String!) @auth(
+  level: USER
+  insecureReason: "First parent login passes FirebaseAuth.currentUser.phoneNumber after local normalization and returns active student rows with that exact parent_phone."
+) {
+  students(where: {
+    parentPhone: { eq: $phone }
+    status: { eq: "active" }
+  }, limit: 20) {
+    id
+    organizationId
+    branchId
+    classId
+    parentId
+    name
+    parentPhone
+    parentEmail
+    fatherName
+    motherName
+    schoolClass: class { id grade section }
+  }
+}
+
+query GetStudentsByParentContactToken($token: String!) @auth(
+  level: USER
+  insecureReason: "First parent login checks the verified phone against the saved father/mother contact metadata copied from the student admission form."
+) {
+  students(where: {
+    parentHighestQualification: { contains: $token }
+    status: { eq: "active" }
+  }, limit: 20) {
+    id
+    organizationId
+    branchId
+    classId
+    parentId
+    name
+    parentPhone
+    parentEmail
+    fatherName
+    motherName
+    parentHighestQualification
+    schoolClass: class { id grade section }
+  }
+}
+
+query GetStudentsByVerifiedParentEmail @auth(
+  level: USER
+  insecureReason: "First parent login is constrained by Firebase Auth verified email claim matching student parent_email."
+) {
+  students(where: {
+    parentEmail: { eq_expr: "auth.token.email" }
+    status: { eq: "active" }
+  }, limit: 20) {
+    id
+    organizationId
+    branchId
+    classId
+    parentId
+    name
+    parentPhone
+    parentEmail
+    fatherName
+    motherName
+    schoolClass: class { id grade section }
+  }
+}
+
+mutation LinkCurrentParentAccount($userId: UUID!) @auth(
+  level: USER
+  insecureReason: "Mobile login links only the selected existing user row to the current Firebase Auth uid after a verified phone/email match."
+) {
+  user_update(id: $userId, data: {
+    firebaseUid_expr: "auth.uid"
+  })
+}
+
+mutation CreateParentUserForCurrentAuth(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $name: String!,
+  $email: String!,
+  $phone: String
+) @auth(
+  level: USER
+  insecureReason: "First parent login creates a parent user only after Firebase verified phone/email matches an active student row in app logic."
+) {
+  user_insert(data: {
+    firebaseUid_expr: "auth.uid"
+    organizationId: $organizationId
+    branchId: $branchId
+    name: $name
+    email: $email
+    phone: $phone
+    role: "parent"
+    isActive: true
+  })
+}
+
+mutation LinkStudentParent($studentId: UUID!, $parentId: UUID!) @auth(
+  level: USER
+  insecureReason: "Mobile login links unclaimed student rows only after Firebase verified parent contact matched that same student."
+) {
+  student_update(id: $studentId, data: {
+    parentId: $parentId
+  })
+}

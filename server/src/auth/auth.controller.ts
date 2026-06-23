@@ -1,6 +1,6 @@
 import { Controller, Post, Body, HttpCode, HttpStatus, UseGuards, Get } from '@nestjs/common';
 import { AuthService } from './auth.service';
-import { LoginDto, RefreshTokenDto, RegisterDto } from './dto';
+import { FirebaseAuthDto, LoginDto, RefreshTokenDto, RegisterDto, VerifyOtpDto } from './dto';
 import { Public, Roles, CurrentUser } from '../common/decorators';
 import type { CurrentUserPayload } from '../common/decorators';
 import { UserRole } from '@prisma/client';
@@ -20,6 +20,20 @@ export class AuthController {
     @Post('register')
     async register(@Body() dto: RegisterDto) {
         return this.authService.register(dto);
+    }
+
+    @Public()
+    @Post('firebase')
+    @HttpCode(HttpStatus.OK)
+    async authenticateWithFirebase(@Body() dto: FirebaseAuthDto) {
+        return this.authService.authenticateWithFirebase(dto);
+    }
+
+    @Public()
+    @Post('verify-otp')
+    @HttpCode(HttpStatus.OK)
+    async verifyOtp(@Body() dto: VerifyOtpDto) {
+        return this.authService.verifyOtp(dto);
     }
 
     @Public()

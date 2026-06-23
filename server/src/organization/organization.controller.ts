@@ -21,7 +21,7 @@ export class OrganizationController {
     }
 
     @Get(':id')
-    @Roles(UserRole.SUPER_ADMIN, UserRole.MANAGEMENT_HEAD, UserRole.ADMIN)
+    @Roles(UserRole.SUPER_ADMIN, UserRole.MANAGEMENT_HEAD, UserRole.ORG_ADMIN)
     findOne(@Param('id') id: string) {
         return this.organizationService.findOne(id);
     }

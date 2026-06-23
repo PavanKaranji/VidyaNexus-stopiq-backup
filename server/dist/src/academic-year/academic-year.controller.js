@@ -51,7 +51,7 @@ let AcademicYearController = class AcademicYearController {
 exports.AcademicYearController = AcademicYearController;
 __decorate([
     (0, common_1.Post)(),
-    (0, decorators_1.Roles)(client_1.UserRole.SUPER_ADMIN, client_1.UserRole.ADMIN),
+    (0, decorators_1.Roles)(client_1.UserRole.PRINCIPAL, client_1.UserRole.ORG_ADMIN),
     __param(0, (0, common_1.Body)()),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [dto_1.CreateAcademicYearDto]),
@@ -80,7 +80,7 @@ __decorate([
 ], AcademicYearController.prototype, "findOne", null);
 __decorate([
     (0, common_1.Patch)(':id'),
-    (0, decorators_1.Roles)(client_1.UserRole.SUPER_ADMIN, client_1.UserRole.ADMIN),
+    (0, decorators_1.Roles)(client_1.UserRole.PRINCIPAL, client_1.UserRole.ORG_ADMIN),
     __param(0, (0, common_1.Param)('id')),
     __param(1, (0, common_1.Body)()),
     __metadata("design:type", Function),
@@ -89,7 +89,7 @@ __decorate([
 ], AcademicYearController.prototype, "update", null);
 __decorate([
     (0, common_1.Post)(':id/activate'),
-    (0, decorators_1.Roles)(client_1.UserRole.SUPER_ADMIN, client_1.UserRole.ADMIN),
+    (0, decorators_1.Roles)(client_1.UserRole.PRINCIPAL, client_1.UserRole.ORG_ADMIN),
     __param(0, (0, common_1.Param)('id')),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [String]),
@@ -97,7 +97,7 @@ __decorate([
 ], AcademicYearController.prototype, "activate", null);
 __decorate([
     (0, common_1.Post)(':id/deactivate'),
-    (0, decorators_1.Roles)(client_1.UserRole.SUPER_ADMIN, client_1.UserRole.ADMIN),
+    (0, decorators_1.Roles)(client_1.UserRole.PRINCIPAL, client_1.UserRole.ORG_ADMIN),
     __param(0, (0, common_1.Param)('id')),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [String]),

@@ -1,0 +1,5 @@
+connectorId: mobileauth
+generate:
+  dartSdk:
+    outputDir: ../../mobile/lib/dataconnect-auth-sdk
+    package: vidyanexus_mobileauth

@@ -1,16 +1,23 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { OnboardingService } from '../onboarding';
 import { PrismaService } from '../prisma';
 import { CreateOrganizationDto, UpdateOrganizationDto } from './dto';
 
 @Injectable()
 export class OrganizationService {
-    constructor(private prisma: PrismaService) { }
+    constructor(
+        private prisma: PrismaService,
+        private readonly onboardingService: OnboardingService,
+    ) { }
 
     async create(dto: CreateOrganizationDto) {
-        return this.prisma.organization.create({
+        const organization = await this.prisma.organization.create({
             data: dto,
             include: { branches: true },
         });
+
+        await this.onboardingService.initializeForOrganization(organization.id);
+        return organization;
     }
 
     async findAll() {

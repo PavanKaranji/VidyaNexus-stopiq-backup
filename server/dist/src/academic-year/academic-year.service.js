@@ -11,11 +11,14 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.AcademicYearService = void 0;
 const common_1 = require("@nestjs/common");
+const onboarding_1 = require("../onboarding");
 const prisma_1 = require("../prisma");
 let AcademicYearService = class AcademicYearService {
     prisma;
-    constructor(prisma) {
+    onboardingService;
+    constructor(prisma, onboardingService) {
         this.prisma = prisma;
+        this.onboardingService = onboardingService;
     }
     async create(dto) {
         const branch = await this.prisma.branch.findUnique({
@@ -24,8 +27,10 @@ let AcademicYearService = class AcademicYearService {
         if (!branch) {
             throw new common_1.NotFoundException(`Branch with ID ${dto.branchId} not found`);
         }
-        return this.prisma.academicYear.create({
+        await this.onboardingService.ensureStepReady(branch.organizationId, 'ACADEMIC_YEAR_CREATED');
+        const academicYear = await this.prisma.academicYear.create({
             data: {
+                tenantId: branch.organizationId,
                 branchId: dto.branchId,
                 name: dto.name,
                 startDate: new Date(dto.startDate),
@@ -34,6 +39,11 @@ let AcademicYearService = class AcademicYearService {
             },
             include: { branch: true },
         });
+        await this.onboardingService.markStepCompleted(branch.organizationId, 'ACADEMIC_YEAR_CREATED', {
+            branchId: dto.branchId,
+            academicYearId: academicYear.id,
+        });
+        return academicYear;
     }
     async findAll(branchId) {
         return this.prisma.academicYear.findMany({
@@ -125,6 +135,7 @@ let AcademicYearService = class AcademicYearService {
 exports.AcademicYearService = AcademicYearService;
 exports.AcademicYearService = AcademicYearService = __decorate([
     (0, common_1.Injectable)(),
-    __metadata("design:paramtypes", [prisma_1.PrismaService])
+    __metadata("design:paramtypes", [prisma_1.PrismaService,
+        onboarding_1.OnboardingService])
 ], AcademicYearService);
 //# sourceMappingURL=academic-year.service.js.map

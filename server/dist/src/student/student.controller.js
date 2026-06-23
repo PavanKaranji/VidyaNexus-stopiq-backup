@@ -26,11 +26,11 @@ let StudentController = class StudentController {
     create(dto) {
         return this.studentService.create(dto);
     }
-    findAll(academicYearId, classSectionId) {
-        return this.studentService.findAll(academicYearId, classSectionId);
+    findAll(academicYearId, classSectionId, user) {
+        return this.studentService.findAll(academicYearId, classSectionId, user?.organizationId);
     }
-    findOne(id) {
-        return this.studentService.findOne(id);
+    findOne(id, user) {
+        return this.studentService.findOne(id, user?.organizationId);
     }
     update(id, dto) {
         return this.studentService.update(id, dto);
@@ -48,7 +48,7 @@ let StudentController = class StudentController {
 exports.StudentController = StudentController;
 __decorate([
     (0, common_1.Post)(),
-    (0, decorators_1.Roles)(client_1.UserRole.ADMIN, client_1.UserRole.PRINCIPAL),
+    (0, decorators_1.Roles)(client_1.UserRole.ORG_ADMIN, client_1.UserRole.PRINCIPAL),
     __param(0, (0, common_1.Body)()),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [dto_1.CreateStudentDto]),
@@ -58,20 +58,22 @@ __decorate([
     (0, common_1.Get)(),
     __param(0, (0, common_1.Query)('academicYearId')),
     __param(1, (0, common_1.Query)('classSectionId')),
+    __param(2, (0, decorators_1.CurrentUser)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, String]),
+    __metadata("design:paramtypes", [String, String, Object]),
     __metadata("design:returntype", void 0)
 ], StudentController.prototype, "findAll", null);
 __decorate([
     (0, common_1.Get)(':id'),
     __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, decorators_1.CurrentUser)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String]),
+    __metadata("design:paramtypes", [String, Object]),
     __metadata("design:returntype", void 0)
 ], StudentController.prototype, "findOne", null);
 __decorate([
     (0, common_1.Patch)(':id'),
-    (0, decorators_1.Roles)(client_1.UserRole.ADMIN, client_1.UserRole.PRINCIPAL),
+    (0, decorators_1.Roles)(client_1.UserRole.ORG_ADMIN, client_1.UserRole.PRINCIPAL),
     __param(0, (0, common_1.Param)('id')),
     __param(1, (0, common_1.Body)()),
     __metadata("design:type", Function),
@@ -80,7 +82,7 @@ __decorate([
 ], StudentController.prototype, "update", null);
 __decorate([
     (0, common_1.Post)('enroll'),
-    (0, decorators_1.Roles)(client_1.UserRole.ADMIN, client_1.UserRole.PRINCIPAL),
+    (0, decorators_1.Roles)(client_1.UserRole.ORG_ADMIN, client_1.UserRole.PRINCIPAL),
     __param(0, (0, common_1.Body)()),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [dto_1.EnrollStudentDto]),
@@ -88,7 +90,7 @@ __decorate([
 ], StudentController.prototype, "enroll", null);
 __decorate([
     (0, common_1.Post)('promote'),
-    (0, decorators_1.Roles)(client_1.UserRole.ADMIN, client_1.UserRole.PRINCIPAL),
+    (0, decorators_1.Roles)(client_1.UserRole.ORG_ADMIN, client_1.UserRole.PRINCIPAL),
     __param(0, (0, common_1.Body)()),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [dto_1.PromoteStudentsDto]),
@@ -96,7 +98,7 @@ __decorate([
 ], StudentController.prototype, "promote", null);
 __decorate([
     (0, common_1.Delete)(':id'),
-    (0, decorators_1.Roles)(client_1.UserRole.SUPER_ADMIN, client_1.UserRole.ADMIN),
+    (0, decorators_1.Roles)(client_1.UserRole.SUPER_ADMIN, client_1.UserRole.ORG_ADMIN),
     __param(0, (0, common_1.Param)('id')),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [String]),

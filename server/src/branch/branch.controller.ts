@@ -9,13 +9,13 @@ export class BranchController {
     constructor(private readonly branchService: BranchService) { }
 
     @Post()
-    @Roles(UserRole.SUPER_ADMIN, UserRole.MANAGEMENT_HEAD)
+    @Roles(UserRole.SUPER_ADMIN)
     create(@Body() dto: CreateBranchDto) {
         return this.branchService.create(dto);
     }
 
     @Get()
-    @Roles(UserRole.SUPER_ADMIN, UserRole.MANAGEMENT_HEAD, UserRole.ADMIN)
+    @Roles(UserRole.SUPER_ADMIN, UserRole.MANAGEMENT_HEAD, UserRole.ORG_ADMIN)
     findAll(@Query('organizationId') organizationId?: string) {
         return this.branchService.findAll(organizationId);
     }
@@ -26,7 +26,7 @@ export class BranchController {
     }
 
     @Patch(':id')
-    @Roles(UserRole.SUPER_ADMIN, UserRole.MANAGEMENT_HEAD, UserRole.ADMIN)
+    @Roles(UserRole.SUPER_ADMIN, UserRole.MANAGEMENT_HEAD, UserRole.ORG_ADMIN)
     update(@Param('id') id: string, @Body() dto: UpdateBranchDto) {
         return this.branchService.update(id, dto);
     }

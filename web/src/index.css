@@ -1,0 +1,311 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import './styles/tokens.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html {
+    height: 100%;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    min-height: 100%;
+    font-family: var(--vn-font-family-base);
+    background-color: var(--vn-surface-app);
+    color: var(--vn-text-default);
+    line-height: 1.6;
+  }
+
+  a {
+    color: var(--vn-color-primary-700);
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  a:hover {
+    color: var(--vn-color-primary-600);
+  }
+
+  #root {
+    min-height: 100vh;
+  }
+
+  /* ── Global scrollbar ── */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--vn-border-subtle);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--vn-text-subtle);
+  }
+
+  /* ── Selection highlight ── */
+  ::selection {
+    background-color: rgba(30, 58, 138, 0.12);
+    color: var(--vn-color-primary-700);
+  }
+}
+
+@layer components {
+  /* ── Premium Card Base ── */
+  .vn-card {
+    background: var(--vn-surface-card);
+    border: 1px solid var(--vn-border-subtle);
+    border-radius: var(--vn-radius-lg);
+    box-shadow: var(--vn-shadow-card);
+    padding: var(--vn-card-padding-desktop);
+    transition: box-shadow 0.3s ease, transform 0.3s ease;
+  }
+
+  .vn-card-hoverable:hover {
+    box-shadow: var(--vn-shadow-card-hover);
+    transform: translateY(-2px);
+  }
+
+  /* ── Gradient Card Header ── */
+  .vn-card-gradient-header {
+    background: var(--vn-gradient-card-header);
+    border-radius: var(--vn-radius-lg) var(--vn-radius-lg) 0 0;
+    padding: 16px 20px;
+    color: var(--vn-text-inverse);
+  }
+
+  /* ── Button System ── */
+  .vn-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border-radius: var(--vn-radius-md);
+    font-weight: 600;
+    font-size: 14px;
+    line-height: 20px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: none;
+    outline: none;
+  }
+
+  .vn-btn:focus-visible {
+    box-shadow: var(--vn-focus-ring);
+  }
+
+  .vn-btn-primary {
+    background: var(--vn-color-primary-700);
+    color: var(--vn-text-inverse);
+    box-shadow: var(--vn-shadow-button);
+  }
+
+  .vn-btn-primary:hover {
+    background: var(--vn-color-primary-600);
+    box-shadow: 0 4px 14px rgba(30, 58, 138, 0.28);
+    transform: translateY(-1px);
+  }
+
+  .vn-btn-primary:active {
+    transform: translateY(0);
+  }
+
+  .vn-btn-secondary {
+    background: transparent;
+    color: var(--vn-color-primary-700);
+    border: 1.5px solid var(--vn-color-primary-700);
+  }
+
+  .vn-btn-secondary:hover {
+    background: var(--vn-color-primary-50);
+    border-color: var(--vn-color-primary-600);
+  }
+
+  .vn-btn-ghost {
+    background: transparent;
+    color: var(--vn-text-muted);
+  }
+
+  .vn-btn-ghost:hover {
+    background: var(--vn-surface-muted);
+    color: var(--vn-text-strong);
+  }
+
+  .vn-btn:disabled {
+    background: var(--vn-surface-muted);
+    color: var(--vn-text-subtle);
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+    border-color: var(--vn-border-subtle);
+  }
+
+  /* ── Form Inputs ── */
+  .vn-input {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid var(--vn-border-subtle);
+    border-radius: var(--vn-radius-md);
+    font-size: 14px;
+    color: var(--vn-text-strong);
+    background: var(--vn-surface-card);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    outline: none;
+  }
+
+  .vn-input:focus {
+    border-color: var(--vn-color-primary-600);
+    box-shadow: var(--vn-focus-ring);
+  }
+
+  .vn-input::placeholder {
+    color: var(--vn-text-subtle);
+  }
+
+  .vn-input-error {
+    border-color: var(--vn-color-error-500);
+  }
+
+  .vn-input-error:focus {
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
+  }
+
+  /* ── Badge / Pill ── */
+  .vn-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: var(--vn-radius-full);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+  }
+
+  .vn-badge-primary {
+    background: var(--vn-color-primary-50);
+    color: var(--vn-color-primary-700);
+  }
+
+  .vn-badge-success {
+    background: var(--vn-color-success-50);
+    color: var(--vn-color-success-600);
+  }
+
+  .vn-badge-warning {
+    background: var(--vn-color-warning-50);
+    color: var(--vn-color-warning-600);
+  }
+
+  .vn-badge-error {
+    background: var(--vn-color-error-50);
+    color: var(--vn-color-error-600);
+  }
+
+  /* ── Divider ── */
+  .vn-divider {
+    height: 1px;
+    background: var(--vn-border-subtle);
+    border: none;
+    margin: 16px 0;
+  }
+}
+
+@layer utilities {
+  @keyframes slide-in-right {
+    from {
+      transform: translateX(100%);
+      opacity: 0;
+    }
+    to {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes fade-in-scale {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes pulse-soft {
+    0%, 100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.7;
+    }
+  }
+
+  @keyframes shimmer {
+    0% {
+      background-position: -200% 0;
+    }
+    100% {
+      background-position: 200% 0;
+    }
+  }
+
+  .animate-slide-in-right {
+    animation: slide-in-right 0.3s ease-out;
+  }
+
+  .animate-fade-in {
+    animation: fade-in 0.4s ease-out;
+  }
+
+  .animate-fade-in-scale {
+    animation: fade-in-scale 0.3s ease-out;
+  }
+
+  .animate-spin {
+    animation: spin 1s linear infinite;
+  }
+
+  .animate-pulse-soft {
+    animation: pulse-soft 2s ease-in-out infinite;
+  }
+
+  .elevation-sm {
+    box-shadow: var(--vn-shadow-card);
+  }
+
+  .elevation-hover:hover {
+    box-shadow: var(--vn-shadow-card-hover);
+  }
+}

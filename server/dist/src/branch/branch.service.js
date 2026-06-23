@@ -11,17 +11,27 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.BranchService = void 0;
 const common_1 = require("@nestjs/common");
+const onboarding_1 = require("../onboarding");
 const prisma_1 = require("../prisma");
 let BranchService = class BranchService {
     prisma;
-    constructor(prisma) {
+    onboardingService;
+    constructor(prisma, onboardingService) {
         this.prisma = prisma;
+        this.onboardingService = onboardingService;
     }
     async create(dto) {
-        return this.prisma.branch.create({
-            data: dto,
+        const branch = await this.prisma.branch.create({
+            data: {
+                ...dto,
+                tenantId: dto.organizationId,
+            },
             include: { organization: true, academicYears: true },
         });
+        await this.onboardingService.markStepCompleted(dto.organizationId, 'BRANCH_CREATED', {
+            branchId: branch.id,
+        });
+        return branch;
     }
     async findAll(organizationId) {
         return this.prisma.branch.findMany({
@@ -63,6 +73,7 @@ let BranchService = class BranchService {
 exports.BranchService = BranchService;
 exports.BranchService = BranchService = __decorate([
     (0, common_1.Injectable)(),
-    __metadata("design:paramtypes", [prisma_1.PrismaService])
+    __metadata("design:paramtypes", [prisma_1.PrismaService,
+        onboarding_1.OnboardingService])
 ], BranchService);
 //# sourceMappingURL=branch.service.js.map

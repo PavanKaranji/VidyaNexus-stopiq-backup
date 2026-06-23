@@ -11,17 +11,22 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.OrganizationService = void 0;
 const common_1 = require("@nestjs/common");
+const onboarding_1 = require("../onboarding");
 const prisma_1 = require("../prisma");
 let OrganizationService = class OrganizationService {
     prisma;
-    constructor(prisma) {
+    onboardingService;
+    constructor(prisma, onboardingService) {
         this.prisma = prisma;
+        this.onboardingService = onboardingService;
     }
     async create(dto) {
-        return this.prisma.organization.create({
+        const organization = await this.prisma.organization.create({
             data: dto,
             include: { branches: true },
         });
+        await this.onboardingService.initializeForOrganization(organization.id);
+        return organization;
     }
     async findAll() {
         return this.prisma.organization.findMany({
@@ -54,6 +59,7 @@ let OrganizationService = class OrganizationService {
 exports.OrganizationService = OrganizationService;
 exports.OrganizationService = OrganizationService = __decorate([
     (0, common_1.Injectable)(),
-    __metadata("design:paramtypes", [prisma_1.PrismaService])
+    __metadata("design:paramtypes", [prisma_1.PrismaService,
+        onboarding_1.OnboardingService])
 ], OrganizationService);
 //# sourceMappingURL=organization.service.js.map

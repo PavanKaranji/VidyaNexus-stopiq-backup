@@ -1,0 +1,120 @@
+:root {
+  /* ── Primary Navy Blue System ── */
+  --vn-color-primary-50: #EFF4FF;
+  --vn-color-primary-100: #DBE4FE;
+  --vn-color-primary-200: #BFCFFC;
+  --vn-color-primary-300: #93B2F8;
+  --vn-color-primary-400: #6B8EF2;
+  --vn-color-primary-500: #4F6DFF;
+  --vn-color-primary-600: #3B5BDB;
+  --vn-color-primary-700: #1E3A8A;
+  --vn-color-primary-800: #1A327A;
+  --vn-color-primary-900: #162A66;
+
+  /* ── Gradient ── */
+  --vn-gradient-primary: linear-gradient(135deg, #1E3A8A 0%, #4F6DFF 100%);
+  --vn-gradient-primary-soft: linear-gradient(135deg, #1E3A8A 0%, #3B5BDB 100%);
+  --vn-gradient-banner: linear-gradient(135deg, #1E3A8A 0%, #4F6DFF 50%, #3B5BDB 100%);
+  --vn-gradient-card-header: linear-gradient(135deg, #1E3A8A 0%, #3B5BDB 100%);
+
+  /* ── Surfaces ── */
+  --vn-surface-app: #F5F7FB;
+  --vn-surface-card: #FFFFFF;
+  --vn-surface-muted: #F0F2F7;
+  --vn-surface-elevated: #FFFFFF;
+
+  /* ── Text ── */
+  --vn-text-strong: #1F2937;
+  --vn-text-default: #1F2937;
+  --vn-text-muted: #6B7280;
+  --vn-text-subtle: #9CA3AF;
+  --vn-text-inverse: #FFFFFF;
+
+  /* ── Borders ── */
+  --vn-border-subtle: #E5E7EB;
+  --vn-border-default: #D1D5DB;
+  --vn-border-focus: #3B5BDB;
+
+  /* ── Status Colors ── */
+  --vn-color-success-50: #F0FDF4;
+  --vn-color-success-100: #DCFCE7;
+  --vn-color-success-500: #22C55E;
+  --vn-color-success-600: #16A34A;
+
+  --vn-color-warning-50: #FFFBEB;
+  --vn-color-warning-100: #FEF3C7;
+  --vn-color-warning-500: #F59E0B;
+  --vn-color-warning-600: #D97706;
+
+  --vn-color-error-50: #FEF2F2;
+  --vn-color-error-100: #FEE2E2;
+  --vn-color-error-500: #EF4444;
+  --vn-color-error-600: #DC2626;
+
+  --vn-color-info-50: #EFF4FF;
+  --vn-color-info-100: #DBE4FE;
+  --vn-color-info-500: #3B5BDB;
+  --vn-color-info-600: #1E3A8A;
+
+  /* ── Typography ── */
+  --vn-font-family-base: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --vn-font-family-heading: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --vn-font-size-h1: 28px;
+  --vn-font-size-h2: 22px;
+  --vn-font-size-h3: 18px;
+  --vn-font-size-title: 16px;
+  --vn-font-size-body: 14px;
+  --vn-font-size-caption: 12px;
+
+  --vn-line-height-h1: 36px;
+  --vn-line-height-h2: 30px;
+  --vn-line-height-h3: 26px;
+  --vn-line-height-title: 24px;
+  --vn-line-height-body: 22px;
+  --vn-line-height-caption: 18px;
+
+  /* ── Spacing ── */
+  --vn-space-1: 4px;
+  --vn-space-2: 8px;
+  --vn-space-3: 12px;
+  --vn-space-4: 16px;
+  --vn-space-5: 20px;
+  --vn-space-6: 24px;
+  --vn-space-8: 32px;
+  --vn-space-10: 40px;
+  --vn-space-12: 48px;
+
+  /* ── Radii ── */
+  --vn-radius-sm: 8px;
+  --vn-radius-md: 10px;
+  --vn-radius-lg: 16px;
+  --vn-radius-xl: 20px;
+  --vn-radius-full: 9999px;
+
+  /* ── Shadows ── */
+  --vn-shadow-card: 0 1px 3px rgba(30, 58, 138, 0.04), 0 4px 16px rgba(30, 58, 138, 0.06);
+  --vn-shadow-card-hover: 0 4px 12px rgba(30, 58, 138, 0.08), 0 8px 28px rgba(30, 58, 138, 0.10);
+  --vn-shadow-overlay: 0 12px 40px rgba(30, 58, 138, 0.18);
+  --vn-shadow-sidebar: 2px 0 16px rgba(30, 58, 138, 0.06);
+  --vn-shadow-button: 0 2px 8px rgba(30, 58, 138, 0.20);
+  --vn-focus-ring: 0 0 0 3px rgba(59, 91, 219, 0.20);
+
+  /* ── Layout ── */
+  --vn-sidebar-width-expanded: 272px;
+  --vn-sidebar-width-collapsed: 84px;
+  --vn-topbar-height: 72px;
+  --vn-card-padding-mobile: 16px;
+  --vn-card-padding-desktop: 20px;
+
+  /* Compatibility bridge for legacy components */
+  --color-primary: var(--vn-color-primary-700);
+  --color-primary-dark: var(--vn-color-primary-800);
+  --color-surface: var(--vn-surface-card);
+  --color-background: var(--vn-surface-app);
+  --color-success: var(--vn-color-success-500);
+  --color-warning: var(--vn-color-warning-500);
+  --color-danger: var(--vn-color-error-500);
+  --card-shadow: var(--vn-shadow-card);
+  --card-shadow-hover: var(--vn-shadow-card-hover);
+}

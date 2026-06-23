@@ -1,0 +1,57 @@
+{
+  "admin@vidyanexus.com": {
+    "uid": "rLHSXN3t2PaLIqbWoSgQvBLIe6L2",
+    "role": "platform_admin",
+    "displayName": "Platform Admin"
+  },
+  "principal@vidyanexus.com": {
+    "uid": "v7LMw1A5J7XfiiI1ROOopwXLABA2",
+    "role": "principal",
+    "displayName": "Dr. Suresh Menon"
+  },
+  "accounts@vidyanexus.com": {
+    "uid": "Cy5ju4JW0WalUrk2vStmwjZU1nt1",
+    "role": "accountant",
+    "displayName": "Meera Iyer"
+  },
+  "teacher1@vidyanexus.com": {
+    "uid": "4Yj6FhNlaJNagPTX6BQrMmLIySz1",
+    "role": "teacher",
+    "displayName": "Priya Sharma"
+  },
+  "teacher2@vidyanexus.com": {
+    "uid": "3flCPH6TX1g39jOoL2EsaQWv0ZF3",
+    "role": "teacher",
+    "displayName": "Rahul Verma"
+  },
+  "teacher3@vidyanexus.com": {
+    "uid": "FIo8MY20EjhHGmFjN9Vrz3AHSPo2",
+    "role": "teacher",
+    "displayName": "Anjali Desai"
+  },
+  "parent1@vidyanexus.com": {
+    "uid": "Mn3R3R15kkXkCr6xQZES4i0ONl22",
+    "role": "parent",
+    "displayName": "Vikram Mehta"
+  },
+  "parent2@vidyanexus.com": {
+    "uid": "fxP7cO1iuySzRSMDoaQw1BBW8UK2",
+    "role": "parent",
+    "displayName": "Sunita Reddy"
+  },
+  "parent3@vidyanexus.com": {
+    "uid": "7Afy3a0eHYMwrPoo1ZPjBZNOopD2",
+    "role": "parent",
+    "displayName": "Ramesh Kumar"
+  },
+  "parent4@vidyanexus.com": {
+    "uid": "w7HrAWAru5M3jcZcnw6oBTTZImy2",
+    "role": "parent",
+    "displayName": "Lakshmi Nair"
+  },
+  "parent5@vidyanexus.com": {
+    "uid": "OGhWshuX36PpFk1W3kKZyMgRbt32",
+    "role": "parent",
+    "displayName": "Deepak Gupta"
+  }
+}

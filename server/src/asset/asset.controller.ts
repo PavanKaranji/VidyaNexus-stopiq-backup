@@ -9,7 +9,7 @@ export class AssetController {
     constructor(private readonly assetService: AssetService) { }
 
     @Post()
-    @Roles(UserRole.ADMIN, UserRole.LIBRARIAN, UserRole.LAB_INSTRUCTOR)
+    @Roles(UserRole.ORG_ADMIN, UserRole.LIBRARIAN, UserRole.LAB_INSTRUCTOR)
     create(@Body() dto: CreateAssetDto) {
         return this.assetService.create(dto);
     }
@@ -29,7 +29,7 @@ export class AssetController {
     }
 
     @Post('categories')
-    @Roles(UserRole.ADMIN, UserRole.LIBRARIAN, UserRole.LAB_INSTRUCTOR)
+    @Roles(UserRole.ORG_ADMIN, UserRole.LIBRARIAN, UserRole.LAB_INSTRUCTOR)
     createCategory(@Body() body: { name: string; type?: string }) {
         return this.assetService.createCategory(body.name, body.type);
     }
@@ -40,7 +40,7 @@ export class AssetController {
     }
 
     @Patch(':id')
-    @Roles(UserRole.ADMIN, UserRole.LIBRARIAN, UserRole.LAB_INSTRUCTOR)
+    @Roles(UserRole.ORG_ADMIN, UserRole.LIBRARIAN, UserRole.LAB_INSTRUCTOR)
     update(@Param('id') id: string, @Body() dto: UpdateAssetDto) {
         return this.assetService.update(id, dto);
     }
@@ -58,7 +58,7 @@ export class AssetController {
     }
 
     @Delete(':id')
-    @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+    @Roles(UserRole.SUPER_ADMIN, UserRole.ORG_ADMIN)
     remove(@Param('id') id: string) {
         return this.assetService.remove(id);
     }

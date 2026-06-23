@@ -8,12 +8,14 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
+var InvoiceService_1;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.InvoiceService = void 0;
 const common_1 = require("@nestjs/common");
 const prisma_1 = require("../prisma");
-let InvoiceService = class InvoiceService {
+let InvoiceService = InvoiceService_1 = class InvoiceService {
     prisma;
+    logger = new common_1.Logger(InvoiceService_1.name);
     constructor(prisma) {
         this.prisma = prisma;
     }
@@ -34,22 +36,34 @@ let InvoiceService = class InvoiceService {
             include: { student: true, vendor: true, academicYear: true },
         });
     }
-    async findAll(academicYearId, type, status) {
-        return this.prisma.invoice.findMany({
+    async findAll(academicYearId, type, status, organizationId) {
+        const invoices = await this.prisma.invoice.findMany({
             where: {
                 academicYearId,
+                academicYear: organizationId ? {
+                    branch: {
+                        organizationId,
+                    },
+                } : undefined,
                 type: type ? type : undefined,
                 status: status ? status : undefined,
             },
             include: { student: true, vendor: true, payments: true },
             orderBy: { createdAt: 'desc' },
         });
+        this.logger.debug(`Fetched ${invoices.length} invoices for organization ${organizationId ?? 'all'}`);
+        return invoices;
     }
-    async findByStudent(studentId, academicYearId) {
+    async findByStudent(studentId, academicYearId, organizationId) {
         return this.prisma.invoice.findMany({
             where: {
                 studentId,
                 academicYearId: academicYearId || undefined,
+                academicYear: organizationId ? {
+                    branch: {
+                        organizationId,
+                    },
+                } : undefined,
             },
             include: { payments: true, academicYear: true },
             orderBy: { createdAt: 'desc' },
@@ -111,9 +125,16 @@ let InvoiceService = class InvoiceService {
             return payment;
         });
     }
-    async getFinancialSummary(academicYearId) {
+    async getFinancialSummary(academicYearId, organizationId) {
         const invoices = await this.prisma.invoice.findMany({
-            where: { academicYearId },
+            where: {
+                academicYearId,
+                academicYear: organizationId ? {
+                    branch: {
+                        organizationId,
+                    },
+                } : undefined,
+            },
         });
         const receivables = invoices.filter(i => i.type === 'RECEIVABLE');
         const payables = invoices.filter(i => i.type === 'PAYABLE');
@@ -136,7 +157,7 @@ let InvoiceService = class InvoiceService {
     }
 };
 exports.InvoiceService = InvoiceService;
-exports.InvoiceService = InvoiceService = __decorate([
+exports.InvoiceService = InvoiceService = InvoiceService_1 = __decorate([
     (0, common_1.Injectable)(),
     __metadata("design:paramtypes", [prisma_1.PrismaService])
 ], InvoiceService);

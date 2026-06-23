@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "377806308853",
+    "project_id": "vidya-nexus-dev",
+    "storage_bucket": "vidya-nexus-dev.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:377806308853:android:0516f3880c55b75c1d0cbc",
+        "android_client_info": {
+          "package_name": "com.example.vidya_nexus"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCQffTDNfbmqRS3R01lTNCQcFPKjdhAeoA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

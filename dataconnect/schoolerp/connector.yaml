@@ -1,0 +1,8 @@
+connectorId: schoolerp
+generate:
+  javascriptSdk:
+    outputDir: ../../web/src/dataconnect-sdk
+    package: "@vidyanexus/dataconnect"
+  dartSdk:
+    outputDir: ../../mobile/lib/dataconnect-sdk
+    package: vidyanexus_dataconnect

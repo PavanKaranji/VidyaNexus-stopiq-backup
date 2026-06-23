@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma';
 import { CreateInvoiceDto, CreatePaymentDto, UpdateInvoiceDto } from './dto';
 import { InvoiceStatus, InvoiceType } from '@prisma/client';
@@ -6,6 +6,8 @@ import { v4 as uuidv4 } from 'uuid';
 
 @Injectable()
 export class InvoiceService {
+    private readonly logger = new Logger(InvoiceService.name);
+
     constructor(private prisma: PrismaService) { }
 
     async create(dto: CreateInvoiceDto) {
@@ -27,23 +29,35 @@ export class InvoiceService {
         });
     }
 
-    async findAll(academicYearId: string, type?: string, status?: string) {
-        return this.prisma.invoice.findMany({
+    async findAll(academicYearId: string, type?: string, status?: string, organizationId?: string) {
+        const invoices = await this.prisma.invoice.findMany({
             where: {
                 academicYearId,
+                academicYear: organizationId ? {
+                    branch: {
+                        organizationId,
+                    },
+                } : undefined,
                 type: type ? (type as any) : undefined,
                 status: status ? (status as any) : undefined,
             },
             include: { student: true, vendor: true, payments: true },
             orderBy: { createdAt: 'desc' },
         });
+        this.logger.debug(`Fetched ${invoices.length} invoices for organization ${organizationId ?? 'all'}`);
+        return invoices;
     }
 
-    async findByStudent(studentId: string, academicYearId?: string) {
+    async findByStudent(studentId: string, academicYearId?: string, organizationId?: string) {
         return this.prisma.invoice.findMany({
             where: {
                 studentId,
                 academicYearId: academicYearId || undefined,
+                academicYear: organizationId ? {
+                    branch: {
+                        organizationId,
+                    },
+                } : undefined,
             },
             include: { payments: true, academicYear: true },
             orderBy: { createdAt: 'desc' },
@@ -114,9 +128,16 @@ export class InvoiceService {
         });
     }
 
-    async getFinancialSummary(academicYearId: string) {
+    async getFinancialSummary(academicYearId: string, organizationId?: string) {
         const invoices = await this.prisma.invoice.findMany({
-            where: { academicYearId },
+            where: {
+                academicYearId,
+                academicYear: organizationId ? {
+                    branch: {
+                        organizationId,
+                    },
+                } : undefined,
+            },
         });
 
         const receivables = invoices.filter(i => i.type === 'RECEIVABLE');

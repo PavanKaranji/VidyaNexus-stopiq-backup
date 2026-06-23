@@ -1,0 +1,31 @@
+{
+  "name": "vidya-nexus",
+  "version": "1.0.0",
+  "description": "Vidya Nexus monorepo",
+  "private": true,
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "check:web": "npm --prefix web run typecheck",
+    "build:web": "npm --prefix web run build",
+    "analyze:mobile": "cd mobile && flutter analyze",
+    "check:functions": "node --check functions/index.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PavanKaranji/VidyaNexusTheApp.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/PavanKaranji/VidyaNexusTheApp/issues"
+  },
+  "homepage": "https://github.com/PavanKaranji/VidyaNexusTheApp#readme",
+  "dependencies": {
+    "firebase-admin": "^13.7.0"
+  }
+}

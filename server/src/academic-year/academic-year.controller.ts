@@ -9,7 +9,7 @@ export class AcademicYearController {
     constructor(private readonly academicYearService: AcademicYearService) { }
 
     @Post()
-    @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+    @Roles(UserRole.PRINCIPAL, UserRole.ORG_ADMIN)
     create(@Body() dto: CreateAcademicYearDto) {
         return this.academicYearService.create(dto);
     }
@@ -30,19 +30,19 @@ export class AcademicYearController {
     }
 
     @Patch(':id')
-    @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+    @Roles(UserRole.PRINCIPAL, UserRole.ORG_ADMIN)
     update(@Param('id') id: string, @Body() dto: UpdateAcademicYearDto) {
         return this.academicYearService.update(id, dto);
     }
 
     @Post(':id/activate')
-    @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+    @Roles(UserRole.PRINCIPAL, UserRole.ORG_ADMIN)
     activate(@Param('id') id: string) {
         return this.academicYearService.activate(id);
     }
 
     @Post(':id/deactivate')
-    @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+    @Roles(UserRole.PRINCIPAL, UserRole.ORG_ADMIN)
     deactivate(@Param('id') id: string) {
         return this.academicYearService.deactivate(id);
     }

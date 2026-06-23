@@ -2,21 +2,30 @@ import { PrismaService } from '../prisma';
 import { CreateInvoiceDto, CreatePaymentDto, UpdateInvoiceDto } from './dto';
 export declare class InvoiceService {
     private prisma;
+    private readonly logger;
     constructor(prisma: PrismaService);
     create(dto: CreateInvoiceDto): Promise<{
         academicYear: {
             id: string;
             name: string;
+            tenantId: string;
+            isActive: boolean;
+            deletedAt: Date | null;
             branchId: string;
             startDate: Date;
             endDate: Date;
-            isActive: boolean;
+            createdById: string | null;
+            updatedById: string | null;
         };
         student: {
             id: string;
             createdAt: Date;
-            address: string | null;
             updatedAt: Date;
+            tenantId: string;
+            address: string | null;
+            deletedAt: Date | null;
+            branchId: string | null;
+            parentUserId: string | null;
             admissionNo: string;
             fullName: string;
             dateOfBirth: Date | null;
@@ -29,21 +38,23 @@ export declare class InvoiceService {
             code: string;
             name: string;
             createdAt: Date;
+            updatedAt: Date;
+            tenantId: string;
             address: string | null;
             isActive: boolean;
             phone: string;
             email: string | null;
-            updatedAt: Date;
             contactName: string | null;
             gstin: string | null;
         } | null;
     } & {
         id: string;
-        createdAt: Date;
-        academicYearId: string;
-        updatedAt: Date;
-        studentId: string | null;
         status: import(".prisma/client").$Enums.InvoiceStatus;
+        createdAt: Date;
+        updatedAt: Date;
+        tenantId: string;
+        academicYearId: string;
+        studentId: string | null;
         invoiceNo: string;
         type: import(".prisma/client").$Enums.InvoiceType;
         amount: number;
@@ -54,12 +65,16 @@ export declare class InvoiceService {
         vendorId: string | null;
         assetId: string | null;
     }>;
-    findAll(academicYearId: string, type?: string, status?: string): Promise<({
+    findAll(academicYearId: string, type?: string, status?: string, organizationId?: string): Promise<({
         student: {
             id: string;
             createdAt: Date;
-            address: string | null;
             updatedAt: Date;
+            tenantId: string;
+            address: string | null;
+            deletedAt: Date | null;
+            branchId: string | null;
+            parentUserId: string | null;
             admissionNo: string;
             fullName: string;
             dateOfBirth: Date | null;
@@ -72,17 +87,19 @@ export declare class InvoiceService {
             code: string;
             name: string;
             createdAt: Date;
+            updatedAt: Date;
+            tenantId: string;
             address: string | null;
             isActive: boolean;
             phone: string;
             email: string | null;
-            updatedAt: Date;
             contactName: string | null;
             gstin: string | null;
         } | null;
         payments: {
             id: string;
             createdAt: Date;
+            tenantId: string;
             amount: number;
             notes: string | null;
             invoiceId: string;
@@ -93,11 +110,12 @@ export declare class InvoiceService {
         }[];
     } & {
         id: string;
-        createdAt: Date;
-        academicYearId: string;
-        updatedAt: Date;
-        studentId: string | null;
         status: import(".prisma/client").$Enums.InvoiceStatus;
+        createdAt: Date;
+        updatedAt: Date;
+        tenantId: string;
+        academicYearId: string;
+        studentId: string | null;
         invoiceNo: string;
         type: import(".prisma/client").$Enums.InvoiceType;
         amount: number;
@@ -108,18 +126,23 @@ export declare class InvoiceService {
         vendorId: string | null;
         assetId: string | null;
     })[]>;
-    findByStudent(studentId: string, academicYearId?: string): Promise<({
+    findByStudent(studentId: string, academicYearId?: string, organizationId?: string): Promise<({
         academicYear: {
             id: string;
             name: string;
+            tenantId: string;
+            isActive: boolean;
+            deletedAt: Date | null;
             branchId: string;
             startDate: Date;
             endDate: Date;
-            isActive: boolean;
+            createdById: string | null;
+            updatedById: string | null;
         };
         payments: {
             id: string;
             createdAt: Date;
+            tenantId: string;
             amount: number;
             notes: string | null;
             invoiceId: string;
@@ -130,11 +153,12 @@ export declare class InvoiceService {
         }[];
     } & {
         id: string;
-        createdAt: Date;
-        academicYearId: string;
-        updatedAt: Date;
-        studentId: string | null;
         status: import(".prisma/client").$Enums.InvoiceStatus;
+        createdAt: Date;
+        updatedAt: Date;
+        tenantId: string;
+        academicYearId: string;
+        studentId: string | null;
         invoiceNo: string;
         type: import(".prisma/client").$Enums.InvoiceType;
         amount: number;
@@ -149,16 +173,24 @@ export declare class InvoiceService {
         academicYear: {
             id: string;
             name: string;
+            tenantId: string;
+            isActive: boolean;
+            deletedAt: Date | null;
             branchId: string;
             startDate: Date;
             endDate: Date;
-            isActive: boolean;
+            createdById: string | null;
+            updatedById: string | null;
         };
         student: {
             id: string;
             createdAt: Date;
-            address: string | null;
             updatedAt: Date;
+            tenantId: string;
+            address: string | null;
+            deletedAt: Date | null;
+            branchId: string | null;
+            parentUserId: string | null;
             admissionNo: string;
             fullName: string;
             dateOfBirth: Date | null;
@@ -171,21 +203,24 @@ export declare class InvoiceService {
             code: string;
             name: string;
             createdAt: Date;
+            updatedAt: Date;
+            tenantId: string;
             address: string | null;
             isActive: boolean;
             phone: string;
             email: string | null;
-            updatedAt: Date;
             contactName: string | null;
             gstin: string | null;
         } | null;
         asset: {
             id: string;
             name: string;
-            createdAt: Date;
-            branchId: string;
-            updatedAt: Date;
             status: import(".prisma/client").$Enums.AssetStatus;
+            createdAt: Date;
+            updatedAt: Date;
+            tenantId: string;
+            deletedAt: Date | null;
+            branchId: string;
             description: string | null;
             assetCode: string;
             categoryId: string;
@@ -197,6 +232,7 @@ export declare class InvoiceService {
         payments: {
             id: string;
             createdAt: Date;
+            tenantId: string;
             amount: number;
             notes: string | null;
             invoiceId: string;
@@ -207,11 +243,12 @@ export declare class InvoiceService {
         }[];
     } & {
         id: string;
-        createdAt: Date;
-        academicYearId: string;
-        updatedAt: Date;
-        studentId: string | null;
         status: import(".prisma/client").$Enums.InvoiceStatus;
+        createdAt: Date;
+        updatedAt: Date;
+        tenantId: string;
+        academicYearId: string;
+        studentId: string | null;
         invoiceNo: string;
         type: import(".prisma/client").$Enums.InvoiceType;
         amount: number;
@@ -226,8 +263,12 @@ export declare class InvoiceService {
         student: {
             id: string;
             createdAt: Date;
-            address: string | null;
             updatedAt: Date;
+            tenantId: string;
+            address: string | null;
+            deletedAt: Date | null;
+            branchId: string | null;
+            parentUserId: string | null;
             admissionNo: string;
             fullName: string;
             dateOfBirth: Date | null;
@@ -238,6 +279,7 @@ export declare class InvoiceService {
         payments: {
             id: string;
             createdAt: Date;
+            tenantId: string;
             amount: number;
             notes: string | null;
             invoiceId: string;
@@ -248,11 +290,12 @@ export declare class InvoiceService {
         }[];
     } & {
         id: string;
-        createdAt: Date;
-        academicYearId: string;
-        updatedAt: Date;
-        studentId: string | null;
         status: import(".prisma/client").$Enums.InvoiceStatus;
+        createdAt: Date;
+        updatedAt: Date;
+        tenantId: string;
+        academicYearId: string;
+        studentId: string | null;
         invoiceNo: string;
         type: import(".prisma/client").$Enums.InvoiceType;
         amount: number;
@@ -266,6 +309,7 @@ export declare class InvoiceService {
     recordPayment(dto: CreatePaymentDto): Promise<{
         id: string;
         createdAt: Date;
+        tenantId: string;
         amount: number;
         notes: string | null;
         invoiceId: string;
@@ -274,7 +318,7 @@ export declare class InvoiceService {
         paymentDate: Date;
         paymentNo: string;
     }>;
-    getFinancialSummary(academicYearId: string): Promise<{
+    getFinancialSummary(academicYearId: string, organizationId?: string): Promise<{
         totalReceivables: number;
         collectedReceivables: number;
         pendingReceivables: number;
@@ -285,11 +329,12 @@ export declare class InvoiceService {
     }>;
     remove(id: string): Promise<{
         id: string;
-        createdAt: Date;
-        academicYearId: string;
-        updatedAt: Date;
-        studentId: string | null;
         status: import(".prisma/client").$Enums.InvoiceStatus;
+        createdAt: Date;
+        updatedAt: Date;
+        tenantId: string;
+        academicYearId: string;
+        studentId: string | null;
         invoiceNo: string;
         type: import(".prisma/client").$Enums.InvoiceType;
         amount: number;

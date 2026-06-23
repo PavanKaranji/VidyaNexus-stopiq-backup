@@ -1,0 +1,1046 @@
+# Firebase Data Connect does not support developer-defined enums yet,
+# so constrained values such as role, frequency, attendanceStatus,
+# and examType are stored as strings and validated in operations/client code.
+
+type Organization
+  @table(name: "organizations", singular: "organization", plural: "organizations")
+  @index(fields: ["createdAt"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  name: String!
+  createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
+}
+
+type Branch
+  @table(name: "branches", singular: "branch", plural: "branches")
+  @unique(fields: ["organizationId", "name"])
+  @index(fields: ["organizationId", "name"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  name: String!
+  address: String
+}
+
+type User
+  @table(name: "users", singular: "user", plural: "users")
+  @unique(fields: ["email"])
+  @index(fields: ["organizationId", "branchId", "role"])
+  @index(fields: ["branchId", "isActive"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  firebaseUid: String! @unique @col(name: "firebase_uid")
+  organizationId: UUID @col(name: "organization_id")
+  organization: Organization @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID @col(name: "branch_id")
+  branch: Branch @ref(fields: ["branchId"], references: ["id"])
+  name: String!
+  email: String!
+  phone: String @unique
+  role: String! @col(dataType: "varchar(32)")
+  requiresPasswordSetup: Boolean! @default(value: false) @col(name: "requires_password_setup")
+  isActive: Boolean! @default(value: true) @col(name: "is_active")
+  createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
+  updatedAt: Timestamp! @default(expr: "request.time") @col(name: "updated_at")
+}
+
+type Parent
+  @table(name: "parents", singular: "parentProfile", plural: "parents")
+  @unique(fields: ["userId"])
+  @index(fields: ["organizationId", "branchId"])
+  @index(fields: ["phone"])
+  @index(fields: ["email"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  userId: UUID! @col(name: "user_id")
+  user: User! @ref(fields: ["userId"], references: ["id"])
+  name: String!
+  phone: String
+  email: String
+  createdBy: UUID! @col(name: "created_by")
+  creator: User! @ref(fields: ["createdBy"], references: ["id"])
+  createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
+  updatedAt: Timestamp! @default(expr: "request.time") @col(name: "updated_at")
+}
+
+type Teacher
+  @table(name: "teachers", singular: "teacherProfile", plural: "teachers")
+  @unique(fields: ["userId"])
+  @index(fields: ["organizationId", "branchId"])
+  @index(fields: ["phone"])
+  @index(fields: ["email"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  userId: UUID! @col(name: "user_id")
+  user: User! @ref(fields: ["userId"], references: ["id"])
+  name: String!
+  phone: String
+  email: String
+  createdBy: UUID! @col(name: "created_by")
+  creator: User! @ref(fields: ["createdBy"], references: ["id"])
+  createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
+  updatedAt: Timestamp! @default(expr: "request.time") @col(name: "updated_at")
+}
+
+type AcademicYear
+  @table(name: "academic_years", singular: "academicYear", plural: "academicYears")
+  @unique(fields: ["branchId", "name"])
+  @index(fields: ["organizationId", "branchId", "isActive"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  name: String!
+  startDate: Date! @col(name: "start_date")
+  endDate: Date! @col(name: "end_date")
+  isActive: Boolean! @default(value: false) @col(name: "is_active")
+  attendanceMode: String @col(name: "attendance_mode", dataType: "varchar(16)")
+}
+
+type SchoolClass
+  @table(name: "classes", singular: "class", plural: "classes")
+  @unique(fields: ["branchId", "academicYearId", "grade", "section"])
+  @index(fields: ["organizationId", "branchId", "academicYearId"])
+  @index(fields: ["classTeacherId"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  academicYearId: UUID! @col(name: "academic_year_id")
+  academicYear: AcademicYear! @ref(fields: ["academicYearId"], references: ["id"])
+  grade: Int!
+  section: String! @col(dataType: "varchar(2)")
+  classTeacherId: UUID @col(name: "class_teacher_id")
+  classTeacher: User @ref(fields: ["classTeacherId"], references: ["id"])
+}
+
+type SyllabusBoard
+  @table(name: "syllabus_boards", singular: "syllabusBoard", plural: "syllabusBoards")
+  @unique(fields: ["name"])
+  @index(fields: ["name"])
+  @index(fields: ["isActive"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  name: String!
+  description: String
+  isActive: Boolean! @default(value: true) @col(name: "is_active")
+}
+
+type SyllabusSubject
+  @table(name: "syllabus_subjects", singular: "syllabusSubject", plural: "syllabusSubjects")
+  @unique(fields: ["syllabusId", "grade", "subjectName"])
+  @index(fields: ["syllabusId", "grade"])
+  @index(fields: ["subjectName"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  syllabusId: UUID! @col(name: "syllabus_id")
+  syllabus: SyllabusBoard! @ref(fields: ["syllabusId"], references: ["id"])
+  grade: Int!
+  subjectName: String! @col(name: "subject_name")
+}
+
+type SchoolSyllabusConfig
+  @table(name: "school_syllabus_config", singular: "schoolSyllabusConfig", plural: "schoolSyllabusConfigs")
+  @unique(fields: ["branchId", "academicYearId"])
+  @index(fields: ["organizationId", "branchId", "academicYearId"])
+  @index(fields: ["syllabusId"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  syllabusId: UUID! @col(name: "syllabus_id")
+  syllabus: SyllabusBoard! @ref(fields: ["syllabusId"], references: ["id"])
+  academicYearId: UUID! @col(name: "academic_year_id")
+  academicYear: AcademicYear! @ref(fields: ["academicYearId"], references: ["id"])
+}
+
+type ClassSubject
+  @table(name: "class_subjects", singular: "classSubject", plural: "classSubjects")
+  @unique(fields: ["classId", "subjectName"])
+  @index(fields: ["organizationId", "branchId", "classId", "isActive"])
+  @index(fields: ["teacherId"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID @col(name: "organization_id")
+  organization: Organization @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID @col(name: "branch_id")
+  branch: Branch @ref(fields: ["branchId"], references: ["id"])
+  classId: UUID! @col(name: "class_id")
+  class: SchoolClass! @ref(fields: ["classId"], references: ["id"])
+  subjectName: String! @col(name: "subject_name")
+  teacherId: UUID @col(name: "teacher_id")
+  teacher: User @ref(fields: ["teacherId"], references: ["id"])
+  isActive: Boolean! @default(value: true) @col(name: "is_active")
+}
+
+type LanguageOption
+  @table(name: "language_options", singular: "languageOption", plural: "languageOptions")
+  @unique(fields: ["branchId", "name"])
+  @index(fields: ["organizationId", "branchId", "isActive"])
+  @index(fields: ["branchId", "displayOrder"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  name: String!
+  code: String @col(dataType: "varchar(24)")
+  displayOrder: Int! @default(value: 0) @col(name: "display_order")
+  isActive: Boolean! @default(value: true) @col(name: "is_active")
+  createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
+}
+
+type GradeLanguageRule
+  @table(name: "grade_language_rules", singular: "gradeLanguageRule", plural: "gradeLanguageRules")
+  @unique(fields: ["branchId", "grade"])
+  @index(fields: ["organizationId", "branchId", "grade"])
+  @index(fields: ["branchId", "studentChoiceEnabled"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  grade: Int!
+  studentChoiceEnabled: Boolean! @default(value: false) @col(name: "student_choice_enabled")
+  firstLanguageRequired: Boolean! @default(value: true) @col(name: "first_language_required")
+  secondLanguageRequired: Boolean! @default(value: true) @col(name: "second_language_required")
+  thirdLanguageEnabled: Boolean! @default(value: false) @col(name: "third_language_enabled")
+  thirdLanguageRequired: Boolean! @default(value: false) @col(name: "third_language_required")
+  createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
+  updatedAt: Timestamp! @default(expr: "request.time") @col(name: "updated_at")
+}
+
+type GradeLanguageRuleOption
+  @table(name: "grade_language_rule_options", singular: "gradeLanguageRuleOption", plural: "gradeLanguageRuleOptions")
+  @unique(fields: ["gradeLanguageRuleId", "languageSlot", "languageOptionId"], indexName: "glro_rule_slot_option_uidx")
+  @index(fields: ["gradeLanguageRuleId", "languageSlot"])
+  @index(fields: ["organizationId", "branchId", "languageOptionId"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  gradeLanguageRuleId: UUID! @col(name: "grade_language_rule_id")
+  gradeLanguageRule: GradeLanguageRule! @ref(fields: ["gradeLanguageRuleId"], references: ["id"])
+  languageOptionId: UUID! @col(name: "language_option_id")
+  languageOption: LanguageOption! @ref(fields: ["languageOptionId"], references: ["id"])
+  languageSlot: String! @col(name: "language_slot", dataType: "varchar(24)")
+  isDefault: Boolean! @default(value: false) @col(name: "is_default")
+}
+
+type TeacherSubject
+  @table(name: "teacher_subjects", singular: "teacherSubject", plural: "teacherSubjects")
+  @unique(fields: ["teacherId", "classSubjectId"])
+  @index(fields: ["organizationId", "branchId", "teacherId", "classId"])
+  @index(fields: ["classSubjectId"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  teacherId: UUID! @col(name: "teacher_id")
+  teacher: User! @ref(fields: ["teacherId"], references: ["id"])
+  classId: UUID! @col(name: "class_id")
+  class: SchoolClass! @ref(fields: ["classId"], references: ["id"])
+  classSubjectId: UUID @col(name: "class_subject_id")
+  classSubject: ClassSubject @ref(fields: ["classSubjectId"], references: ["id"])
+  subjectName: String! @col(name: "subject_name")
+}
+
+type Subject
+  @table(name: "subjects", singular: "subject", plural: "subjects")
+  @unique(fields: ["branchId", "name"])
+  @index(fields: ["organizationId", "branchId", "name"])
+  @index(fields: ["organizationId", "branchId", "isActive"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  name: String!
+  isActive: Boolean! @default(value: true) @col(name: "is_active")
+}
+
+type TeacherSubjectAssignment
+  @table(name: "teacher_subject_assignments", singular: "teacherSubjectAssignment", plural: "teacherSubjectAssignments")
+  @index(fields: ["organizationId", "branchId", "teacherId"])
+  @index(fields: ["subjectId"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID @col(name: "organization_id")
+  organization: Organization @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID @col(name: "branch_id")
+  branch: Branch @ref(fields: ["branchId"], references: ["id"])
+  teacherId: UUID! @col(name: "teacher_id")
+  teacher: User! @ref(fields: ["teacherId"], references: ["id"])
+  subjectId: UUID! @col(name: "subject_id")
+  subject: Subject! @ref(fields: ["subjectId"], references: ["id"])
+  createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
+}
+
+type TeacherClassAssignment
+  @table(name: "teacher_class_assignments", singular: "teacherClassAssignment", plural: "teacherClassAssignments")
+  @unique(fields: ["teacherId", "classId"])
+  @index(fields: ["organizationId", "branchId", "teacherId"])
+  @index(fields: ["classId"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  teacherId: UUID! @col(name: "teacher_id")
+  teacher: User! @ref(fields: ["teacherId"], references: ["id"])
+  classId: UUID! @col(name: "class_id")
+  class: SchoolClass! @ref(fields: ["classId"], references: ["id"])
+  createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
+}
+
+type Student
+  @table(name: "students", singular: "student", plural: "students")
+  @index(fields: ["organizationId", "branchId", "classId"])
+  @index(fields: ["organizationId", "branchId", "status"])
+  @index(fields: ["parentId"])
+  @index(fields: ["exitAcademicYearId"])
+  @index(fields: ["admissionNumber"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  classId: UUID! @col(name: "class_id")
+  class: SchoolClass! @ref(fields: ["classId"], references: ["id"])
+  parentId: UUID @col(name: "parent_id")
+  parent: User @ref(fields: ["parentId"], references: ["id"])
+  name: String!
+  dob: Date
+  gender: String @col(dataType: "varchar(16)")
+  category: String @col(dataType: "varchar(32)")
+  admissionNumber: String @unique @col(name: "admission_number")
+  fatherName: String @col(name: "father_name")
+  motherName: String @col(name: "mother_name")
+  parentPhone: String @col(name: "parent_phone")
+  parentEmail: String @col(name: "parent_email")
+  aadhaarNumber: String @col(name: "aadhaar_number")
+  religion: String @col(dataType: "varchar(32)")
+  transferCertificateId: String @col(name: "transfer_certificate_id")
+  previousSchool: String @col(name: "previous_school")
+  parentHighestQualification: String @col(name: "parent_highest_qualification")
+  status: String! @default(value: "active") @col(dataType: "varchar(24)")
+  exitAcademicYearId: UUID @col(name: "exit_academic_year_id")
+  exitAcademicYear: AcademicYear @ref(fields: ["exitAcademicYearId"], references: ["id"])
+  exitDate: Date @col(name: "exit_date")
+  exitReason: String @col(name: "exit_reason")
+}
+
+type StudentLanguageSelection
+  @table(name: "student_language_selections", singular: "studentLanguageSelection", plural: "studentLanguageSelections")
+  @unique(fields: ["studentId", "languageSlot"])
+  @index(fields: ["studentId"])
+  @index(fields: ["organizationId", "branchId", "languageOptionId"])
+  @index(fields: ["classSubjectId"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID @col(name: "organization_id")
+  organization: Organization @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID @col(name: "branch_id")
+  branch: Branch @ref(fields: ["branchId"], references: ["id"])
+  studentId: UUID! @col(name: "student_id")
+  student: Student! @ref(fields: ["studentId"], references: ["id"])
+  languageOptionId: UUID! @col(name: "language_option_id")
+  languageOption: LanguageOption! @ref(fields: ["languageOptionId"], references: ["id"])
+  classSubjectId: UUID @col(name: "class_subject_id")
+  classSubject: ClassSubject @ref(fields: ["classSubjectId"], references: ["id"])
+  languageSlot: String! @col(name: "language_slot", dataType: "varchar(24)")
+  createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
+  updatedAt: Timestamp! @default(expr: "request.time") @col(name: "updated_at")
+}
+
+type StudentAcademicRecord
+  @table(name: "student_academic_records", singular: "studentAcademicRecord", plural: "studentAcademicRecords")
+  @index(fields: ["organizationId", "branchId", "academicYearId", "status"])
+  @index(fields: ["studentId", "academicYearId"])
+  @index(fields: ["classId"])
+  @index(fields: ["createdBy"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  studentId: UUID! @col(name: "student_id")
+  student: Student! @ref(fields: ["studentId"], references: ["id"])
+  academicYearId: UUID! @col(name: "academic_year_id")
+  academicYear: AcademicYear! @ref(fields: ["academicYearId"], references: ["id"])
+  fromClassId: UUID @col(name: "from_class_id")
+  fromClass: SchoolClass @ref(fields: ["fromClassId"], references: ["id"])
+  classId: UUID @col(name: "class_id")
+  class: SchoolClass @ref(fields: ["classId"], references: ["id"])
+  action: String! @col(dataType: "varchar(24)")
+  status: String! @col(dataType: "varchar(24)")
+  actionDate: Date! @col(name: "action_date")
+  createdBy: UUID! @col(name: "created_by")
+  creator: User! @ref(fields: ["createdBy"], references: ["id"])
+  notes: String
+}
+
+type Staff
+  @table(name: "staff", singular: "staffMember", plural: "staff")
+  @index(fields: ["organizationId", "branchId"])
+  @index(fields: ["userId"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID @col(name: "organization_id")
+  organization: Organization @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID @col(name: "branch_id")
+  branch: Branch @ref(fields: ["branchId"], references: ["id"])
+  userId: UUID! @unique @col(name: "user_id")
+  user: User! @ref(fields: ["userId"], references: ["id"])
+  designation: String!
+  isClassTeacher: Boolean! @default(value: false) @col(name: "is_class_teacher")
+}
+
+type FeeConfig
+  @table(name: "fee_configs", singular: "feeConfig", plural: "feeConfigs")
+  @unique(fields: ["branchId", "name", "frequency"])
+  @index(fields: ["organizationId", "branchId", "isActive"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  name: String!
+  amount: Float!
+  frequency: String! @col(dataType: "varchar(16)")
+  isActive: Boolean! @default(value: true) @col(name: "is_active")
+}
+
+type FeeStructure
+  @table(name: "fee_structures", singular: "feeStructure", plural: "feeStructures")
+  @index(fields: ["organizationId", "branchId", "isActive"])
+  @index(fields: ["academicYearId"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  name: String!
+  academicYearId: UUID @col(name: "academic_year_id")
+  academicYear: AcademicYear @ref(fields: ["academicYearId"], references: ["id"])
+  isActive: Boolean! @default(value: true) @col(name: "is_active")
+  createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
+}
+
+type FeeComponent
+  @table(name: "fee_components", singular: "feeComponent", plural: "feeComponents")
+  @index(fields: ["feeStructureId"])
+  @unique(fields: ["feeStructureId", "name"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  feeStructureId: UUID! @col(name: "fee_structure_id")
+  feeStructure: FeeStructure! @ref(fields: ["feeStructureId"], references: ["id"])
+  name: String!
+  type: String! @col(dataType: "varchar(24)")
+  frequency: String! @col(dataType: "varchar(24)")
+}
+
+type FeeGradeMapping
+  @table(name: "fee_grade_mapping", singular: "feeGradeMapping", plural: "feeGradeMappings")
+  @index(fields: ["feeStructureId", "gradeFrom", "gradeTo"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  feeStructureId: UUID! @col(name: "fee_structure_id")
+  feeStructure: FeeStructure! @ref(fields: ["feeStructureId"], references: ["id"])
+  gradeFrom: Int! @col(name: "grade_from")
+  gradeTo: Int! @col(name: "grade_to")
+  totalAmount: Float! @col(name: "total_amount")
+}
+
+type FeeInstallment
+  @table(name: "fee_installments", singular: "feeInstallment", plural: "feeInstallments")
+  @index(fields: ["feeStructureId", "dueDate"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  feeStructureId: UUID! @col(name: "fee_structure_id")
+  feeStructure: FeeStructure! @ref(fields: ["feeStructureId"], references: ["id"])
+  name: String!
+  amount: Float!
+  dueDate: Date! @col(name: "due_date")
+}
+
+type FeeDiscount
+  @table(name: "fee_discounts", singular: "feeDiscount", plural: "feeDiscounts")
+  @index(fields: ["studentId", "feeStructureId"])
+  @index(fields: ["feeComponentId"])
+  @index(fields: ["status"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  studentId: UUID! @col(name: "student_id")
+  student: Student! @ref(fields: ["studentId"], references: ["id"])
+  feeStructureId: UUID! @col(name: "fee_structure_id")
+  feeStructure: FeeStructure! @ref(fields: ["feeStructureId"], references: ["id"])
+  feeComponentId: UUID @col(name: "fee_component_id")
+  feeComponent: FeeComponent @ref(fields: ["feeComponentId"], references: ["id"])
+  discountType: String! @col(name: "discount_type", dataType: "varchar(24)")
+  value: Float!
+  reason: String!
+  appliesTo: String! @col(name: "applies_to", dataType: "varchar(24)")
+  status: String! @default(value: "active") @col(dataType: "varchar(24)")
+  createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
+}
+
+type StudentFeeAssignment
+  @table(name: "student_fee_assignments", singular: "studentFeeAssignment", plural: "studentFeeAssignments")
+  @unique(fields: ["studentId", "feeStructureId"])
+  @index(fields: ["studentId"])
+  @index(fields: ["feeStructureId"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  studentId: UUID! @col(name: "student_id")
+  student: Student! @ref(fields: ["studentId"], references: ["id"])
+  feeStructureId: UUID! @col(name: "fee_structure_id")
+  feeStructure: FeeStructure! @ref(fields: ["feeStructureId"], references: ["id"])
+  totalAmount: Float! @col(name: "total_amount")
+  assignedDate: Date! @col(name: "assigned_date")
+}
+
+type BranchFeeSetting
+  @table(name: "branch_fee_settings", singular: "branchFeeSetting", plural: "branchFeeSettings")
+  @unique(fields: ["branchId"])
+  @index(fields: ["organizationId", "branchId"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  reminderOnlyMode: Boolean! @default(value: false) @col(name: "reminder_only_mode")
+  closeRequiresPaid: Boolean! @default(value: false) @col(name: "close_requires_paid")
+  createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
+  updatedAt: Timestamp! @default(expr: "request.time") @col(name: "updated_at")
+}
+
+type NonAcademicFeeItem
+  @table(name: "non_academic_fee_items", singular: "nonAcademicFeeItem", plural: "nonAcademicFeeItems")
+  @index(fields: ["organizationId", "branchId", "isActive"])
+  @index(fields: ["dueDate"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  title: String!
+  amount: Float!
+  dueDate: Date! @col(name: "due_date")
+  category: String! @col(dataType: "varchar(32)")
+  description: String
+  isActive: Boolean! @default(value: true) @col(name: "is_active")
+  createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
+}
+
+type NonAcademicFeeAssignment
+  @table(name: "non_academic_fee_assignments", singular: "nonAcademicFeeAssignment", plural: "nonAcademicFeeAssignments")
+  @unique(fields: ["studentId", "nonAcademicFeeItemId"], indexName: "nafa_student_item_uidx")
+  @index(fields: ["studentId", "status"])
+  @index(fields: ["nonAcademicFeeItemId", "status"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  studentId: UUID! @col(name: "student_id")
+  student: Student! @ref(fields: ["studentId"], references: ["id"])
+  nonAcademicFeeItemId: UUID! @col(name: "non_academic_fee_item_id")
+  nonAcademicFeeItem: NonAcademicFeeItem! @ref(fields: ["nonAcademicFeeItemId"], references: ["id"])
+  totalAmount: Float! @col(name: "total_amount")
+  assignedDate: Date! @col(name: "assigned_date")
+  status: String! @default(value: "pending") @col(dataType: "varchar(24)")
+  paidDate: Date @col(name: "paid_date")
+  closedAt: Timestamp @col(name: "closed_at")
+  statusNote: String @col(name: "status_note")
+  updatedAt: Timestamp! @default(expr: "request.time") @col(name: "updated_at")
+}
+
+type FeePayment
+  @table(name: "fee_payments", singular: "feePayment", plural: "feePayments")
+  @index(fields: ["studentId", "paymentDate"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  studentId: UUID! @col(name: "student_id")
+  student: Student! @ref(fields: ["studentId"], references: ["id"])
+  amountPaid: Float! @col(name: "amount_paid")
+  paymentDate: Date! @col(name: "payment_date")
+  paymentMode: String! @col(name: "payment_mode", dataType: "varchar(32)")
+  reference: String
+}
+
+type FeeReceipt
+  @table(name: "fee_receipts", singular: "feeReceipt", plural: "feeReceipts")
+  @unique(fields: ["receiptNumber"])
+  @unique(fields: ["feePaymentId"])
+  @index(fields: ["organizationId", "branchId", "issuedAt"])
+  @index(fields: ["studentId", "issuedAt"])
+  @index(fields: ["status"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  studentId: UUID! @col(name: "student_id")
+  student: Student! @ref(fields: ["studentId"], references: ["id"])
+  feePaymentId: UUID! @col(name: "fee_payment_id")
+  feePayment: FeePayment! @ref(fields: ["feePaymentId"], references: ["id"])
+  receiptNumber: String! @col(name: "receipt_number", dataType: "varchar(64)")
+  status: String! @default(value: "issued") @col(dataType: "varchar(24)")
+  feeTitle: String! @col(name: "fee_title")
+  feeCategory: String! @col(name: "fee_category", dataType: "varchar(32)")
+  subtotalAmount: Float! @col(name: "subtotal_amount")
+  discountAmount: Float! @default(value: 0) @col(name: "discount_amount")
+  paidAmount: Float! @col(name: "paid_amount")
+  balanceAfterPayment: Float! @default(value: 0) @col(name: "balance_after_payment")
+  paymentMode: String! @col(name: "payment_mode", dataType: "varchar(32)")
+  paymentReference: String @col(name: "payment_reference")
+  receiptMetadata: String @col(name: "receipt_metadata")
+  issuedBy: UUID! @col(name: "issued_by")
+  issuer: User! @ref(fields: ["issuedBy"], references: ["id"])
+  issuedAt: Timestamp! @default(expr: "request.time") @col(name: "issued_at")
+  downloadedAt: Timestamp @col(name: "downloaded_at")
+  createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
+  updatedAt: Timestamp! @default(expr: "request.time") @col(name: "updated_at")
+}
+
+type PaymentGatewayReconciliation
+  @table(name: "payment_gateway_reconciliations", singular: "paymentGatewayReconciliation", plural: "paymentGatewayReconciliations")
+  @unique(fields: ["feePaymentId"])
+  @index(fields: ["organizationId", "branchId", "status"])
+  @index(fields: ["provider", "providerPaymentId"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  feePaymentId: UUID! @col(name: "fee_payment_id")
+  feePayment: FeePayment! @ref(fields: ["feePaymentId"], references: ["id"])
+  provider: String! @col(dataType: "varchar(32)")
+  providerOrderId: String @col(name: "provider_order_id")
+  providerPaymentId: String @col(name: "provider_payment_id")
+  providerSignature: String @col(name: "provider_signature")
+  externalReference: String @col(name: "external_reference")
+  expectedAmount: Float! @col(name: "expected_amount")
+  receivedAmount: Float @col(name: "received_amount")
+  currency: String! @default(value: "INR") @col(dataType: "varchar(8)")
+  status: String! @default(value: "pending") @col(dataType: "varchar(24)")
+  rawPayload: String @col(name: "raw_payload")
+  reconciledBy: UUID @col(name: "reconciled_by")
+  reconciler: User @ref(fields: ["reconciledBy"], references: ["id"])
+  reconciledAt: Timestamp @col(name: "reconciled_at")
+  createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
+  updatedAt: Timestamp! @default(expr: "request.time") @col(name: "updated_at")
+}
+
+type FeeReminder
+  @table(name: "fee_reminders", singular: "feeReminder", plural: "feeReminders")
+  @index(fields: ["studentId", "status"])
+  @index(fields: ["studentId", "category"])
+  @index(fields: ["sentAt"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  studentId: UUID! @col(name: "student_id")
+  student: Student! @ref(fields: ["studentId"], references: ["id"])
+  message: String!
+  sentAt: Timestamp! @default(expr: "request.time") @col(name: "sent_at")
+  category: String! @default(value: "academic") @col(dataType: "varchar(32)")
+  status: String! @col(dataType: "varchar(24)")
+}
+
+type Timetable
+  @table(name: "timetable", singular: "timetableEntry", plural: "timetable")
+  @unique(fields: ["classId", "dayOfWeek", "periodNumber"])
+  @index(fields: ["organizationId", "branchId", "classId", "dayOfWeek", "periodNumber"])
+  @index(fields: ["teacherId"])
+  @index(fields: ["classSubjectId"])
+  @index(fields: ["subjectId"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID @col(name: "organization_id")
+  organization: Organization @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID @col(name: "branch_id")
+  branch: Branch @ref(fields: ["branchId"], references: ["id"])
+  classId: UUID! @col(name: "class_id")
+  class: SchoolClass! @ref(fields: ["classId"], references: ["id"])
+  dayOfWeek: Int! @col(name: "day_of_week")
+  periodNumber: Int! @col(name: "period_number")
+  classSubjectId: UUID @col(name: "class_subject_id")
+  classSubject: ClassSubject @ref(fields: ["classSubjectId"], references: ["id"])
+  subjectId: UUID @col(name: "subject_id")
+  subjectRef: Subject @ref(fields: ["subjectId"], references: ["id"])
+  subject: String!
+  teacherId: UUID! @col(name: "teacher_id")
+  teacher: User! @ref(fields: ["teacherId"], references: ["id"])
+  topic: String
+}
+
+type Holiday
+  @table(name: "holidays", singular: "holiday", plural: "holidays")
+  @unique(fields: ["organizationId", "branchId", "date"])
+  @index(fields: ["organizationId", "branchId", "date"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID @col(name: "organization_id")
+  organization: Organization @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID @col(name: "branch_id")
+  branch: Branch @ref(fields: ["branchId"], references: ["id"])
+  title: String!
+  date: Date!
+  description: String
+}
+
+type ClassWindowEntry
+  @table(name: "class_window_entries", singular: "classWindowEntry", plural: "classWindowEntries")
+  @unique(fields: ["classId", "date", "periodNumber"])
+  @index(fields: ["organizationId", "branchId", "classId", "date"])
+  @index(fields: ["createdBy"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  classId: UUID! @col(name: "class_id")
+  class: SchoolClass! @ref(fields: ["classId"], references: ["id"])
+  date: Date!
+  periodNumber: Int! @col(name: "period_number")
+  classSubjectId: UUID @col(name: "class_subject_id")
+  classSubject: ClassSubject @ref(fields: ["classSubjectId"], references: ["id"])
+  subjectId: UUID @col(name: "subject_id")
+  subjectRef: Subject @ref(fields: ["subjectId"], references: ["id"])
+  subject: String!
+  description: String!
+  createdBy: UUID! @col(name: "created_by")
+  creator: User! @ref(fields: ["createdBy"], references: ["id"])
+  createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
+  updatedAt: Timestamp! @default(expr: "request.time") @col(name: "updated_at")
+}
+
+type Attendance
+  @table(name: "attendance", singular: "attendanceRecord", plural: "attendance")
+  @unique(fields: ["studentId", "date"])
+  @index(fields: ["classId", "date"])
+  @index(fields: ["studentId"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  studentId: UUID! @col(name: "student_id")
+  student: Student! @ref(fields: ["studentId"], references: ["id"])
+  classId: UUID! @col(name: "class_id")
+  class: SchoolClass! @ref(fields: ["classId"], references: ["id"])
+  date: Date!
+  status: String! @col(dataType: "varchar(16)")
+}
+
+type Assignment
+  @table(name: "assignments", singular: "assignment", plural: "assignments")
+  @unique(fields: ["classId", "title", "dueDate"])
+  @index(fields: ["organizationId", "branchId", "classId"])
+  @index(fields: ["createdBy"])
+  @index(fields: ["classId", "dueDate"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  classId: UUID! @col(name: "class_id")
+  class: SchoolClass! @ref(fields: ["classId"], references: ["id"])
+  classSubjectId: UUID @col(name: "class_subject_id")
+  classSubject: ClassSubject @ref(fields: ["classSubjectId"], references: ["id"])
+  subjectId: UUID @col(name: "subject_id")
+  subjectRef: Subject @ref(fields: ["subjectId"], references: ["id"])
+  title: String!
+  description: String
+  fileUrl: String @col(name: "file_url")
+  dueDate: Date @col(name: "due_date")
+  createdBy: UUID! @col(name: "created_by")
+  creator: User! @ref(fields: ["createdBy"], references: ["id"])
+  createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
+  updatedAt: Timestamp! @default(expr: "request.time") @col(name: "updated_at")
+}
+
+type Material
+  @table(name: "materials", singular: "material", plural: "materials")
+  @unique(fields: ["classId", "title", "fileUrl"])
+  @index(fields: ["organizationId", "branchId", "classId"])
+  @index(fields: ["createdBy"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  classId: UUID! @col(name: "class_id")
+  class: SchoolClass! @ref(fields: ["classId"], references: ["id"])
+  classSubjectId: UUID @col(name: "class_subject_id")
+  classSubject: ClassSubject @ref(fields: ["classSubjectId"], references: ["id"])
+  subjectId: UUID @col(name: "subject_id")
+  subjectRef: Subject @ref(fields: ["subjectId"], references: ["id"])
+  title: String!
+  description: String
+  fileUrl: String! @col(name: "file_url")
+  createdBy: UUID! @col(name: "created_by")
+  creator: User! @ref(fields: ["createdBy"], references: ["id"])
+  createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
+  updatedAt: Timestamp! @default(expr: "request.time") @col(name: "updated_at")
+}
+
+type Mark
+  @table(name: "marks", singular: "mark", plural: "marks")
+  @unique(fields: ["studentId", "subject", "examType"])
+  @index(fields: ["organizationId", "branchId", "classId"])
+  @index(fields: ["studentId"])
+  @index(fields: ["classSubjectId"])
+  @index(fields: ["createdBy"])
+  @index(fields: ["subject", "examType"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  classId: UUID! @col(name: "class_id")
+  class: SchoolClass! @ref(fields: ["classId"], references: ["id"])
+  studentId: UUID! @col(name: "student_id")
+  student: Student! @ref(fields: ["studentId"], references: ["id"])
+  classSubjectId: UUID @col(name: "class_subject_id")
+  classSubject: ClassSubject @ref(fields: ["classSubjectId"], references: ["id"])
+  subjectId: UUID @col(name: "subject_id")
+  subjectRef: Subject @ref(fields: ["subjectId"], references: ["id"])
+  subject: String!
+  examType: String! @col(name: "exam_type", dataType: "varchar(24)")
+  marks: Float!
+  maxMarks: Float @col(name: "max_marks")
+  createdBy: UUID! @col(name: "created_by")
+  creator: User! @ref(fields: ["createdBy"], references: ["id"])
+  createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
+  updatedAt: Timestamp! @default(expr: "request.time") @col(name: "updated_at")
+}
+
+type ExamSchedule
+  @table(name: "exam_schedules", singular: "examSchedule", plural: "examSchedules")
+  @unique(fields: ["classId", "classSubjectId", "examType", "examLabel"])
+  @index(fields: ["organizationId", "branchId", "academicYearId"])
+  @index(fields: ["classId", "examDate"])
+  @index(fields: ["classSubjectId"])
+  @index(fields: ["examType"])
+  @index(fields: ["createdBy"])
+  @index(fields: ["updatedBy"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  academicYearId: UUID! @col(name: "academic_year_id")
+  academicYear: AcademicYear! @ref(fields: ["academicYearId"], references: ["id"])
+  classId: UUID! @col(name: "class_id")
+  class: SchoolClass! @ref(fields: ["classId"], references: ["id"])
+  classSubjectId: UUID @col(name: "class_subject_id")
+  classSubject: ClassSubject @ref(fields: ["classSubjectId"], references: ["id"])
+  subjectId: UUID @col(name: "subject_id")
+  subjectRef: Subject @ref(fields: ["subjectId"], references: ["id"])
+  subject: String!
+  examType: String! @col(name: "exam_type", dataType: "varchar(24)")
+  examLabel: String! @col(name: "exam_label", dataType: "varchar(80)")
+  examDate: Date! @col(name: "exam_date")
+  startTime: String! @col(name: "start_time", dataType: "varchar(8)")
+  endTime: String! @col(name: "end_time", dataType: "varchar(8)")
+  maxMarks: Float @col(name: "max_marks")
+  syllabus: String
+  instructions: String
+  createdBy: UUID! @col(name: "created_by")
+  creator: User! @ref(fields: ["createdBy"], references: ["id"])
+  updatedBy: UUID! @col(name: "updated_by")
+  updater: User! @ref(fields: ["updatedBy"], references: ["id"])
+  createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
+  updatedAt: Timestamp! @default(expr: "request.time") @col(name: "updated_at")
+}
+
+type Notification
+  @table(name: "notifications", singular: "notification", plural: "notifications")
+  @index(fields: ["organizationId", "branchId"])
+  @index(fields: ["userId", "isRead"])
+  @index(fields: ["type", "createdAt"])
+  @index(fields: ["createdBy"])
+  @index(fields: ["classId"])
+  @index(fields: ["studentId"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  userId: UUID! @col(name: "user_id")
+  user: User! @ref(fields: ["userId"], references: ["id"])
+  title: String!
+  message: String!
+  type: String! @default(value: "general") @col(dataType: "varchar(32)")
+  classId: UUID @col(name: "class_id")
+  class: SchoolClass @ref(fields: ["classId"], references: ["id"])
+  studentId: UUID @col(name: "student_id")
+  student: Student @ref(fields: ["studentId"], references: ["id"])
+  clickAction: String @col(name: "click_action")
+  metadata: String
+  isRead: Boolean! @default(value: false) @col(name: "is_read")
+  createdBy: UUID! @col(name: "created_by")
+  creator: User! @ref(fields: ["createdBy"], references: ["id"])
+  createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
+  updatedAt: Timestamp! @default(expr: "request.time") @col(name: "updated_at")
+}
+
+type Memo
+  @table(name: "memos", singular: "memo", plural: "memos")
+  @index(fields: ["organizationId", "branchId", "createdAt"])
+  @index(fields: ["classId"])
+  @index(fields: ["createdBy"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  classId: UUID @col(name: "class_id")
+  class: SchoolClass @ref(fields: ["classId"], references: ["id"])
+  title: String!
+  message: String!
+  createdBy: UUID! @col(name: "created_by")
+  creator: User! @ref(fields: ["createdBy"], references: ["id"])
+  createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
+  updatedAt: Timestamp! @default(expr: "request.time") @col(name: "updated_at")
+}
+
+type Activity
+  @table(name: "activities", singular: "activity", plural: "activities")
+  @index(fields: ["organizationId", "branchId", "activityDate"])
+  @index(fields: ["classId"])
+  @index(fields: ["createdBy"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  classId: UUID @col(name: "class_id")
+  class: SchoolClass @ref(fields: ["classId"], references: ["id"])
+  title: String!
+  message: String!
+  activityDate: Date @col(name: "activity_date")
+  createdBy: UUID! @col(name: "created_by")
+  creator: User! @ref(fields: ["createdBy"], references: ["id"])
+  createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
+  updatedAt: Timestamp! @default(expr: "request.time") @col(name: "updated_at")
+}
+
+type Feed
+  @table(name: "feeds", singular: "feed", plural: "feeds")
+  @index(fields: ["organizationId", "branchId", "createdAt"])
+  @index(fields: ["classId"])
+  @index(fields: ["createdBy"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  classId: UUID @col(name: "class_id")
+  class: SchoolClass @ref(fields: ["classId"], references: ["id"])
+  title: String!
+  message: String!
+  externalUrl: String @col(name: "external_url")
+  createdBy: UUID! @col(name: "created_by")
+  creator: User! @ref(fields: ["createdBy"], references: ["id"])
+  createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
+  updatedAt: Timestamp! @default(expr: "request.time") @col(name: "updated_at")
+}
+
+type DeviceToken
+  @table(name: "device_tokens", singular: "deviceToken", plural: "deviceTokens")
+  @unique(fields: ["token"])
+  @index(fields: ["userId", "isActive"])
+  @index(fields: ["platform"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  userId: UUID! @col(name: "user_id")
+  user: User! @ref(fields: ["userId"], references: ["id"])
+  token: String!
+  platform: String! @default(value: "mobile") @col(dataType: "varchar(24)")
+  deviceId: String @col(name: "device_id")
+  isActive: Boolean! @default(value: true) @col(name: "is_active")
+  createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
+  updatedAt: Timestamp! @default(expr: "request.time") @col(name: "updated_at")
+}
+
+type LeaveRequest
+  @table(name: "leave_requests", singular: "leaveRequest", plural: "leaveRequests")
+  @index(fields: ["branchId", "status", "fromDate"])
+  @index(fields: ["classId", "status"])
+  @index(fields: ["studentId", "fromDate"])
+  @index(fields: ["requesterId"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  studentId: UUID @col(name: "student_id")
+  student: Student @ref(fields: ["studentId"], references: ["id"])
+  classId: UUID @col(name: "class_id")
+  class: SchoolClass @ref(fields: ["classId"], references: ["id"])
+  requesterId: UUID! @col(name: "requester_id")
+  requester: User! @ref(fields: ["requesterId"], references: ["id"])
+  approverId: UUID @col(name: "approver_id")
+  approver: User @ref(fields: ["approverId"], references: ["id"])
+  leaveType: String! @default(value: "student") @col(name: "leave_type", dataType: "varchar(24)")
+  fromDate: Date! @col(name: "from_date")
+  toDate: Date! @col(name: "to_date")
+  reason: String!
+  status: String! @default(value: "pending") @col(dataType: "varchar(24)")
+  approverComment: String @col(name: "approver_comment")
+  createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
+  updatedAt: Timestamp! @default(expr: "request.time") @col(name: "updated_at")
+}
+
+type Event
+  @table(name: "events", singular: "event", plural: "events")
+  @index(fields: ["organizationId", "branchId", "eventDate"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  title: String!
+  description: String
+  eventDate: Date! @col(name: "event_date")
+}
+
+type PeriodAttendance
+  @table(name: "period_attendance", singular: "periodAttendance", plural: "periodAttendanceRecords")
+  @unique(fields: ["studentId", "classId", "date", "periodNumber"])
+  @index(fields: ["organizationId", "branchId", "classId", "date", "periodNumber"])
+  @index(fields: ["studentId", "date"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID @col(name: "organization_id")
+  organization: Organization @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID @col(name: "branch_id")
+  branch: Branch @ref(fields: ["branchId"], references: ["id"])
+  studentId: UUID! @col(name: "student_id")
+  student: Student! @ref(fields: ["studentId"], references: ["id"])
+  classId: UUID! @col(name: "class_id")
+  class: SchoolClass! @ref(fields: ["classId"], references: ["id"])
+  date: Date!
+  periodNumber: Int! @col(name: "period_number")
+  status: String! @col(dataType: "varchar(16)")
+  teacherId: UUID @col(name: "teacher_id")
+  teacher: User @ref(fields: ["teacherId"], references: ["id"])
+}
+
+type AcademicFeeEntry
+  @table(name: "academic_fee_entries", singular: "academicFeeEntry", plural: "academicFeeEntries")
+  @unique(fields: ["studentId", "name", "academicYearId"])
+  @index(fields: ["branchId", "academicYearId", "status"])
+  @index(fields: ["studentId", "status"])
+  @index(fields: ["classId", "status"])
+  @index(fields: ["dueDate"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  academicYearId: UUID! @col(name: "academic_year_id")
+  academicYear: AcademicYear! @ref(fields: ["academicYearId"], references: ["id"])
+  studentId: UUID! @col(name: "student_id")
+  student: Student! @ref(fields: ["studentId"], references: ["id"])
+  classId: UUID @col(name: "class_id")
+  class: SchoolClass @ref(fields: ["classId"], references: ["id"])
+  name: String!
+  amount: Float!
+  dueDate: Date! @col(name: "due_date")
+  status: String! @default(value: "pending") @col(dataType: "varchar(16)")
+  paidDate: Date @col(name: "paid_date")
+  closedAt: Timestamp @col(name: "closed_at")
+  statusNote: String @col(name: "status_note")
+  createdBy: UUID! @col(name: "created_by")
+  creator: User! @ref(fields: ["createdBy"], references: ["id"])
+  createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
+  updatedAt: Timestamp! @default(expr: "request.time") @col(name: "updated_at")
+}

@@ -8,29 +8,36 @@ export declare class MemoService {
             id: string;
             name: string;
             createdAt: Date;
-            branchId: string;
+            updatedAt: Date;
+            tenantId: string;
             isActive: boolean;
+            deletedAt: Date | null;
+            primaryBranchId: string | null;
+            firebaseUid: string | null;
             phone: string | null;
             email: string | null;
             passwordHash: string | null;
-            role: import(".prisma/client").$Enums.UserRole;
-            updatedAt: Date;
+            role: import(".prisma/client").$Enums.UserRole | null;
         };
         recipients: ({
             user: {
                 id: string;
                 name: string;
                 createdAt: Date;
-                branchId: string;
+                updatedAt: Date;
+                tenantId: string;
                 isActive: boolean;
+                deletedAt: Date | null;
+                primaryBranchId: string | null;
+                firebaseUid: string | null;
                 phone: string | null;
                 email: string | null;
                 passwordHash: string | null;
-                role: import(".prisma/client").$Enums.UserRole;
-                updatedAt: Date;
+                role: import(".prisma/client").$Enums.UserRole | null;
             };
         } & {
             id: string;
+            tenantId: string;
             userId: string;
             acknowledgedAt: Date | null;
             memoId: string;
@@ -38,6 +45,7 @@ export declare class MemoService {
     } & {
         id: string;
         createdAt: Date;
+        tenantId: string;
         title: string;
         content: string;
         senderId: string;
@@ -49,16 +57,20 @@ export declare class MemoService {
                 id: string;
                 name: string;
                 createdAt: Date;
-                branchId: string;
+                updatedAt: Date;
+                tenantId: string;
                 isActive: boolean;
+                deletedAt: Date | null;
+                primaryBranchId: string | null;
+                firebaseUid: string | null;
                 phone: string | null;
                 email: string | null;
                 passwordHash: string | null;
-                role: import(".prisma/client").$Enums.UserRole;
-                updatedAt: Date;
+                role: import(".prisma/client").$Enums.UserRole | null;
             };
         } & {
             id: string;
+            tenantId: string;
             userId: string;
             acknowledgedAt: Date | null;
             memoId: string;
@@ -66,6 +78,7 @@ export declare class MemoService {
     } & {
         id: string;
         createdAt: Date;
+        tenantId: string;
         title: string;
         content: string;
         senderId: string;
@@ -77,16 +90,20 @@ export declare class MemoService {
             id: string;
             name: string;
             createdAt: Date;
-            branchId: string;
+            updatedAt: Date;
+            tenantId: string;
             isActive: boolean;
+            deletedAt: Date | null;
+            primaryBranchId: string | null;
+            firebaseUid: string | null;
             phone: string | null;
             email: string | null;
             passwordHash: string | null;
-            role: import(".prisma/client").$Enums.UserRole;
-            updatedAt: Date;
+            role: import(".prisma/client").$Enums.UserRole | null;
         };
         id: string;
         createdAt: Date;
+        tenantId: string;
         title: string;
         content: string;
         senderId: string;
@@ -97,29 +114,36 @@ export declare class MemoService {
             id: string;
             name: string;
             createdAt: Date;
-            branchId: string;
+            updatedAt: Date;
+            tenantId: string;
             isActive: boolean;
+            deletedAt: Date | null;
+            primaryBranchId: string | null;
+            firebaseUid: string | null;
             phone: string | null;
             email: string | null;
             passwordHash: string | null;
-            role: import(".prisma/client").$Enums.UserRole;
-            updatedAt: Date;
+            role: import(".prisma/client").$Enums.UserRole | null;
         };
         recipients: ({
             user: {
                 id: string;
                 name: string;
                 createdAt: Date;
-                branchId: string;
+                updatedAt: Date;
+                tenantId: string;
                 isActive: boolean;
+                deletedAt: Date | null;
+                primaryBranchId: string | null;
+                firebaseUid: string | null;
                 phone: string | null;
                 email: string | null;
                 passwordHash: string | null;
-                role: import(".prisma/client").$Enums.UserRole;
-                updatedAt: Date;
+                role: import(".prisma/client").$Enums.UserRole | null;
             };
         } & {
             id: string;
+            tenantId: string;
             userId: string;
             acknowledgedAt: Date | null;
             memoId: string;
@@ -127,6 +151,7 @@ export declare class MemoService {
     } & {
         id: string;
         createdAt: Date;
+        tenantId: string;
         title: string;
         content: string;
         senderId: string;
@@ -136,6 +161,7 @@ export declare class MemoService {
         memo: {
             id: string;
             createdAt: Date;
+            tenantId: string;
             title: string;
             content: string;
             senderId: string;
@@ -143,6 +169,7 @@ export declare class MemoService {
         };
     } & {
         id: string;
+        tenantId: string;
         userId: string;
         acknowledgedAt: Date | null;
         memoId: string;
@@ -165,6 +192,7 @@ export declare class MemoService {
     remove(id: string): Promise<{
         id: string;
         createdAt: Date;
+        tenantId: string;
         title: string;
         content: string;
         senderId: string;

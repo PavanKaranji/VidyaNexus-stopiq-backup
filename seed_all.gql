@@ -1,0 +1,60 @@
+mutation SeedAll {
+  # 1. Organization
+  org: organization_insert(data: {
+    id: "a0000000-0000-0000-0000-000000000001",
+    name: "Vidya International Academy"
+  })
+  
+  # 2. Branch
+  branch: branch_insert(data: {
+    id: "b0000000-0000-0000-0000-000000000001",
+    organizationId: "a0000000-0000-0000-0000-000000000001",
+    name: "Main Campus",
+    address: "123 Education Lane, Bengaluru, Karnataka 560001"
+  })
+
+  # 3. Users (Firebase UIDs matched)
+  u1: user_insert(data: { id: "c0000000-0000-0000-0000-000000000001", firebaseUid: "rLHSXN3t2PaLIqbWoSgQvBLIe6L2", organizationId: "a0000000-0000-0000-0000-000000000001", branchId: "b0000000-0000-0000-0000-000000000001", name: "Platform Admin", email: "admin@vidyanexus.com", role: "platform_admin", isActive: true })
+  u2: user_insert(data: { id: "c0000000-0000-0000-0000-000000000002", firebaseUid: "v7LMw1A5J7XfiiI1ROOopwXLABA2", organizationId: "a0000000-0000-0000-0000-000000000001", branchId: "b0000000-0000-0000-0000-000000000001", name: "Dr. Suresh Menon", email: "principal@vidyanexus.com", role: "principal", isActive: true })
+  u3: user_insert(data: { id: "c0000000-0000-0000-0000-000000000003", firebaseUid: "Cy5ju4JW0WalUrk2vStmwjZU1nt1", organizationId: "a0000000-0000-0000-0000-000000000001", branchId: "b0000000-0000-0000-0000-000000000001", name: "Meera Iyer", email: "accounts@vidyanexus.com", role: "accountant", isActive: true })
+  u4: user_insert(data: { id: "c0000000-0000-0000-0000-000000000004", firebaseUid: "4Yj6FhNlaJNagPTX6BQrMmLIySz1", organizationId: "a0000000-0000-0000-0000-000000000001", branchId: "b0000000-0000-0000-0000-000000000001", name: "Priya Sharma", email: "teacher1@vidyanexus.com", role: "teacher", isActive: true })
+  u5: user_insert(data: { id: "c0000000-0000-0000-0000-000000000005", firebaseUid: "3flCPH6TX1g39jOoL2EsaQWv0ZF3", organizationId: "a0000000-0000-0000-0000-000000000001", branchId: "b0000000-0000-0000-0000-000000000001", name: "Rahul Verma", email: "teacher2@vidyanexus.com", role: "teacher", isActive: true })
+  u6: user_insert(data: { id: "c0000000-0000-0000-0000-000000000006", firebaseUid: "FIo8MY20EjhHGmFjN9Vrz3AHSPo2", organizationId: "a0000000-0000-0000-0000-000000000001", branchId: "b0000000-0000-0000-0000-000000000001", name: "Anjali Desai", email: "teacher3@vidyanexus.com", role: "teacher", isActive: true })
+  u7: user_insert(data: { id: "c0000000-0000-0000-0000-000000000007", firebaseUid: "Mn3R3R15kkXkCr6xQZES4i0ONl22", organizationId: "a0000000-0000-0000-0000-000000000001", branchId: "b0000000-0000-0000-0000-000000000001", name: "Vikram Mehta", email: "parent1@vidyanexus.com", role: "parent", isActive: true })
+  u8: user_insert(data: { id: "c0000000-0000-0000-0000-000000000008", firebaseUid: "fxP7cO1iuySzRSMDoaQw1BBW8UK2", organizationId: "a0000000-0000-0000-0000-000000000001", branchId: "b0000000-0000-0000-0000-000000000001", name: "Sunita Reddy", email: "parent2@vidyanexus.com", role: "parent", isActive: true })
+  u9: user_insert(data: { id: "c0000000-0000-0000-0000-000000000009", firebaseUid: "7Afy3a0eHYMwrPoo1ZPjBZNOopD2", organizationId: "a0000000-0000-0000-0000-000000000001", branchId: "b0000000-0000-0000-0000-000000000001", name: "Ramesh Kumar", email: "parent3@vidyanexus.com", role: "parent", isActive: true })
+  u10: user_insert(data: { id: "c0000000-0000-0000-0000-00000000000a", firebaseUid: "w7HrAWAru5M3jcZcnw6oBTTZImy2", organizationId: "a0000000-0000-0000-0000-000000000001", branchId: "b0000000-0000-0000-0000-000000000001", name: "Lakshmi Nair", email: "parent4@vidyanexus.com", role: "parent", isActive: true })
+  u11: user_insert(data: { id: "c0000000-0000-0000-0000-00000000000b", firebaseUid: "OGhWshuX36PpFk1W3kKZyMgRbt32", organizationId: "a0000000-0000-0000-0000-000000000001", branchId: "b0000000-0000-0000-0000-000000000001", name: "Deepak Gupta", email: "parent5@vidyanexus.com", role: "parent", isActive: true })
+
+  # 4. Academic Year
+  ay: academicYear_insert(data: { id: "d0000000-0000-0000-0000-000000000001", organizationId: "a0000000-0000-0000-0000-000000000001", branchId: "b0000000-0000-0000-0000-000000000001", name: "2025-2026", startDate: "2025-06-01", endDate: "2026-04-30", isActive: true })
+
+  # 5. Classes
+  c1: class_insert(data: { id: "e0000000-0000-0000-0000-000000000001", organizationId: "a0000000-0000-0000-0000-000000000001", branchId: "b0000000-0000-0000-0000-000000000001", academicYearId: "d0000000-0000-0000-0000-000000000001", grade: 1, section: "A", classTeacherId: "c0000000-0000-0000-0000-000000000004" })
+  c2: class_insert(data: { id: "e0000000-0000-0000-0000-000000000002", organizationId: "a0000000-0000-0000-0000-000000000001", branchId: "b0000000-0000-0000-0000-000000000001", academicYearId: "d0000000-0000-0000-0000-000000000001", grade: 2, section: "A", classTeacherId: "c0000000-0000-0000-0000-000000000005" })
+  c3: class_insert(data: { id: "e0000000-0000-0000-0000-000000000003", organizationId: "a0000000-0000-0000-0000-000000000001", branchId: "b0000000-0000-0000-0000-000000000001", academicYearId: "d0000000-0000-0000-0000-000000000001", grade: 3, section: "A", classTeacherId: "c0000000-0000-0000-0000-000000000006" })
+  c4: class_insert(data: { id: "e0000000-0000-0000-0000-000000000004", organizationId: "a0000000-0000-0000-0000-000000000001", branchId: "b0000000-0000-0000-0000-000000000001", academicYearId: "d0000000-0000-0000-0000-000000000001", grade: 1, section: "B" })
+
+  # 6. Staff
+  s1: staff_insert(data: { userId: "c0000000-0000-0000-0000-000000000002", designation: "Principal", isClassTeacher: false })
+  s2: staff_insert(data: { userId: "c0000000-0000-0000-0000-000000000003", designation: "Accounts Manager", isClassTeacher: false })
+  s3: staff_insert(data: { userId: "c0000000-0000-0000-0000-000000000004", designation: "Primary Teacher", isClassTeacher: true })
+  s4: staff_insert(data: { userId: "c0000000-0000-0000-0000-000000000005", designation: "Primary Teacher", isClassTeacher: true })
+  s5: staff_insert(data: { userId: "c0000000-0000-0000-0000-000000000006", designation: "Primary Teacher", isClassTeacher: true })
+
+  # 7. Students (Random UUIDs are fine here)
+  st1: student_insert(data: { organizationId: "a0000000-0000-0000-0000-000000000001", branchId: "b0000000-0000-0000-0000-000000000001", classId: "e0000000-0000-0000-0000-000000000001", parentId: "c0000000-0000-0000-0000-000000000007", name: "Arjun Mehta", dob: "2018-03-15" })
+  st2: student_insert(data: { organizationId: "a0000000-0000-0000-0000-000000000001", branchId: "b0000000-0000-0000-0000-000000000001", classId: "e0000000-0000-0000-0000-000000000001", parentId: "c0000000-0000-0000-0000-000000000008", name: "Ananya Reddy", dob: "2018-07-22" })
+  st3: student_insert(data: { organizationId: "a0000000-0000-0000-0000-000000000001", branchId: "b0000000-0000-0000-0000-000000000001", classId: "e0000000-0000-0000-0000-000000000002", parentId: "c0000000-0000-0000-0000-000000000009", name: "Kabir Kumar", dob: "2017-01-10" })
+  st4: student_insert(data: { organizationId: "a0000000-0000-0000-0000-000000000001", branchId: "b0000000-0000-0000-0000-000000000001", classId: "e0000000-0000-0000-0000-000000000002", parentId: "c0000000-0000-0000-0000-00000000000a", name: "Meera Nair", dob: "2017-06-05" })
+  
+  # 8. Fee Configs
+  f1: feeConfig_insert(data: { organizationId: "a0000000-0000-0000-0000-000000000001", branchId: "b0000000-0000-0000-0000-000000000001", name: "Tuition Fee", amount: 45000, frequency: "yearly", isActive: true })
+
+  # 9. Holidays
+  h1: holiday_insert(data: { branchId: "b0000000-0000-0000-0000-000000000001", title: "Republic Day", date: "2026-01-26" })
+  h2: holiday_insert(data: { branchId: "b0000000-0000-0000-0000-000000000001", title: "Holi", date: "2026-03-17" })
+
+  # 10. Events
+  e1: event_insert(data: { branchId: "b0000000-0000-0000-0000-000000000001", title: "Annual Day", description: "Annual celebration", eventDate: "2026-02-15" })
+}

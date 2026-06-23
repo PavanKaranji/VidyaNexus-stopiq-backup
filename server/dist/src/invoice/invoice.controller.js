@@ -26,14 +26,14 @@ let InvoiceController = class InvoiceController {
     create(dto) {
         return this.invoiceService.create(dto);
     }
-    findAll(academicYearId, type, status) {
-        return this.invoiceService.findAll(academicYearId, type, status);
+    findAll(academicYearId, type, status, user) {
+        return this.invoiceService.findAll(academicYearId, type, status, user?.organizationId);
     }
-    findByStudent(studentId, academicYearId) {
-        return this.invoiceService.findByStudent(studentId, academicYearId);
+    findByStudent(studentId, academicYearId, user) {
+        return this.invoiceService.findByStudent(studentId, academicYearId, user?.organizationId);
     }
-    getSummary(academicYearId) {
-        return this.invoiceService.getFinancialSummary(academicYearId);
+    getSummary(academicYearId, user) {
+        return this.invoiceService.getFinancialSummary(academicYearId, user?.organizationId);
     }
     findOne(id) {
         return this.invoiceService.findOne(id);
@@ -51,7 +51,7 @@ let InvoiceController = class InvoiceController {
 exports.InvoiceController = InvoiceController;
 __decorate([
     (0, common_1.Post)(),
-    (0, decorators_1.Roles)(client_1.UserRole.ACCOUNTANT, client_1.UserRole.ADMIN),
+    (0, decorators_1.Roles)(client_1.UserRole.ACCOUNTANT, client_1.UserRole.ORG_ADMIN),
     __param(0, (0, common_1.Body)()),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [dto_1.CreateInvoiceDto]),
@@ -59,28 +59,31 @@ __decorate([
 ], InvoiceController.prototype, "create", null);
 __decorate([
     (0, common_1.Get)(),
-    (0, decorators_1.Roles)(client_1.UserRole.ACCOUNTANT, client_1.UserRole.ADMIN, client_1.UserRole.MANAGEMENT_HEAD),
+    (0, decorators_1.Roles)(client_1.UserRole.ACCOUNTANT, client_1.UserRole.ORG_ADMIN, client_1.UserRole.MANAGEMENT_HEAD),
     __param(0, (0, common_1.Query)('academicYearId')),
     __param(1, (0, common_1.Query)('type')),
     __param(2, (0, common_1.Query)('status')),
+    __param(3, (0, decorators_1.CurrentUser)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, String, String]),
+    __metadata("design:paramtypes", [String, String, String, Object]),
     __metadata("design:returntype", void 0)
 ], InvoiceController.prototype, "findAll", null);
 __decorate([
     (0, common_1.Get)('student/:studentId'),
     __param(0, (0, common_1.Param)('studentId')),
     __param(1, (0, common_1.Query)('academicYearId')),
+    __param(2, (0, decorators_1.CurrentUser)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, String]),
+    __metadata("design:paramtypes", [String, String, Object]),
     __metadata("design:returntype", void 0)
 ], InvoiceController.prototype, "findByStudent", null);
 __decorate([
     (0, common_1.Get)('summary'),
-    (0, decorators_1.Roles)(client_1.UserRole.ACCOUNTANT, client_1.UserRole.ADMIN, client_1.UserRole.MANAGEMENT_HEAD),
+    (0, decorators_1.Roles)(client_1.UserRole.ACCOUNTANT, client_1.UserRole.ORG_ADMIN, client_1.UserRole.MANAGEMENT_HEAD),
     __param(0, (0, common_1.Query)('academicYearId')),
+    __param(1, (0, decorators_1.CurrentUser)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String]),
+    __metadata("design:paramtypes", [String, Object]),
     __metadata("design:returntype", void 0)
 ], InvoiceController.prototype, "getSummary", null);
 __decorate([
@@ -92,7 +95,7 @@ __decorate([
 ], InvoiceController.prototype, "findOne", null);
 __decorate([
     (0, common_1.Patch)(':id'),
-    (0, decorators_1.Roles)(client_1.UserRole.ACCOUNTANT, client_1.UserRole.ADMIN),
+    (0, decorators_1.Roles)(client_1.UserRole.ACCOUNTANT, client_1.UserRole.ORG_ADMIN),
     __param(0, (0, common_1.Param)('id')),
     __param(1, (0, common_1.Body)()),
     __metadata("design:type", Function),
@@ -101,7 +104,7 @@ __decorate([
 ], InvoiceController.prototype, "update", null);
 __decorate([
     (0, common_1.Post)('payment'),
-    (0, decorators_1.Roles)(client_1.UserRole.ACCOUNTANT, client_1.UserRole.ADMIN),
+    (0, decorators_1.Roles)(client_1.UserRole.ACCOUNTANT, client_1.UserRole.ORG_ADMIN),
     __param(0, (0, common_1.Body)()),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [dto_1.CreatePaymentDto]),

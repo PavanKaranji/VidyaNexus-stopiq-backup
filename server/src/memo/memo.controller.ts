@@ -10,7 +10,7 @@ export class MemoController {
     constructor(private readonly memoService: MemoService) { }
 
     @Post()
-    @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+    @Roles(UserRole.ORG_ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
     create(
         @Body() dto: CreateMemoDto,
         @CurrentUser() user: CurrentUserPayload,
@@ -29,7 +29,7 @@ export class MemoController {
     }
 
     @Get(':id/acknowledgements')
-    @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+    @Roles(UserRole.ORG_ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
     getAcknowledgements(@Param('id') id: string) {
         return this.memoService.getAcknowledgementStatus(id);
     }
@@ -43,7 +43,7 @@ export class MemoController {
     }
 
     @Delete(':id')
-    @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+    @Roles(UserRole.ORG_ADMIN, UserRole.PRINCIPAL)
     remove(@Param('id') id: string) {
         return this.memoService.remove(id);
     }

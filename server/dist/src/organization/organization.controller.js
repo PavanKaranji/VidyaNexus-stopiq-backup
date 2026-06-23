@@ -57,7 +57,7 @@ __decorate([
 ], OrganizationController.prototype, "findAll", null);
 __decorate([
     (0, common_1.Get)(':id'),
-    (0, decorators_1.Roles)(client_1.UserRole.SUPER_ADMIN, client_1.UserRole.MANAGEMENT_HEAD, client_1.UserRole.ADMIN),
+    (0, decorators_1.Roles)(client_1.UserRole.SUPER_ADMIN, client_1.UserRole.MANAGEMENT_HEAD, client_1.UserRole.ORG_ADMIN),
     __param(0, (0, common_1.Param)('id')),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [String]),

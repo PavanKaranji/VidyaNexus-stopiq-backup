@@ -54,7 +54,7 @@ let AssetController = class AssetController {
 exports.AssetController = AssetController;
 __decorate([
     (0, common_1.Post)(),
-    (0, decorators_1.Roles)(client_1.UserRole.ADMIN, client_1.UserRole.LIBRARIAN, client_1.UserRole.LAB_INSTRUCTOR),
+    (0, decorators_1.Roles)(client_1.UserRole.ORG_ADMIN, client_1.UserRole.LIBRARIAN, client_1.UserRole.LAB_INSTRUCTOR),
     __param(0, (0, common_1.Body)()),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [dto_1.CreateAssetDto]),
@@ -77,7 +77,7 @@ __decorate([
 ], AssetController.prototype, "getCategories", null);
 __decorate([
     (0, common_1.Post)('categories'),
-    (0, decorators_1.Roles)(client_1.UserRole.ADMIN, client_1.UserRole.LIBRARIAN, client_1.UserRole.LAB_INSTRUCTOR),
+    (0, decorators_1.Roles)(client_1.UserRole.ORG_ADMIN, client_1.UserRole.LIBRARIAN, client_1.UserRole.LAB_INSTRUCTOR),
     __param(0, (0, common_1.Body)()),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [Object]),
@@ -92,7 +92,7 @@ __decorate([
 ], AssetController.prototype, "findOne", null);
 __decorate([
     (0, common_1.Patch)(':id'),
-    (0, decorators_1.Roles)(client_1.UserRole.ADMIN, client_1.UserRole.LIBRARIAN, client_1.UserRole.LAB_INSTRUCTOR),
+    (0, decorators_1.Roles)(client_1.UserRole.ORG_ADMIN, client_1.UserRole.LIBRARIAN, client_1.UserRole.LAB_INSTRUCTOR),
     __param(0, (0, common_1.Param)('id')),
     __param(1, (0, common_1.Body)()),
     __metadata("design:type", Function),
@@ -117,7 +117,7 @@ __decorate([
 ], AssetController.prototype, "return", null);
 __decorate([
     (0, common_1.Delete)(':id'),
-    (0, decorators_1.Roles)(client_1.UserRole.SUPER_ADMIN, client_1.UserRole.ADMIN),
+    (0, decorators_1.Roles)(client_1.UserRole.SUPER_ADMIN, client_1.UserRole.ORG_ADMIN),
     __param(0, (0, common_1.Param)('id')),
     __metadata("design:type", Function),
     __metadata("design:paramtypes", [String]),

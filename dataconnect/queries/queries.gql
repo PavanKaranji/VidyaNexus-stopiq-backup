@@ -1,0 +1,1965 @@
+query GetCurrentUserContext @auth(level: USER) {
+  users(where: {
+    firebaseUid: { eq_expr: "auth.uid" }
+    isActive: { eq: true }
+  }, limit: 1) {
+    id
+    firebaseUid
+    name
+    email
+    phone
+    role
+    requiresPasswordSetup
+    organizationId
+    branchId
+    organization {
+      id
+      name
+    }
+    branch {
+      id
+      name
+      address
+    }
+  }
+}
+
+query GetCurrentUserByVerifiedPhone @auth(level: USER) {
+  users(where: {
+    phone: { eq_expr: "auth.token.phone_number" }
+    isActive: { eq: true }
+  }, limit: 1) {
+    id
+    firebaseUid
+    name
+    email
+    phone
+    role
+    requiresPasswordSetup
+    organizationId
+    branchId
+    organization {
+      id
+      name
+    }
+    branch {
+      id
+      name
+      address
+    }
+  }
+}
+
+query GetCurrentUserByVerifiedEmail @auth(level: USER) {
+  users(where: {
+    email: { eq_expr: "auth.token.email" }
+    isActive: { eq: true }
+  }, limit: 1) {
+    id
+    firebaseUid
+    name
+    email
+    phone
+    role
+    requiresPasswordSetup
+    organizationId
+    branchId
+    organization {
+      id
+      name
+    }
+    branch {
+      id
+      name
+      address
+    }
+  }
+}
+
+query GetStudentsByVerifiedParentPhone @auth(level: USER) {
+  students(where: {
+    parentPhone: { eq_expr: "auth.token.phone_number" }
+    status: { eq: "active" }
+  }, limit: 20) {
+    id
+    organizationId
+    branchId
+    classId
+    parentId
+    name
+    parentPhone
+    parentEmail
+    fatherName
+    motherName
+    schoolClass: class { id grade section }
+  }
+}
+
+query GetStudentsByVerifiedParentEmail @auth(level: USER) {
+  students(where: {
+    parentEmail: { eq_expr: "auth.token.email" }
+    status: { eq: "active" }
+  }, limit: 20) {
+    id
+    organizationId
+    branchId
+    classId
+    parentId
+    name
+    parentPhone
+    parentEmail
+    fatherName
+    motherName
+    schoolClass: class { id grade section }
+  }
+}
+
+query GetAcademicYearAttendanceStatus($academicYearId: UUID!) @auth(
+  level: USER
+  insecureReason: "This operation is limited by authenticated access and application-side role plus branch checks for attendance configuration."
+) {
+  academicYears(
+    where: { id: { eq: $academicYearId } }
+    limit: 1
+  ) {
+    id
+    branchId
+    organizationId
+    attendanceMode
+  }
+  attendance(
+    where: { class: { academicYearId: { eq: $academicYearId } } }
+    orderBy: [{ date: DESC }]
+    limit: 1
+  ) {
+    id
+  }
+  periodAttendanceRecords(
+    where: { class: { academicYearId: { eq: $academicYearId } } }
+    orderBy: [{ date: DESC }, { periodNumber: DESC }]
+    limit: 1
+  ) {
+    id
+  }
+}
+
+query GetPlatformAdminOrganizations($limit: Int! = 20, $offset: Int! = 0) @auth(level: USER) {
+  users(where: {
+    firebaseUid: { eq_expr: "auth.uid" }
+    role: { eq: "platform_admin" }
+    isActive: { eq: true }
+  }, limit: 1) {
+    id
+    role
+  }
+  organizations(limit: $limit, offset: $offset, orderBy: [{ createdAt: DESC }]) {
+    id
+    name
+    createdAt
+  }
+}
+
+query GetOrganizationBranches($organizationId: UUID!) @auth(level: USER) {
+  branches(
+    where: { organizationId: { eq: $organizationId } }
+    orderBy: [{ name: ASC }]
+    limit: 50
+  ) {
+    id
+    name
+    address
+    organizationId
+  }
+}
+
+query GetBranchStaff($branchId: UUID!) @auth(level: USER) {
+  users(
+    where: { branchId: { eq: $branchId }, isActive: { eq: true } }
+    orderBy: [{ name: ASC }]
+  ) {
+    id
+    firebaseUid
+    name
+    email
+    phone
+    role
+    branchId
+    teacherSubjectAssignments_on_teacher {
+      id
+      subjectId
+      subject {
+        id
+        name
+      }
+    }
+  }
+  staff(
+    where: { branchId: { eq: $branchId }, user: { isActive: { eq: true } } }
+  ) {
+    id
+    userId
+    designation
+    isClassTeacher
+    user { id name email phone role }
+  }
+}
+
+query GetBranchSubjects($branchId: UUID!) @auth(level: USER) {
+  subjects(
+    where: { branchId: { eq: $branchId }, isActive: { eq: true } }
+    orderBy: [{ name: ASC }]
+    limit: 2000
+  ) {
+    id
+    name
+  }
+}
+
+query GetBranchErpContent($branchId: UUID!, $limit: Int! = 100, $offset: Int! = 0) @auth(level: USER) {
+  memos(where: { branchId: { eq: $branchId } }, orderBy: [{ createdAt: DESC }], limit: $limit, offset: $offset) {
+    id
+    organizationId
+    branchId
+    classId
+    title
+    message
+    createdBy
+    createdAt
+    updatedAt
+    class @retired { id grade section }
+    schoolClass: class { id grade section }
+    creator { id name role }
+  }
+  activities(where: { branchId: { eq: $branchId } }, orderBy: [{ createdAt: DESC }], limit: $limit, offset: $offset) {
+    id
+    organizationId
+    branchId
+    classId
+    title
+    message
+    activityDate
+    createdBy
+    createdAt
+    updatedAt
+    class @retired { id grade section }
+    schoolClass: class { id grade section }
+    creator { id name role }
+  }
+  feeds(where: { branchId: { eq: $branchId } }, orderBy: [{ createdAt: DESC }], limit: $limit, offset: $offset) {
+    id
+    organizationId
+    branchId
+    classId
+    title
+    message
+    externalUrl
+    createdBy
+    createdAt
+    updatedAt
+    class @retired { id grade section }
+    schoolClass: class { id grade section }
+    creator { id name role }
+  }
+  materials(where: { branchId: { eq: $branchId } }, orderBy: [{ createdAt: DESC }], limit: $limit, offset: $offset) {
+    id
+    organizationId
+    branchId
+    classId
+    classSubjectId
+    subjectId
+    title
+    description
+    fileUrl
+    createdBy
+    createdAt
+    updatedAt
+    class @retired { id grade section }
+    schoolClass: class { id grade section }
+    classSubject { id subjectName teacherId }
+    subjectRef { id name }
+    creator { id name role }
+  }
+  assignments(where: { branchId: { eq: $branchId } }, orderBy: [{ createdAt: DESC }], limit: $limit, offset: $offset) {
+    id
+    organizationId
+    branchId
+    classId
+    classSubjectId
+    subjectId
+    title
+    description
+    fileUrl
+    dueDate
+    createdBy
+    createdAt
+    updatedAt
+    class @retired { id grade section }
+    schoolClass: class { id grade section }
+    classSubject { id subjectName teacherId }
+    subjectRef { id name }
+    creator { id name role }
+  }
+  marks(where: { branchId: { eq: $branchId } }, orderBy: [{ updatedAt: DESC }], limit: $limit, offset: $offset) {
+    id
+    organizationId
+    branchId
+    classId
+    studentId
+    classSubjectId
+    subjectId
+    subject
+    examType
+    marks
+    maxMarks
+    createdBy
+    createdAt
+    updatedAt
+    student { id name parentId }
+    class @retired { id grade section }
+    schoolClass: class { id grade section }
+    classSubject { id subjectName teacherId }
+    subjectRef { id name }
+    creator { id name role }
+  }
+}
+
+query GetSyllabusBoards @auth(level: USER) {
+  syllabusBoards(
+    where: { isActive: { eq: true } }
+    orderBy: [{ name: ASC }]
+    limit: 20
+  ) {
+    id
+    name
+    description
+    isActive
+  }
+}
+
+query GetSyllabusSubjects($syllabusId: UUID!) @auth(level: USER) {
+  syllabusSubjects(
+    where: { syllabusId: { eq: $syllabusId } }
+    orderBy: [{ grade: ASC }, { subjectName: ASC }]
+    limit: 300
+  ) {
+    id
+    syllabusId
+    grade
+    subjectName
+  }
+}
+
+query GetSyllabusConfiguration($branchId: UUID!, $academicYearId: UUID!) @auth(level: USER) {
+  syllabusBoards(
+    where: { isActive: { eq: true } }
+    orderBy: [{ name: ASC }]
+    limit: 20
+  ) {
+    id
+    name
+    description
+    isActive
+  }
+  schoolSyllabusConfigs(
+    where: {
+      branchId: { eq: $branchId }
+      academicYearId: { eq: $academicYearId }
+    }
+    limit: 1
+  ) {
+    id
+    organizationId
+    branchId
+    syllabusId
+    academicYearId
+    syllabus { id name description }
+  }
+  classes(
+    where: {
+      branchId: { eq: $branchId }
+      academicYearId: { eq: $academicYearId }
+    }
+    orderBy: [{ grade: ASC }, { section: ASC }]
+    limit: 300
+  ) {
+    id
+    grade
+    section
+    academicYearId
+    classTeacherId
+    classTeacher { id name role }
+  }
+  classSubjects(
+    where: {
+      class: {
+        branchId: { eq: $branchId }
+        academicYearId: { eq: $academicYearId }
+      }
+      isActive: { eq: true }
+    }
+    orderBy: [{ class: { grade: ASC } }, { class: { section: ASC } }, { subjectName: ASC }]
+    limit: 800
+  ) {
+    id
+    classId
+    subjectName
+    teacherId
+    isActive
+    schoolClass: class { id grade section academicYearId }
+    teacher { id name role }
+  }
+  teacherSubjects(
+    where: {
+      class: {
+        branchId: { eq: $branchId }
+        academicYearId: { eq: $academicYearId }
+      }
+    }
+    limit: 1000
+  ) {
+    id
+    teacherId
+    classId
+    classSubjectId
+    subjectName
+    teacher { id name role }
+    classSubject { id subjectName teacherId }
+    schoolClass: class { id grade section academicYearId }
+  }
+}
+
+query GetSchoolSetupProgress($branchId: UUID!) @auth(level: USER) {
+  academicYears(
+    where: { branchId: { eq: $branchId } }
+    orderBy: [{ startDate: DESC }]
+    limit: 20
+  ) {
+    id
+    name
+    startDate
+    endDate
+    isActive
+    attendanceMode
+  }
+  classes(
+    where: { branchId: { eq: $branchId } }
+    orderBy: [{ grade: ASC }, { section: ASC }]
+    limit: 300
+  ) {
+    id
+    grade
+    section
+    academicYearId
+    classTeacherId
+  }
+  subjects(
+    where: { branchId: { eq: $branchId }, isActive: { eq: true } }
+    orderBy: [{ name: ASC }]
+    limit: 100
+  ) {
+    id
+    name
+  }
+  schoolSyllabusConfigs(
+    where: { branchId: { eq: $branchId } }
+    limit: 20
+  ) {
+    id
+    academicYearId
+    syllabusId
+    syllabus { id name }
+  }
+  classSubjects(
+    where: {
+      class: { branchId: { eq: $branchId } }
+      isActive: { eq: true }
+    }
+    limit: 800
+  ) {
+    id
+    classId
+    subjectName
+    teacherId
+  }
+  users(
+    where: {
+      branchId: { eq: $branchId }
+      isActive: { eq: true }
+      role: { in: ["principal", "accountant", "teacher"] }
+    }
+    orderBy: [{ name: ASC }]
+    limit: 200
+  ) {
+    id
+    name
+    role
+  }
+  teacherSubjectAssignments(
+    where: { branchId: { eq: $branchId } }
+    limit: 500
+  ) {
+    id
+    teacherId
+    subjectId
+  }
+  teacherClassAssignments(
+    where: { branchId: { eq: $branchId } }
+    limit: 500
+  ) {
+    id
+    teacherId
+    classId
+  }
+  teacherSubjects(
+    where: { class: { branchId: { eq: $branchId } } }
+    limit: 1000
+  ) {
+    id
+    teacherId
+    classId
+    classSubjectId
+    subjectName
+  }
+  students(
+    where: { branchId: { eq: $branchId }, status: { eq: "active" } }
+    limit: 5
+  ) {
+    id
+  }
+  feeConfigs(
+    where: { branchId: { eq: $branchId }, isActive: { eq: true } }
+    limit: 20
+  ) {
+    id
+  }
+  timetable(
+    where: { class: { branchId: { eq: $branchId } } }
+    limit: 20
+  ) {
+    id
+  }
+  holidays(
+    where: { branchId: { eq: $branchId } }
+    limit: 20
+  ) {
+    id
+  }
+}
+
+query GetBranchStudents($branchId: UUID!, $limit: Int! = 100, $offset: Int! = 0) @auth(level: USER) {
+  students(
+    where: {
+      branchId: { eq: $branchId }
+    }
+    orderBy: [{ name: ASC }]
+    limit: $limit
+    offset: $offset
+  ) {
+    id
+    name
+    dob
+    gender
+    category
+    admissionNumber
+    fatherName
+    motherName
+    parentPhone
+    parentEmail
+    aadhaarNumber
+    religion
+    transferCertificateId
+    previousSchool
+    parentHighestQualification
+    status
+    exitDate
+    exitReason
+    exitAcademicYear {
+      id
+      name
+    }
+    classId
+    parentId
+    class @retired {
+      id
+      grade
+      section
+    }
+    schoolClass: class {
+      id
+      grade
+      section
+    }
+    parent {
+      id
+      name
+      email
+      phone
+    }
+  }
+  studentLanguageSelections(
+    where: {
+      student: { branchId: { eq: $branchId } }
+    }
+    orderBy: [{ student: { name: ASC } }, { languageSlot: ASC }]
+    limit: 2000
+  ) {
+    id
+    studentId
+    languageOptionId
+    classSubjectId
+    languageSlot
+    languageOption { id name code }
+    classSubject { id subjectName teacherId }
+    student {
+      id
+      name
+      classId
+      schoolClass: class { id grade section academicYearId }
+    }
+  }
+}
+
+query GetStudentPromotionWorkspace($branchId: UUID!, $sourceAcademicYearId: UUID!, $limit: Int! = 200, $offset: Int! = 0) @auth(level: USER) {
+  academicYears(
+    where: { branchId: { eq: $branchId } }
+    orderBy: [{ startDate: ASC }]
+    limit: 20
+  ) {
+    id
+    name
+    startDate
+    endDate
+    isActive
+  }
+  classes(
+    where: { branchId: { eq: $branchId } }
+    orderBy: [{ academicYearId: ASC }, { grade: ASC }, { section: ASC }]
+    limit: 300
+  ) {
+    id
+    grade
+    section
+    academicYearId
+    classTeacherId
+    classTeacher { id name }
+  }
+  students(
+    where: {
+      branchId: { eq: $branchId }
+      status: { eq: "active" }
+      class: { academicYearId: { eq: $sourceAcademicYearId } }
+    }
+    orderBy: [{ class: { grade: ASC } }, { class: { section: ASC } }, { name: ASC }]
+    limit: $limit
+    offset: $offset
+  ) {
+    id
+    name
+    dob
+    status
+    classId
+    parentId
+    schoolClass: class {
+      id
+      grade
+      section
+      academicYearId
+    }
+    parent { id name email phone role }
+  }
+  studentAcademicRecords(
+    where: {
+      branchId: { eq: $branchId }
+      fromClass: { academicYearId: { eq: $sourceAcademicYearId } }
+    }
+    orderBy: [{ actionDate: DESC }]
+    limit: 300
+  ) {
+    id
+    studentId
+    academicYearId
+    fromClassId
+    classId
+    action
+    status
+    actionDate
+    notes
+    student { id name }
+    academicYear { id name }
+    schoolClass: class { id grade section academicYearId }
+    previousClass: fromClass { id grade section academicYearId }
+    creator { id name }
+  }
+}
+
+query GetStudentExitRecords($branchId: UUID!, $academicYearId: UUID!, $status: String!, $limit: Int! = 200, $offset: Int! = 0) @auth(level: USER) {
+  studentAcademicRecords(
+    where: {
+      branchId: { eq: $branchId }
+      academicYearId: { eq: $academicYearId }
+      status: { eq: $status }
+    }
+    orderBy: [{ actionDate: DESC }, { student: { name: ASC } }]
+    limit: $limit
+    offset: $offset
+  ) {
+    id
+    studentId
+    academicYearId
+    fromClassId
+    classId
+    action
+    status
+    actionDate
+    notes
+    student { id name dob status exitDate exitReason parent { id name email phone } }
+    academicYear { id name }
+    schoolClass: class { id grade section academicYearId }
+    previousClass: fromClass { id grade section academicYearId }
+    creator { id name }
+  }
+}
+
+query GetClassStudents($classId: UUID!) @auth(level: USER) {
+  students(
+    where: { classId: { eq: $classId } }
+    orderBy: [{ name: ASC }]
+    limit: 100
+  ) {
+    id
+    name
+    dob
+    parentId
+  }
+}
+
+query GetPrincipalSetup($branchId: UUID!, $limit: Int! = 300, $offset: Int! = 0) @auth(level: USER) {
+  academicYears(
+    where: { branchId: { eq: $branchId } }
+    orderBy: [{ startDate: DESC }]
+    limit: 10
+  ) {
+    id
+    name
+    startDate
+    endDate
+    isActive
+    attendanceMode
+  }
+  classes(
+    where: { branchId: { eq: $branchId } }
+    orderBy: [{ grade: ASC }, { section: ASC }]
+    limit: $limit
+    offset: $offset
+  ) {
+    id
+    grade
+    section
+    classTeacherId
+    classTeacher { id name }
+    academicYearId
+  }
+  subjects(
+    where: { branchId: { eq: $branchId }, isActive: { eq: true } }
+    orderBy: [{ name: ASC }]
+    limit: 100
+  ) {
+    id
+    name
+    organizationId
+    branchId
+    isActive
+  }
+  schoolSyllabusConfigs(
+    where: { branchId: { eq: $branchId } }
+    limit: 20
+  ) {
+    id
+    organizationId
+    branchId
+    syllabusId
+    academicYearId
+    syllabus { id name description }
+  }
+  classSubjects(
+    where: {
+      class: { branchId: { eq: $branchId } }
+      isActive: { eq: true }
+    }
+    orderBy: [{ class: { grade: ASC } }, { class: { section: ASC } }, { subjectName: ASC }]
+    limit: 800
+  ) {
+    id
+    classId
+    subjectName
+    teacherId
+    isActive
+    schoolClass: class { id grade section academicYearId }
+    teacher { id name role }
+  }
+  teacherSubjectAssignments(
+    where: { branchId: { eq: $branchId } }
+    limit: 500
+  ) {
+    id
+    teacherId
+    subjectId
+    teacher { id name role }
+    subject { id name }
+  }
+  teacherClassAssignments(
+    where: { branchId: { eq: $branchId } }
+    limit: 500
+  ) {
+    id
+    teacherId
+    classId
+    teacher { id name role }
+    schoolClass: class { id grade section academicYearId }
+  }
+  teacherSubjects(
+    where: { class: { branchId: { eq: $branchId } } }
+    limit: 1000
+  ) {
+    id
+    teacherId
+    classId
+    classSubjectId
+    subjectName
+    teacher { id name role }
+    classSubject { id subjectName teacherId }
+    schoolClass: class { id grade section academicYearId }
+  }
+  languageOptions(
+    where: { branchId: { eq: $branchId }, isActive: { eq: true } }
+    orderBy: [{ displayOrder: ASC }, { name: ASC }]
+    limit: 100
+  ) {
+    id
+    organizationId
+    branchId
+    name
+    code
+    displayOrder
+    isActive
+    createdAt
+  }
+  gradeLanguageRules(
+    where: { branchId: { eq: $branchId } }
+    orderBy: [{ grade: ASC }]
+    limit: 30
+  ) {
+    id
+    organizationId
+    branchId
+    grade
+    studentChoiceEnabled
+    firstLanguageRequired
+    secondLanguageRequired
+    thirdLanguageEnabled
+    thirdLanguageRequired
+    createdAt
+    updatedAt
+  }
+  gradeLanguageRuleOptions(
+    where: { gradeLanguageRule: { branchId: { eq: $branchId } } }
+    orderBy: [{ gradeLanguageRule: { grade: ASC } }, { languageSlot: ASC }, { languageOption: { name: ASC } }]
+    limit: 500
+  ) {
+    id
+    gradeLanguageRuleId
+    languageOptionId
+    languageSlot
+    isDefault
+    gradeLanguageRule { id grade }
+    languageOption { id name code }
+  }
+  studentLanguageSelections(
+    where: { student: { branchId: { eq: $branchId } } }
+    orderBy: [{ student: { name: ASC } }, { languageSlot: ASC }]
+    limit: 2000
+  ) {
+    id
+    studentId
+    languageOptionId
+    classSubjectId
+    languageSlot
+    student {
+      id
+      name
+      classId
+      schoolClass: class { id grade section academicYearId }
+    }
+    languageOption { id name code }
+    classSubject { id subjectName teacherId }
+  }
+  feeConfigs(
+    where: { branchId: { eq: $branchId } }
+    orderBy: [{ isActive: DESC }, { name: ASC }]
+    limit: 20
+  ) {
+    id
+    name
+    amount
+    frequency
+    isActive
+  }
+  feeStructures(
+    where: { branchId: { eq: $branchId }, isActive: { eq: true } }
+    orderBy: [{ createdAt: DESC }]
+    limit: 20
+  ) {
+    id
+    name
+    academicYearId
+    isActive
+  }
+  branchFeeSettings(
+    where: { branchId: { eq: $branchId } }
+    limit: 1
+  ) {
+    id
+    organizationId
+    branchId
+    reminderOnlyMode
+    closeRequiresPaid
+    createdAt
+    updatedAt
+  }
+  holidays(where: { branchId: { eq: $branchId } }, orderBy: [{ date: ASC }], limit: 20) {
+    id
+    title
+    date
+    description
+  }
+  events(where: { branchId: { eq: $branchId } }, orderBy: [{ eventDate: ASC }], limit: 20) {
+    id
+    title
+    description
+    eventDate
+  }
+}
+
+query GetFeeManagementWorkspace($branchId: UUID!, $limit: Int! = 300, $offset: Int! = 0) @auth(level: USER) {
+  academicYears(
+    where: { branchId: { eq: $branchId } }
+    orderBy: [{ startDate: DESC }]
+    limit: 20
+  ) {
+    id
+    name
+    startDate
+    endDate
+    isActive
+  }
+  classes(
+    where: { branchId: { eq: $branchId } }
+    orderBy: [{ grade: ASC }, { section: ASC }]
+    limit: 300
+  ) {
+    id
+    grade
+    section
+    academicYearId
+  }
+  students(
+    where: { branchId: { eq: $branchId }, status: { eq: "active" } }
+    orderBy: [{ class: { grade: ASC } }, { class: { section: ASC } }, { name: ASC }]
+    limit: $limit
+    offset: $offset
+  ) {
+    id
+    name
+    admissionNumber
+    parentPhone
+    parentEmail
+    classId
+    schoolClass: class { id grade section academicYearId }
+    parent { id name email phone }
+  }
+  branchFeeSettings(
+    where: { branchId: { eq: $branchId } }
+    limit: 1
+  ) {
+    id
+    organizationId
+    branchId
+    reminderOnlyMode
+    closeRequiresPaid
+    createdAt
+    updatedAt
+  }
+  feeStructures(
+    where: { branchId: { eq: $branchId } }
+    orderBy: [{ isActive: DESC }, { createdAt: DESC }]
+    limit: 50
+  ) {
+    id
+    organizationId
+    branchId
+    name
+    academicYearId
+    isActive
+    createdAt
+    academicYear { id name }
+  }
+  feeComponents(
+    where: { feeStructure: { branchId: { eq: $branchId } } }
+    orderBy: [{ name: ASC }]
+    limit: 500
+  ) {
+    id
+    feeStructureId
+    name
+    type
+    frequency
+  }
+  feeGradeMappings(
+    where: { feeStructure: { branchId: { eq: $branchId } } }
+    orderBy: [{ gradeFrom: ASC }, { gradeTo: ASC }]
+    limit: 500
+  ) {
+    id
+    feeStructureId
+    gradeFrom
+    gradeTo
+    totalAmount
+  }
+  feeInstallments(
+    where: { feeStructure: { branchId: { eq: $branchId } } }
+    orderBy: [{ dueDate: ASC }]
+    limit: 500
+  ) {
+    id
+    feeStructureId
+    name
+    amount
+    dueDate
+  }
+  feeDiscounts(
+    where: { student: { branchId: { eq: $branchId } }, status: { eq: "active" } }
+    orderBy: [{ createdAt: DESC }]
+    limit: 1000
+  ) {
+    id
+    studentId
+    feeStructureId
+    feeComponentId
+    discountType
+    value
+    reason
+    appliesTo
+    status
+    createdAt
+    student { id name admissionNumber }
+    feeStructure { id name }
+    feeComponent { id name }
+  }
+  studentFeeAssignments(
+    where: { feeStructure: { branchId: { eq: $branchId } } }
+    orderBy: [{ assignedDate: DESC }]
+    limit: 1000
+  ) {
+    id
+    studentId
+    feeStructureId
+    totalAmount
+    assignedDate
+    student {
+      id
+      name
+      admissionNumber
+      parentPhone
+      schoolClass: class { id grade section academicYearId }
+    }
+    feeStructure { id name }
+  }
+  nonAcademicFeeItems(
+    where: { branchId: { eq: $branchId }, isActive: { eq: true } }
+    orderBy: [{ dueDate: DESC }]
+    limit: 200
+  ) {
+    id
+    organizationId
+    branchId
+    title
+    amount
+    dueDate
+    category
+    description
+    isActive
+    createdAt
+  }
+  nonAcademicFeeAssignments(
+    where: { nonAcademicFeeItem: { branchId: { eq: $branchId } } }
+    orderBy: [{ assignedDate: DESC }]
+    limit: 1000
+  ) {
+    id
+    studentId
+    nonAcademicFeeItemId
+    totalAmount
+    assignedDate
+    status
+    paidDate
+    closedAt
+    statusNote
+    updatedAt
+    student {
+      id
+      name
+      admissionNumber
+      parentPhone
+      schoolClass: class { id grade section academicYearId }
+    }
+    nonAcademicFeeItem { id title amount dueDate category }
+  }
+  feePayments(
+    where: { student: { branchId: { eq: $branchId } } }
+    orderBy: [{ paymentDate: DESC }]
+    limit: 1000
+  ) {
+    id
+    studentId
+    amountPaid
+    paymentDate
+    paymentMode
+    reference
+    student { id name }
+  }
+  feeReceipts(
+    where: { student: { branchId: { eq: $branchId } } }
+    orderBy: [{ issuedAt: DESC }]
+    limit: 1000
+  ) {
+    id
+    organizationId
+    branchId
+    studentId
+    feePaymentId
+    receiptNumber
+    status
+    feeTitle
+    feeCategory
+    subtotalAmount
+    discountAmount
+    paidAmount
+    balanceAfterPayment
+    paymentMode
+    paymentReference
+    receiptMetadata
+    issuedBy
+    issuedAt
+    downloadedAt
+    student { id name admissionNumber parentPhone schoolClass: class { id grade section academicYearId } }
+    feePayment { id amountPaid paymentDate paymentMode reference }
+    issuer { id name }
+  }
+  paymentGatewayReconciliations(
+    where: { feePayment: { student: { branchId: { eq: $branchId } } } }
+    orderBy: [{ updatedAt: DESC }]
+    limit: 1000
+  ) {
+    id
+    organizationId
+    branchId
+    feePaymentId
+    provider
+    providerOrderId
+    providerPaymentId
+    externalReference
+    expectedAmount
+    receivedAmount
+    currency
+    status
+    reconciledBy
+    reconciledAt
+    createdAt
+    updatedAt
+  }
+  feeReminders(
+    where: { student: { branchId: { eq: $branchId } } }
+    orderBy: [{ sentAt: DESC }]
+    limit: 500
+  ) {
+    id
+    studentId
+    message
+    sentAt
+    category
+    status
+    student { id name parentPhone }
+  }
+}
+
+query GetBranchTimetable($branchId: UUID!) @auth(level: USER) {
+  timetable(
+    where: {
+      class: { branchId: { eq: $branchId } }
+    }
+    orderBy: [{ dayOfWeek: ASC }, { periodNumber: ASC }]
+    limit: 2000
+  ) {
+    id
+    classId
+    dayOfWeek
+    periodNumber
+    classSubjectId
+    subjectId
+    subject
+    teacherId
+    topic
+    class @retired { grade section }
+    schoolClass: class { grade section }
+    classSubject { id subjectName teacherId }
+    subjectRef { id name }
+    teacher { id name }
+  }
+}
+
+query GetClassDailyFeed(
+  $classId: UUID!,
+  $date: Date!,
+  $dayOfWeek: Int!,
+  $studentLimit: Int! = 80
+) @auth(level: USER) {
+  classes(
+    where: { id: { eq: $classId } }
+    limit: 1
+  ) {
+    id
+    grade
+    section
+    branchId
+    academicYearId
+    classTeacherId
+    classTeacher { id name role }
+  }
+  students(
+    where: {
+      classId: { eq: $classId }
+      status: { eq: "active" }
+    }
+    orderBy: [{ name: ASC }]
+    limit: $studentLimit
+  ) {
+    id
+    name
+    dob
+    admissionNumber
+    parentId
+    parent { id name phone email }
+  }
+  studentLanguageSelections(
+    where: {
+      student: {
+        classId: { eq: $classId }
+        status: { eq: "active" }
+      }
+    }
+    orderBy: [{ student: { name: ASC } }, { languageSlot: ASC }]
+    limit: 300
+  ) {
+    id
+    studentId
+    languageOptionId
+    classSubjectId
+    languageSlot
+    student { id name classId }
+    languageOption { id name code }
+    classSubject { id subjectName teacherId }
+  }
+  classSubjects(
+    where: {
+      classId: { eq: $classId }
+      isActive: { eq: true }
+    }
+    orderBy: [{ subjectName: ASC }]
+    limit: 50
+  ) {
+    id
+    classId
+    subjectName
+    teacherId
+    teacher { id name role }
+  }
+  timetable(
+    where: {
+      classId: { eq: $classId }
+      dayOfWeek: { eq: $dayOfWeek }
+    }
+    orderBy: [{ periodNumber: ASC }]
+    limit: 20
+  ) {
+    id
+    classId
+    dayOfWeek
+    periodNumber
+    classSubjectId
+    subjectId
+    subject
+    topic
+    classSubject { id subjectName teacherId }
+    subjectRef { id name }
+    class @retired {
+      id
+      grade
+      section
+      branchId
+      classTeacherId
+    }
+    schoolClass: class {
+      id
+      grade
+      section
+      branchId
+      classTeacherId
+    }
+    teacher { id name role }
+  }
+  classWindowEntries(
+    where: {
+      classId: { eq: $classId }
+      date: { eq: $date }
+    }
+    orderBy: [{ periodNumber: ASC }]
+    limit: 20
+  ) {
+    id
+    classId
+    date
+    periodNumber
+    classSubjectId
+    subjectId
+    subject
+    description
+    createdBy
+    classSubject { id subjectName teacherId }
+    creator { id name role }
+  }
+  assignments(
+    where: { classId: { eq: $classId } }
+    orderBy: [{ dueDate: DESC }]
+    limit: 50
+  ) {
+    id
+    classId
+    classSubjectId
+    subjectId
+    title
+    description
+    fileUrl
+    dueDate
+    classSubject { id subjectName teacherId }
+    subjectRef { id name }
+  }
+}
+
+query GetTeacherWorkspace($date: Date!, $limit: Int! = 50, $offset: Int! = 0) @auth(level: USER) {
+  users(where: {
+    firebaseUid: { eq_expr: "auth.uid" }
+    isActive: { eq: true }
+  }, limit: 1) {
+    id
+    name
+    role
+    phone
+    branchId
+  }
+  classes(
+    where: {
+      classTeacher: { firebaseUid: { eq_expr: "auth.uid" } }
+    }
+    orderBy: [{ grade: ASC }, { section: ASC }]
+    limit: $limit
+    offset: $offset
+  ) {
+    id
+    grade
+    section
+  }
+  timetable(
+    where: {
+      teacher: { firebaseUid: { eq_expr: "auth.uid" } }
+    }
+    orderBy: [{ dayOfWeek: ASC }, { periodNumber: ASC }]
+    limit: 100
+  ) {
+    id
+    classId
+    dayOfWeek
+    periodNumber
+    classSubjectId
+    subjectId
+    subject
+    topic
+    classSubject { id subjectName teacherId }
+    subjectRef { id name }
+    class @retired {
+      id
+      grade
+      section
+      classTeacherId
+    }
+    schoolClass: class {
+      id
+      grade
+      section
+      classTeacherId
+    }
+  }
+  teacherSubjects(
+    where: { teacher: { firebaseUid: { eq_expr: "auth.uid" } } }
+    limit: 500
+  ) {
+    id
+    teacherId
+    classId
+    classSubjectId
+    subjectName
+    schoolClass: class { id grade section }
+    classSubject { id subjectName teacherId }
+  }
+  assignments(
+    where: {
+      class: { classTeacher: { firebaseUid: { eq_expr: "auth.uid" } } }
+    }
+    orderBy: [{ dueDate: DESC }]
+    limit: 20
+  ) {
+    id
+    classId
+    classSubjectId
+    subjectId
+    title
+    description
+    fileUrl
+    dueDate
+  }
+  classWindowEntries(
+    where: {
+      creator: { firebaseUid: { eq_expr: "auth.uid" } }
+      date: { eq: $date }
+    }
+    orderBy: [{ classId: ASC }, { periodNumber: ASC }]
+    limit: 100
+  ) {
+    id
+    classId
+    date
+    periodNumber
+    classSubjectId
+    subjectId
+    subject
+    classSubject { id subjectName }
+    description
+  }
+}
+
+query GetParentWorkspace($date: Date!, $limit: Int! = 50, $offset: Int! = 0) @auth(level: USER) {
+  students(
+    where: {
+      parent: { firebaseUid: { eq_expr: "auth.uid" } }
+    }
+    orderBy: [{ name: ASC }]
+    limit: $limit
+    offset: $offset
+  ) {
+    id
+    name
+    dob
+    classId
+    class @retired {
+      id
+      grade
+      section
+      branchId
+    }
+    schoolClass: class {
+      id
+      grade
+      section
+      branchId
+    }
+  }
+  studentLanguageSelections(
+    where: {
+      student: { parent: { firebaseUid: { eq_expr: "auth.uid" } } }
+    }
+    orderBy: [{ student: { name: ASC } }, { languageSlot: ASC }]
+    limit: 200
+  ) {
+    id
+    studentId
+    languageOptionId
+    classSubjectId
+    languageSlot
+    languageOption { id name code }
+    classSubject { id subjectName teacherId }
+  }
+  attendance(
+    where: {
+      student: { parent: { firebaseUid: { eq_expr: "auth.uid" } } }
+    }
+    orderBy: [{ date: DESC }]
+    limit: 100
+  ) {
+    id
+    studentId
+    classId
+    date
+    status
+  }
+  marks(
+    where: {
+      student: { parent: { firebaseUid: { eq_expr: "auth.uid" } } }
+    }
+    orderBy: [{ subject: ASC }, { examType: ASC }]
+    limit: 200
+  ) {
+    id
+    studentId
+    classSubjectId
+    subjectId
+    subject
+    examType
+    marks
+    maxMarks
+    classSubject { id subjectName }
+  }
+  studentFeeAssignments(
+    where: {
+      student: { parent: { firebaseUid: { eq_expr: "auth.uid" } } }
+    }
+    orderBy: [{ assignedDate: DESC }]
+    limit: 100
+  ) {
+    id
+    studentId
+    feeStructureId
+    totalAmount
+    assignedDate
+    feeStructure { id name }
+  }
+  feeDiscounts(
+    where: {
+      student: { parent: { firebaseUid: { eq_expr: "auth.uid" } } }
+      status: { eq: "active" }
+    }
+    orderBy: [{ createdAt: DESC }]
+    limit: 100
+  ) {
+    id
+    studentId
+    feeStructureId
+    feeComponentId
+    discountType
+    value
+    reason
+    appliesTo
+    status
+    feeStructure { id name }
+    feeComponent { id name }
+  }
+  nonAcademicFeeAssignments(
+    where: {
+      student: { parent: { firebaseUid: { eq_expr: "auth.uid" } } }
+    }
+    orderBy: [{ assignedDate: DESC }]
+    limit: 100
+  ) {
+    id
+    studentId
+    nonAcademicFeeItemId
+    totalAmount
+    assignedDate
+    status
+    paidDate
+    closedAt
+    statusNote
+    updatedAt
+    nonAcademicFeeItem { id title amount dueDate category description }
+  }
+  feePayments(
+    where: {
+      student: { parent: { firebaseUid: { eq_expr: "auth.uid" } } }
+    }
+    orderBy: [{ paymentDate: DESC }]
+    limit: 100
+  ) {
+    id
+    studentId
+    amountPaid
+    paymentDate
+    paymentMode
+    reference
+  }
+  feeReceipts(
+    where: {
+      student: { parent: { firebaseUid: { eq_expr: "auth.uid" } } }
+    }
+    orderBy: [{ issuedAt: DESC }]
+    limit: 100
+  ) {
+    id
+    organizationId
+    branchId
+    studentId
+    feePaymentId
+    receiptNumber
+    status
+    feeTitle
+    feeCategory
+    subtotalAmount
+    discountAmount
+    paidAmount
+    balanceAfterPayment
+    paymentMode
+    paymentReference
+    receiptMetadata
+    issuedBy
+    issuedAt
+    downloadedAt
+    student { id name admissionNumber schoolClass: class { id grade section academicYearId } }
+    feePayment { id amountPaid paymentDate paymentMode reference }
+    issuer { id name }
+  }
+  feeReminders(
+    where: {
+      student: { parent: { firebaseUid: { eq_expr: "auth.uid" } } }
+    }
+    orderBy: [{ sentAt: DESC }]
+    limit: 50
+  ) {
+    id
+    studentId
+    message
+    sentAt
+    category
+    status
+  }
+  notifications(
+    where: {
+      user: { firebaseUid: { eq_expr: "auth.uid" } }
+    }
+    orderBy: [{ createdAt: DESC }]
+    limit: 50
+  ) {
+    id
+    title
+    message
+    type
+    classId
+    studentId
+    clickAction
+    metadata
+    isRead
+    createdAt
+  }
+  leaveRequests(
+    where: {
+      student: { parent: { firebaseUid: { eq_expr: "auth.uid" } } }
+    }
+    orderBy: [{ createdAt: DESC }]
+    limit: 50
+  ) {
+    id
+    organizationId
+    branchId
+    studentId
+    classId
+    requesterId
+    approverId
+    leaveType
+    fromDate
+    toDate
+    reason
+    status
+    approverComment
+    createdAt
+    student { id name schoolClass: class { id grade section } }
+    approver { id name role }
+  }
+  academicFeeEntries(
+    where: {
+      student: { parent: { firebaseUid: { eq_expr: "auth.uid" } } }
+      status: { in: ["pending", "paid"] }
+    }
+    orderBy: [{ dueDate: ASC }]
+    limit: 100
+  ) {
+    id
+    studentId
+    classId
+    name
+    amount
+    dueDate
+    status
+    paidDate
+    closedAt
+    statusNote
+    createdAt
+    updatedAt
+    academicYear { id name }
+    student { id name schoolClass: class { id grade section } }
+  }
+}
+
+query GetLeaveWorkspace($branchId: UUID!, $limit: Int! = 200, $offset: Int! = 0) @auth(level: USER) {
+  currentUser: users(
+    where: {
+      firebaseUid: { eq_expr: "auth.uid" }
+      isActive: { eq: true }
+    }
+    limit: 1
+  ) {
+    id
+    name
+    role
+    branchId
+  }
+  students(
+    where: {
+      parent: { firebaseUid: { eq_expr: "auth.uid" } }
+      branchId: { eq: $branchId }
+      status: { eq: "active" }
+    }
+    orderBy: [{ name: ASC }]
+    limit: 50
+  ) {
+    id
+    name
+    classId
+    schoolClass: class { id grade section classTeacherId }
+  }
+  classes(
+    where: {
+      branchId: { eq: $branchId }
+      classTeacher: { firebaseUid: { eq_expr: "auth.uid" } }
+    }
+    orderBy: [{ grade: ASC }, { section: ASC }]
+    limit: 50
+  ) {
+    id
+    grade
+    section
+    classTeacherId
+  }
+  leaveRequests(
+    where: {
+      branchId: { eq: $branchId }
+    }
+    orderBy: [{ createdAt: DESC }]
+    limit: $limit
+    offset: $offset
+  ) {
+    id
+    organizationId
+    branchId
+    studentId
+    classId
+    requesterId
+    approverId
+    leaveType
+    fromDate
+    toDate
+    reason
+    status
+    approverComment
+    createdAt
+    student {
+      id
+      name
+      parentId
+      schoolClass: class { id grade section classTeacherId }
+      parent { id name phone email }
+    }
+    requester { id name role }
+    approver { id name role }
+  }
+}
+
+query GetClassAttendanceByDate($classId: UUID!, $date: Date!) @auth(level: USER) {
+  attendance(
+    where: {
+      classId: { eq: $classId }
+      date: { eq: $date }
+    }
+    orderBy: [{ studentId: ASC }]
+    limit: 100
+  ) {
+    id
+    studentId
+    date
+    status
+    student { id name }
+  }
+}
+
+query GetClassExamSchedules($classId: UUID!) @auth(level: USER) {
+  examSchedules(
+    where: { classId: { eq: $classId } }
+    orderBy: [{ examDate: ASC }, { startTime: ASC }, { examLabel: ASC }]
+    limit: 200
+  ) {
+    id
+    organizationId
+    branchId
+    academicYearId
+    classId
+    classSubjectId
+    subjectId
+    subject
+    examType
+    examLabel
+    examDate
+    startTime
+    endTime
+    maxMarks
+    syllabus
+    instructions
+    createdBy
+    updatedBy
+    createdAt
+    updatedAt
+    classInfo: class { id grade section }
+    classSubject { id subjectName teacherId }
+    subjectRef { id name }
+    creator { id name role }
+    updater { id name role }
+  }
+}
+
+query GetBranchExamSchedules($branchId: UUID!) @auth(level: USER) {
+  examSchedules(
+    where: { branchId: { eq: $branchId } }
+    orderBy: [{ examDate: ASC }, { startTime: ASC }, { examLabel: ASC }]
+    limit: 500
+  ) {
+    id
+    organizationId
+    branchId
+    academicYearId
+    classId
+    classSubjectId
+    subjectId
+    subject
+    examType
+    examLabel
+    examDate
+    startTime
+    endTime
+    maxMarks
+    syllabus
+    instructions
+    createdBy
+    updatedBy
+    createdAt
+    updatedAt
+    classInfo: class { id grade section }
+    classSubject { id subjectName teacherId }
+    subjectRef { id name }
+    creator { id name role }
+    updater { id name role }
+  }
+}
+
+query GetParentEvents($branchId: UUID!, $date: Date!) @auth(level: USER) {
+  events(
+    where: {
+      branchId: { eq: $branchId }
+      eventDate: { ge: $date }
+    }
+    orderBy: [{ eventDate: ASC }]
+    limit: 20
+  ) {
+    id
+    branchId
+    title
+    description
+    eventDate
+  }
+}
+
+query GetBranchHolidays($branchId: UUID!, $date: Date!) @auth(level: USER) {
+  holidays(
+    where: {
+      branchId: { eq: $branchId }
+      date: { ge: $date }
+    }
+    orderBy: [{ date: ASC }]
+    limit: 50
+  ) {
+    id
+    branchId
+    title
+    date
+    description
+  }
+}
+
+query GetPeriodAttendanceByDate($classId: UUID!, $date: Date!) @auth(level: USER) {
+  periodAttendanceRecords(
+    where: {
+      classId: { eq: $classId }
+      date: { eq: $date }
+    }
+    orderBy: [{ periodNumber: ASC }, { studentId: ASC }]
+    limit: 500
+  ) {
+    id
+    studentId
+    classId
+    date
+    periodNumber
+    status
+    teacherId
+    student { id name }
+    teacher { id name }
+  }
+}
+
+query GetAcademicFeeEntries($branchId: UUID!, $academicYearId: UUID!, $limit: Int! = 500, $offset: Int! = 0) @auth(level: USER) {
+  academicFeeEntries(
+    where: {
+      branchId: { eq: $branchId }
+      academicYearId: { eq: $academicYearId }
+    }
+    orderBy: [{ dueDate: ASC }, { student: { name: ASC } }]
+    limit: $limit
+    offset: $offset
+  ) {
+    id
+    organizationId
+    branchId
+    academicYearId
+    studentId
+    classId
+    name
+    amount
+    dueDate
+    status
+    paidDate
+    closedAt
+    statusNote
+    createdBy
+    createdAt
+    updatedAt
+    academicYear { id name }
+    student { id name admissionNumber parentPhone schoolClass: class { id grade section } }
+    creator { id name }
+  }
+}
+
+query GetAllBranchClassSubjects($branchId: UUID!) @auth(level: USER) {
+  classSubjects(
+    where: { class: { branchId: { eq: $branchId } } }
+    limit: 2000
+  ) {
+    id
+    classId
+    subjectName
+    teacherId
+    isActive
+  }
+}

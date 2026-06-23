@@ -8,12 +8,14 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 var __metadata = (this && this.__metadata) || function (k, v) {
     if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
 };
+var StudentService_1;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.StudentService = void 0;
 const common_1 = require("@nestjs/common");
 const prisma_1 = require("../prisma");
-let StudentService = class StudentService {
+let StudentService = StudentService_1 = class StudentService {
     prisma;
+    logger = new common_1.Logger(StudentService_1.name);
     constructor(prisma) {
         this.prisma = prisma;
     }
@@ -33,12 +35,17 @@ let StudentService = class StudentService {
             include: { guardians: true, enrollments: true },
         });
     }
-    async findAll(academicYearId, classSectionId) {
+    async findAll(academicYearId, classSectionId, organizationId) {
         if (academicYearId) {
             const enrollments = await this.prisma.studentEnrollment.findMany({
                 where: {
                     academicYearId,
                     classSectionId: classSectionId || undefined,
+                    academicYear: organizationId ? {
+                        branch: {
+                            organizationId,
+                        },
+                    } : undefined,
                 },
                 include: {
                     student: { include: { guardians: true } },
@@ -46,6 +53,7 @@ let StudentService = class StudentService {
                 },
                 orderBy: { student: { fullName: 'asc' } },
             });
+            this.logger.debug(`Fetched ${enrollments.length} student enrollments for organization ${organizationId ?? 'all'}`);
             return enrollments.map(e => ({
                 ...e.student,
                 enrollment: {
@@ -56,18 +64,45 @@ let StudentService = class StudentService {
                 },
             }));
         }
-        return this.prisma.student.findMany({
+        const students = await this.prisma.student.findMany({
+            where: organizationId ? {
+                enrollments: {
+                    some: {
+                        academicYear: {
+                            branch: {
+                                organizationId,
+                            },
+                        },
+                    },
+                },
+            } : undefined,
             include: { guardians: true, enrollments: { include: { classSection: true } } },
             orderBy: { fullName: 'asc' },
         });
+        this.logger.debug(`Fetched ${students.length} students for organization ${organizationId ?? 'all'}`);
+        return students;
     }
-    async findOne(id) {
-        const student = await this.prisma.student.findUnique({
-            where: { id },
+    async findOne(id, organizationId) {
+        const student = await this.prisma.student.findFirst({
+            where: {
+                id,
+                enrollments: organizationId ? {
+                    some: {
+                        academicYear: {
+                            branch: {
+                                organizationId,
+                            },
+                        },
+                    },
+                } : undefined,
+            },
             include: {
                 guardians: true,
                 enrollments: {
-                    include: { academicYear: true, classSection: { include: { grade: true } } },
+                    include: {
+                        academicYear: { include: { branch: true } },
+                        classSection: { include: { grade: true } },
+                    },
                     orderBy: { academicYear: { startDate: 'desc' } },
                 },
                 attendances: { take: 30, orderBy: { date: 'desc' } },
@@ -152,7 +187,7 @@ let StudentService = class StudentService {
     }
 };
 exports.StudentService = StudentService;
-exports.StudentService = StudentService = __decorate([
+exports.StudentService = StudentService = StudentService_1 = __decorate([
     (0, common_1.Injectable)(),
     __metadata("design:paramtypes", [prisma_1.PrismaService])
 ], StudentService);

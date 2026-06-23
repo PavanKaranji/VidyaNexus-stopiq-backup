@@ -6,24 +6,34 @@ export declare class AssetService {
     create(dto: CreateAssetDto): Promise<{
         branch: {
             id: string;
+            code: string | null;
             name: string;
             createdAt: Date;
+            updatedAt: Date;
+            tenantId: string;
             organizationId: string;
             address: string | null;
+            city: string | null;
+            state: string | null;
             syllabusType: import(".prisma/client").$Enums.SyllabusType;
+            isActive: boolean;
+            deletedAt: Date | null;
         };
         category: {
             id: string;
             name: string;
+            tenantId: string;
             type: string | null;
         };
     } & {
         id: string;
         name: string;
-        createdAt: Date;
-        branchId: string;
-        updatedAt: Date;
         status: import(".prisma/client").$Enums.AssetStatus;
+        createdAt: Date;
+        updatedAt: Date;
+        tenantId: string;
+        deletedAt: Date | null;
+        branchId: string;
         description: string | null;
         assetCode: string;
         categoryId: string;
@@ -36,6 +46,7 @@ export declare class AssetService {
         category: {
             id: string;
             name: string;
+            tenantId: string;
             type: string | null;
         };
         _count: {
@@ -45,10 +56,12 @@ export declare class AssetService {
     } & {
         id: string;
         name: string;
-        createdAt: Date;
-        branchId: string;
-        updatedAt: Date;
         status: import(".prisma/client").$Enums.AssetStatus;
+        createdAt: Date;
+        updatedAt: Date;
+        tenantId: string;
+        deletedAt: Date | null;
+        branchId: string;
         description: string | null;
         assetCode: string;
         categoryId: string;
@@ -60,20 +73,29 @@ export declare class AssetService {
     findOne(id: string): Promise<{
         branch: {
             id: string;
+            code: string | null;
             name: string;
             createdAt: Date;
+            updatedAt: Date;
+            tenantId: string;
             organizationId: string;
             address: string | null;
+            city: string | null;
+            state: string | null;
             syllabusType: import(".prisma/client").$Enums.SyllabusType;
+            isActive: boolean;
+            deletedAt: Date | null;
         };
         category: {
             id: string;
             name: string;
+            tenantId: string;
             type: string | null;
         };
         borrows: {
             id: string;
             createdAt: Date;
+            tenantId: string;
             dueDate: Date | null;
             assetId: string;
             notes: string | null;
@@ -85,6 +107,7 @@ export declare class AssetService {
         maintenance: {
             id: string;
             createdAt: Date;
+            tenantId: string;
             description: string;
             vendorId: string | null;
             assetId: string;
@@ -94,10 +117,12 @@ export declare class AssetService {
     } & {
         id: string;
         name: string;
-        createdAt: Date;
-        branchId: string;
-        updatedAt: Date;
         status: import(".prisma/client").$Enums.AssetStatus;
+        createdAt: Date;
+        updatedAt: Date;
+        tenantId: string;
+        deletedAt: Date | null;
+        branchId: string;
         description: string | null;
         assetCode: string;
         categoryId: string;
@@ -110,15 +135,18 @@ export declare class AssetService {
         category: {
             id: string;
             name: string;
+            tenantId: string;
             type: string | null;
         };
     } & {
         id: string;
         name: string;
-        createdAt: Date;
-        branchId: string;
-        updatedAt: Date;
         status: import(".prisma/client").$Enums.AssetStatus;
+        createdAt: Date;
+        updatedAt: Date;
+        tenantId: string;
+        deletedAt: Date | null;
+        branchId: string;
         description: string | null;
         assetCode: string;
         categoryId: string;
@@ -131,10 +159,12 @@ export declare class AssetService {
         asset: {
             id: string;
             name: string;
-            createdAt: Date;
-            branchId: string;
-            updatedAt: Date;
             status: import(".prisma/client").$Enums.AssetStatus;
+            createdAt: Date;
+            updatedAt: Date;
+            tenantId: string;
+            deletedAt: Date | null;
+            branchId: string;
             description: string | null;
             assetCode: string;
             categoryId: string;
@@ -146,6 +176,7 @@ export declare class AssetService {
     } & {
         id: string;
         createdAt: Date;
+        tenantId: string;
         dueDate: Date | null;
         assetId: string;
         notes: string | null;
@@ -158,10 +189,12 @@ export declare class AssetService {
         asset: {
             id: string;
             name: string;
-            createdAt: Date;
-            branchId: string;
-            updatedAt: Date;
             status: import(".prisma/client").$Enums.AssetStatus;
+            createdAt: Date;
+            updatedAt: Date;
+            tenantId: string;
+            deletedAt: Date | null;
+            branchId: string;
             description: string | null;
             assetCode: string;
             categoryId: string;
@@ -173,6 +206,7 @@ export declare class AssetService {
     } & {
         id: string;
         createdAt: Date;
+        tenantId: string;
         dueDate: Date | null;
         assetId: string;
         notes: string | null;
@@ -188,20 +222,24 @@ export declare class AssetService {
     } & {
         id: string;
         name: string;
+        tenantId: string;
         type: string | null;
     })[]>;
     createCategory(name: string, type?: string): Promise<{
         id: string;
         name: string;
+        tenantId: string;
         type: string | null;
     }>;
     remove(id: string): Promise<{
         id: string;
         name: string;
-        createdAt: Date;
-        branchId: string;
-        updatedAt: Date;
         status: import(".prisma/client").$Enums.AssetStatus;
+        createdAt: Date;
+        updatedAt: Date;
+        tenantId: string;
+        deletedAt: Date | null;
+        branchId: string;
         description: string | null;
         assetCode: string;
         categoryId: string;

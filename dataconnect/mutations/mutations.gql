@@ -1,0 +1,1793 @@
+# ==============================
+# PLATFORM ADMIN MUTATIONS
+# ==============================
+
+mutation CreateOrganization($name: String!) @auth(level: USER) {
+  organization_insert(data: {
+    name: $name
+  })
+}
+
+mutation CreateBranch($organizationId: UUID!, $name: String!, $address: String) @auth(level: USER) {
+  branch_insert(data: {
+    organizationId: $organizationId
+    name: $name
+    address: $address
+  })
+}
+
+mutation CreateUser(
+  $firebaseUid: String!,
+  $organizationId: UUID,
+  $branchId: UUID,
+  $name: String!,
+  $email: String!,
+  $phone: String,
+  $role: String!
+) @auth(level: USER) {
+  user_insert(data: {
+    firebaseUid: $firebaseUid
+    organizationId: $organizationId
+    branchId: $branchId
+    name: $name
+    email: $email
+    phone: $phone
+    role: $role
+    isActive: true
+  })
+}
+
+mutation LinkCurrentParentAccount($userId: UUID!) @auth(level: USER) {
+  user_update(id: $userId, data: {
+    firebaseUid_expr: "auth.uid"
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation CreateParentUserForCurrentAuth(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $name: String!,
+  $email: String!,
+  $phone: String
+) @auth(level: USER) {
+  user_insert(data: {
+    firebaseUid_expr: "auth.uid"
+    organizationId: $organizationId
+    branchId: $branchId
+    name: $name
+    email: $email
+    phone: $phone
+    role: "parent"
+    isActive: true
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation CreateParentProfile(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $userId: UUID!,
+  $name: String!,
+  $phone: String,
+  $email: String,
+  $createdBy: UUID!
+) @auth(level: USER) {
+  parentProfile_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    userId: $userId
+    name: $name
+    phone: $phone
+    email: $email
+    createdBy: $createdBy
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation CreateTeacherProfile(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $userId: UUID!,
+  $name: String!,
+  $phone: String,
+  $email: String,
+  $createdBy: UUID!
+) @auth(level: USER) {
+  teacherProfile_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    userId: $userId
+    name: $name
+    phone: $phone
+    email: $email
+    createdBy: $createdBy
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation LinkStudentParent($studentId: UUID!, $parentId: UUID!) @auth(level: USER) {
+  student_update(id: $studentId, data: {
+    parentId: $parentId
+  })
+}
+
+# ==============================
+# PRINCIPAL MUTATIONS
+# ==============================
+
+mutation CreateAcademicYear(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $name: String!,
+  $startDate: Date!,
+  $endDate: Date!,
+  $isActive: Boolean!
+) @auth(level: USER) {
+  academicYear_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    name: $name
+    startDate: $startDate
+    endDate: $endDate
+    isActive: $isActive
+  })
+}
+
+mutation CreateClass(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $academicYearId: UUID!,
+  $grade: Int!,
+  $section: String!,
+  $classTeacherId: UUID
+) @auth(level: USER) {
+  class_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    academicYearId: $academicYearId
+    grade: $grade
+    section: $section
+    classTeacherId: $classTeacherId
+  })
+}
+
+mutation AssignClassTeacher(
+  $classId: UUID!,
+  $classTeacherId: UUID
+) @auth(level: USER) {
+  class_update(id: $classId, data: {
+    classTeacherId: $classTeacherId
+  })
+}
+
+mutation DeleteClass($classId: UUID!) @auth(level: USER) {
+  class_delete(id: $classId)
+}
+
+mutation CreateSubject(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $name: String!
+) @auth(level: USER) {
+  subject_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    name: $name
+    isActive: true
+  })
+}
+
+mutation CreateClassSubject(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $classId: UUID!,
+  $subjectName: String!,
+  $teacherId: UUID
+) @auth(level: USER) {
+  classSubject_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    classId: $classId
+    subjectName: $subjectName
+    teacherId: $teacherId
+    isActive: true
+  })
+}
+
+mutation RenameClassSubject(
+  $classSubjectId: UUID!,
+  $subjectName: String!
+) @auth(level: USER) {
+  classSubject_update(id: $classSubjectId, data: {
+    subjectName: $subjectName
+  })
+}
+
+mutation AssignClassSubjectTeacher(
+  $classSubjectId: UUID!,
+  $teacherId: UUID
+) @auth(level: USER) {
+  classSubject_update(id: $classSubjectId, data: {
+    teacherId: $teacherId
+  })
+}
+
+mutation RemoveClassSubject($classSubjectId: UUID!) @auth(level: USER) {
+  classSubject_update(id: $classSubjectId, data: {
+    isActive: false
+  })
+}
+
+mutation UpdateClassSubjectState(
+  $classSubjectId: UUID!,
+  $subjectName: String!,
+  $teacherId: UUID,
+  $isActive: Boolean!
+) @auth(level: USER) {
+  classSubject_update(id: $classSubjectId, data: {
+    subjectName: $subjectName
+    teacherId: $teacherId
+    isActive: $isActive
+  })
+}
+
+mutation CreateLanguageOption(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $name: String!,
+  $code: String,
+  $displayOrder: Int! = 0
+) @auth(level: USER) {
+  languageOption_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    name: $name
+    code: $code
+    displayOrder: $displayOrder
+    isActive: true
+  })
+}
+
+mutation UpdateLanguageOption(
+  $languageOptionId: UUID!,
+  $name: String!,
+  $code: String,
+  $displayOrder: Int! = 0,
+  $isActive: Boolean! = true
+) @auth(level: USER) {
+  languageOption_update(id: $languageOptionId, data: {
+    name: $name
+    code: $code
+    displayOrder: $displayOrder
+    isActive: $isActive
+  })
+}
+
+mutation CreateGradeLanguageRule(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $grade: Int!,
+  $studentChoiceEnabled: Boolean! = false,
+  $firstLanguageRequired: Boolean! = true,
+  $secondLanguageRequired: Boolean! = true,
+  $thirdLanguageEnabled: Boolean! = false,
+  $thirdLanguageRequired: Boolean! = false
+) @auth(level: USER) {
+  gradeLanguageRule_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    grade: $grade
+    studentChoiceEnabled: $studentChoiceEnabled
+    firstLanguageRequired: $firstLanguageRequired
+    secondLanguageRequired: $secondLanguageRequired
+    thirdLanguageEnabled: $thirdLanguageEnabled
+    thirdLanguageRequired: $thirdLanguageRequired
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation UpdateGradeLanguageRule(
+  $gradeLanguageRuleId: UUID!,
+  $studentChoiceEnabled: Boolean! = false,
+  $firstLanguageRequired: Boolean! = true,
+  $secondLanguageRequired: Boolean! = true,
+  $thirdLanguageEnabled: Boolean! = false,
+  $thirdLanguageRequired: Boolean! = false
+) @auth(level: USER) {
+  gradeLanguageRule_update(id: $gradeLanguageRuleId, data: {
+    studentChoiceEnabled: $studentChoiceEnabled
+    firstLanguageRequired: $firstLanguageRequired
+    secondLanguageRequired: $secondLanguageRequired
+    thirdLanguageEnabled: $thirdLanguageEnabled
+    thirdLanguageRequired: $thirdLanguageRequired
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation CreateGradeLanguageRuleOption(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $gradeLanguageRuleId: UUID!,
+  $languageOptionId: UUID!,
+  $languageSlot: String!,
+  $isDefault: Boolean! = false
+) @auth(level: USER) {
+  gradeLanguageRuleOption_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    gradeLanguageRuleId: $gradeLanguageRuleId
+    languageOptionId: $languageOptionId
+    languageSlot: $languageSlot
+    isDefault: $isDefault
+  })
+}
+
+mutation DeleteGradeLanguageRuleOption($gradeLanguageRuleOptionId: UUID!) @auth(level: USER) {
+  gradeLanguageRuleOption_delete(id: $gradeLanguageRuleOptionId)
+}
+
+mutation CreateTeacherSubject(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $teacherId: UUID!,
+  $classId: UUID!,
+  $classSubjectId: UUID!,
+  $subjectName: String!
+) @auth(level: USER) {
+  teacherSubject_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    teacherId: $teacherId
+    classId: $classId
+    classSubjectId: $classSubjectId
+    subjectName: $subjectName
+  })
+}
+
+mutation AssignTeacherSubject(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $teacherId: UUID!,
+  $subjectId: UUID!
+) @auth(level: USER) {
+  teacherSubjectAssignment_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    teacherId: $teacherId
+    subjectId: $subjectId
+  })
+}
+
+mutation RemoveTeacherSubject(
+  $id: UUID!
+) @auth(level: USER) {
+  teacherSubjectAssignment_delete(id: $id)
+}
+
+mutation AssignTeacherClass(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $teacherId: UUID!,
+  $classId: UUID!
+) @auth(level: USER) {
+  teacherClassAssignment_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    teacherId: $teacherId
+    classId: $classId
+  })
+}
+
+mutation CreateFeeConfig(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $name: String!,
+  $amount: Float!,
+  $frequency: String!
+) @auth(level: USER) {
+  feeConfig_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    name: $name
+    amount: $amount
+    frequency: $frequency
+    isActive: true
+  })
+}
+
+mutation CreateFeeStructure(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $name: String!,
+  $academicYearId: UUID,
+  $isActive: Boolean! = true
+) @auth(level: USER) {
+  feeStructure_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    name: $name
+    academicYearId: $academicYearId
+    isActive: $isActive
+  })
+}
+
+mutation CreateFeeComponent(
+  $feeStructureId: UUID!,
+  $name: String!,
+  $type: String!,
+  $frequency: String!
+) @auth(level: USER) {
+  feeComponent_insert(data: {
+    feeStructureId: $feeStructureId
+    name: $name
+    type: $type
+    frequency: $frequency
+  })
+}
+
+mutation CreateFeeGradeMapping(
+  $feeStructureId: UUID!,
+  $gradeFrom: Int!,
+  $gradeTo: Int!,
+  $totalAmount: Float!
+) @auth(level: USER) {
+  feeGradeMapping_insert(data: {
+    feeStructureId: $feeStructureId
+    gradeFrom: $gradeFrom
+    gradeTo: $gradeTo
+    totalAmount: $totalAmount
+  })
+}
+
+mutation CreateFeeInstallment(
+  $feeStructureId: UUID!,
+  $name: String!,
+  $amount: Float!,
+  $dueDate: Date!
+) @auth(level: USER) {
+  feeInstallment_insert(data: {
+    feeStructureId: $feeStructureId
+    name: $name
+    amount: $amount
+    dueDate: $dueDate
+  })
+}
+
+mutation CreateFeeDiscount(
+  $studentId: UUID!,
+  $feeStructureId: UUID!,
+  $feeComponentId: UUID,
+  $discountType: String!,
+  $value: Float!,
+  $reason: String!,
+  $appliesTo: String!
+) @auth(level: USER) {
+  feeDiscount_insert(data: {
+    studentId: $studentId
+    feeStructureId: $feeStructureId
+    feeComponentId: $feeComponentId
+    discountType: $discountType
+    value: $value
+    reason: $reason
+    appliesTo: $appliesTo
+    status: "active"
+  })
+}
+
+mutation CreateStudentFeeAssignment(
+  $studentId: UUID!,
+  $feeStructureId: UUID!,
+  $totalAmount: Float!,
+  $assignedDate: Date!
+) @auth(level: USER) {
+  studentFeeAssignment_insert(data: {
+    studentId: $studentId
+    feeStructureId: $feeStructureId
+    totalAmount: $totalAmount
+    assignedDate: $assignedDate
+  })
+}
+
+mutation CreateBranchFeeSetting(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $reminderOnlyMode: Boolean! = false,
+  $closeRequiresPaid: Boolean! = false
+) @auth(level: USER) {
+  branchFeeSetting_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    reminderOnlyMode: $reminderOnlyMode
+    closeRequiresPaid: $closeRequiresPaid
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation UpdateBranchFeeSetting(
+  $branchFeeSettingId: UUID!,
+  $reminderOnlyMode: Boolean! = false,
+  $closeRequiresPaid: Boolean! = false
+) @auth(level: USER) {
+  branchFeeSetting_update(id: $branchFeeSettingId, data: {
+    reminderOnlyMode: $reminderOnlyMode
+    closeRequiresPaid: $closeRequiresPaid
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation CreateNonAcademicFeeItem(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $title: String!,
+  $amount: Float!,
+  $dueDate: Date!,
+  $category: String!,
+  $description: String
+) @auth(level: USER) {
+  nonAcademicFeeItem_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    title: $title
+    amount: $amount
+    dueDate: $dueDate
+    category: $category
+    description: $description
+    isActive: true
+  })
+}
+
+mutation CreateNonAcademicFeeAssignment(
+  $studentId: UUID!,
+  $nonAcademicFeeItemId: UUID!,
+  $totalAmount: Float!,
+  $assignedDate: Date!,
+  $status: String! = "pending",
+  $statusNote: String
+) @auth(level: USER) {
+  nonAcademicFeeAssignment_insert(data: {
+    studentId: $studentId
+    nonAcademicFeeItemId: $nonAcademicFeeItemId
+    totalAmount: $totalAmount
+    assignedDate: $assignedDate
+    status: $status
+    statusNote: $statusNote
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation UpdateNonAcademicFeeAssignmentStatus(
+  $nonAcademicFeeAssignmentId: UUID!,
+  $status: String!,
+  $paidDate: Date,
+  $statusNote: String,
+  $closedAt: Timestamp
+) @auth(level: USER) {
+  nonAcademicFeeAssignment_update(id: $nonAcademicFeeAssignmentId, data: {
+    status: $status
+    paidDate: $paidDate
+    statusNote: $statusNote
+    closedAt: $closedAt
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation RecordFeePayment(
+  $studentId: UUID!,
+  $amountPaid: Float!,
+  $paymentDate: Date!,
+  $paymentMode: String!,
+  $reference: String
+) @auth(level: USER) {
+  feePayment_insert(data: {
+    studentId: $studentId
+    amountPaid: $amountPaid
+    paymentDate: $paymentDate
+    paymentMode: $paymentMode
+    reference: $reference
+  })
+}
+
+mutation RecordFeePaymentWithReceipt(
+  $paymentId: UUID!,
+  $receiptId: UUID!,
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $studentId: UUID!,
+  $amountPaid: Float!,
+  $paymentDate: Date!,
+  $paymentMode: String!,
+  $reference: String,
+  $receiptNumber: String!,
+  $feeTitle: String!,
+  $feeCategory: String!,
+  $subtotalAmount: Float!,
+  $discountAmount: Float! = 0,
+  $balanceAfterPayment: Float! = 0,
+  $paymentReference: String,
+  $receiptMetadata: String,
+  $issuedBy: UUID!,
+  $gatewayProvider: String! = "offline",
+  $gatewayOrderId: String,
+  $gatewayPaymentId: String,
+  $gatewaySignature: String,
+  $gatewayExternalReference: String,
+  $gatewayExpectedAmount: Float!,
+  $gatewayReceivedAmount: Float,
+  $gatewayCurrency: String! = "INR",
+  $gatewayStatus: String! = "not_applicable",
+  $gatewayRawPayload: String
+) @auth(level: USER) {
+  feePayment_insert(data: {
+    id: $paymentId
+    studentId: $studentId
+    amountPaid: $amountPaid
+    paymentDate: $paymentDate
+    paymentMode: $paymentMode
+    reference: $reference
+  })
+  feeReceipt_insert(data: {
+    id: $receiptId
+    organizationId: $organizationId
+    branchId: $branchId
+    studentId: $studentId
+    feePaymentId: $paymentId
+    receiptNumber: $receiptNumber
+    status: "issued"
+    feeTitle: $feeTitle
+    feeCategory: $feeCategory
+    subtotalAmount: $subtotalAmount
+    discountAmount: $discountAmount
+    paidAmount: $amountPaid
+    balanceAfterPayment: $balanceAfterPayment
+    paymentMode: $paymentMode
+    paymentReference: $paymentReference
+    receiptMetadata: $receiptMetadata
+    issuedBy: $issuedBy
+    updatedAt_expr: "request.time"
+  })
+  paymentGatewayReconciliation_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    feePaymentId: $paymentId
+    provider: $gatewayProvider
+    providerOrderId: $gatewayOrderId
+    providerPaymentId: $gatewayPaymentId
+    providerSignature: $gatewaySignature
+    externalReference: $gatewayExternalReference
+    expectedAmount: $gatewayExpectedAmount
+    receivedAmount: $gatewayReceivedAmount
+    currency: $gatewayCurrency
+    status: $gatewayStatus
+    rawPayload: $gatewayRawPayload
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation MarkFeeReceiptDownloaded(
+  $feeReceiptId: UUID!
+) @auth(level: USER) {
+  feeReceipt_update(id: $feeReceiptId, data: {
+    downloadedAt_expr: "request.time"
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation UpdatePaymentGatewayReconciliation(
+  $paymentGatewayReconciliationId: UUID!,
+  $providerOrderId: String,
+  $providerPaymentId: String,
+  $providerSignature: String,
+  $externalReference: String,
+  $receivedAmount: Float,
+  $status: String!,
+  $rawPayload: String,
+  $reconciledBy: UUID,
+  $reconciledAt: Timestamp
+) @auth(level: USER) {
+  paymentGatewayReconciliation_update(id: $paymentGatewayReconciliationId, data: {
+    providerOrderId: $providerOrderId
+    providerPaymentId: $providerPaymentId
+    providerSignature: $providerSignature
+    externalReference: $externalReference
+    receivedAmount: $receivedAmount
+    status: $status
+    rawPayload: $rawPayload
+    reconciledBy: $reconciledBy
+    reconciledAt: $reconciledAt
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation CreateFeeReminder(
+  $studentId: UUID!,
+  $message: String!,
+  $status: String!,
+  $category: String! = "academic"
+) @auth(level: USER) {
+  feeReminder_insert(data: {
+    studentId: $studentId
+    message: $message
+    category: $category
+    status: $status
+  })
+}
+
+mutation CreateEvent(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $title: String!,
+  $description: String,
+  $eventDate: Date!
+) @auth(level: USER) {
+  event_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    title: $title
+    description: $description
+    eventDate: $eventDate
+  })
+}
+
+mutation UpdateEvent(
+  $eventId: UUID!,
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $title: String!,
+  $description: String,
+  $eventDate: Date!
+) @auth(level: USER) {
+  event_update(id: $eventId, data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    title: $title
+    description: $description
+    eventDate: $eventDate
+  })
+}
+
+# ==============================
+# ACCOUNTANT MUTATIONS
+# ==============================
+
+mutation CreateStudent(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $classId: UUID!,
+  $parentId: UUID,
+  $name: String!,
+  $dob: Date,
+  $gender: String! = "",
+  $category: String,
+  $admissionNumber: String! = "",
+  $fatherName: String! = "",
+  $motherName: String! = "",
+  $parentPhone: String! = "",
+  $parentEmail: String,
+  $aadhaarNumber: String,
+  $religion: String,
+  $transferCertificateId: String,
+  $previousSchool: String,
+  $parentHighestQualification: String! = ""
+) @auth(level: USER) {
+  student_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    classId: $classId
+    parentId: $parentId
+    name: $name
+    dob: $dob
+    gender: $gender
+    category: $category
+    admissionNumber: $admissionNumber
+    fatherName: $fatherName
+    motherName: $motherName
+    parentPhone: $parentPhone
+    parentEmail: $parentEmail
+    aadhaarNumber: $aadhaarNumber
+    religion: $religion
+    transferCertificateId: $transferCertificateId
+    previousSchool: $previousSchool
+    parentHighestQualification: $parentHighestQualification
+    status: "active"
+  })
+}
+
+mutation UpdateStudent(
+  $studentId: UUID!,
+  $classId: UUID!,
+  $parentId: UUID,
+  $name: String!,
+  $dob: Date,
+  $gender: String! = "",
+  $category: String,
+  $admissionNumber: String! = "",
+  $fatherName: String! = "",
+  $motherName: String! = "",
+  $parentPhone: String! = "",
+  $parentEmail: String,
+  $aadhaarNumber: String,
+  $religion: String,
+  $transferCertificateId: String,
+  $previousSchool: String,
+  $parentHighestQualification: String! = ""
+) @auth(level: USER) {
+  student_update(id: $studentId, data: {
+    classId: $classId
+    parentId: $parentId
+    name: $name
+    dob: $dob
+    gender: $gender
+    category: $category
+    admissionNumber: $admissionNumber
+    fatherName: $fatherName
+    motherName: $motherName
+    parentPhone: $parentPhone
+    parentEmail: $parentEmail
+    aadhaarNumber: $aadhaarNumber
+    religion: $religion
+    transferCertificateId: $transferCertificateId
+    previousSchool: $previousSchool
+    parentHighestQualification: $parentHighestQualification
+  })
+}
+
+mutation CreateStudentLanguageSelection(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $studentId: UUID!,
+  $languageOptionId: UUID!,
+  $languageSlot: String!,
+  $classSubjectId: UUID
+) @auth(level: USER) {
+  studentLanguageSelection_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    studentId: $studentId
+    languageOptionId: $languageOptionId
+    languageSlot: $languageSlot
+    classSubjectId: $classSubjectId
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation UpdateStudentLanguageSelection(
+  $studentLanguageSelectionId: UUID!,
+  $languageOptionId: UUID!,
+  $classSubjectId: UUID
+) @auth(level: USER) {
+  studentLanguageSelection_update(id: $studentLanguageSelectionId, data: {
+    languageOptionId: $languageOptionId
+    classSubjectId: $classSubjectId
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation DeleteStudentLanguageSelection($studentLanguageSelectionId: UUID!) @auth(level: USER) {
+  studentLanguageSelection_delete(id: $studentLanguageSelectionId)
+}
+
+mutation PromoteStudent(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $studentId: UUID!,
+  $sourceClassId: UUID!,
+  $targetClassId: UUID!,
+  $targetAcademicYearId: UUID!,
+  $actionDate: Date!,
+  $createdBy: UUID!,
+  $notes: String
+) @auth(level: USER) {
+  student_update(id: $studentId, data: {
+    classId: $targetClassId
+    status: "active"
+  })
+  studentAcademicRecord_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    studentId: $studentId
+    academicYearId: $targetAcademicYearId
+    fromClassId: $sourceClassId
+    classId: $targetClassId
+    action: "promoted"
+    status: "active"
+    actionDate: $actionDate
+    createdBy: $createdBy
+    notes: $notes
+  })
+}
+
+mutation TransferStudent(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $studentId: UUID!,
+  $sourceClassId: UUID!,
+  $academicYearId: UUID!,
+  $actionDate: Date!,
+  $createdBy: UUID!,
+  $notes: String
+) @auth(level: USER) {
+  student_update(id: $studentId, data: {
+    status: "transferred"
+    exitAcademicYearId: $academicYearId
+    exitDate: $actionDate
+    exitReason: $notes
+  })
+  studentAcademicRecord_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    studentId: $studentId
+    academicYearId: $academicYearId
+    fromClassId: $sourceClassId
+    classId: $sourceClassId
+    action: "transferred"
+    status: "transferred"
+    actionDate: $actionDate
+    createdBy: $createdBy
+    notes: $notes
+  })
+}
+
+mutation PassoutStudent(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $studentId: UUID!,
+  $sourceClassId: UUID!,
+  $academicYearId: UUID!,
+  $actionDate: Date!,
+  $createdBy: UUID!,
+  $notes: String
+) @auth(level: USER) {
+  student_update(id: $studentId, data: {
+    status: "passout"
+    exitAcademicYearId: $academicYearId
+    exitDate: $actionDate
+    exitReason: $notes
+  })
+  studentAcademicRecord_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    studentId: $studentId
+    academicYearId: $academicYearId
+    fromClassId: $sourceClassId
+    classId: $sourceClassId
+    action: "passout"
+    status: "passout"
+    actionDate: $actionDate
+    createdBy: $createdBy
+    notes: $notes
+  })
+}
+
+mutation AddHoliday($organizationId: UUID!, $branchId: UUID!, $title: String!, $date: Date!, $description: String) @auth(level: USER) {
+  holiday_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    title: $title
+    date: $date
+    description: $description
+  })
+}
+
+mutation DeleteTimetableEntry($timetableEntryId: UUID!) @auth(level: USER) {
+  timetableEntry_delete(id: $timetableEntryId)
+}
+
+mutation CreateTimetableEntry(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $classId: UUID!,
+  $dayOfWeek: Int!,
+  $periodNumber: Int!,
+  $classSubjectId: UUID,
+  $subjectId: UUID,
+  $subject: String!,
+  $teacherId: UUID!,
+  $topic: String
+) @auth(level: USER) {
+  timetableEntry_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    classId: $classId
+    dayOfWeek: $dayOfWeek
+    periodNumber: $periodNumber
+    classSubjectId: $classSubjectId
+    subjectId: $subjectId
+    subject: $subject
+    teacherId: $teacherId
+    topic: $topic
+  })
+}
+
+mutation UpdateTimetableEntry(
+  $timetableEntryId: UUID!,
+  $classId: UUID!,
+  $dayOfWeek: Int!,
+  $periodNumber: Int!,
+  $classSubjectId: UUID,
+  $subjectId: UUID,
+  $subject: String!,
+  $teacherId: UUID!,
+  $topic: String
+) @auth(level: USER) {
+  timetableEntry_update(id: $timetableEntryId, data: {
+    classId: $classId
+    dayOfWeek: $dayOfWeek
+    periodNumber: $periodNumber
+    classSubjectId: $classSubjectId
+    subjectId: $subjectId
+    subject: $subject
+    teacherId: $teacherId
+    topic: $topic
+  })
+}
+
+mutation CreateStaffRecord(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $userId: UUID!,
+  $designation: String!,
+  $isClassTeacher: Boolean!
+) @auth(level: USER) {
+  staffMember_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    userId: $userId
+    designation: $designation
+    isClassTeacher: $isClassTeacher
+  })
+}
+
+mutation UpdateUser(
+  $userId: UUID!,
+  $name: String!,
+  $phone: String,
+  $role: String!
+) @auth(level: USER) {
+  user_update(id: $userId, data: {
+    name: $name
+    phone: $phone
+    role: $role
+  })
+}
+
+mutation UpdateUserPasswordSetupState(
+  $userId: UUID!,
+  $requiresPasswordSetup: Boolean!
+) @auth(
+  level: USER
+  insecureReason: "This operation is limited by authenticated access and application-side role checks for staff login setup management."
+) {
+  user_update(id: $userId, data: {
+    requiresPasswordSetup: $requiresPasswordSetup
+  })
+}
+
+mutation UpdateStaffRecord(
+  $staffId: UUID!,
+  $designation: String!,
+  $isClassTeacher: Boolean!
+) @auth(level: USER) {
+  staffMember_update(id: $staffId, data: {
+    designation: $designation
+    isClassTeacher: $isClassTeacher
+  })
+}
+
+mutation DeactivateUser($userId: UUID!) @auth(level: USER) {
+  user_update(id: $userId, data: {
+    isActive: false
+  })
+}
+
+# ==============================
+# TEACHER MUTATIONS
+# ==============================
+
+mutation RecordAttendance(
+  $studentId: UUID!,
+  $classId: UUID!,
+  $date: Date!,
+  $status: String!
+) @auth(level: USER) {
+  attendanceRecord_insert(data: {
+    studentId: $studentId
+    classId: $classId
+    date: $date
+    status: $status
+  })
+}
+
+mutation UpdateAttendance(
+  $id: UUID!,
+  $status: String!
+) @auth(
+  level: USER
+  insecureReason: "This operation is limited by authenticated access and application-side logic for attendance edits."
+) {
+  attendanceRecord_update(id: $id, data: {
+    status: $status
+  })
+}
+
+mutation CreateAssignment(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $classId: UUID!,
+  $classSubjectId: UUID,
+  $subjectId: UUID,
+  $title: String!,
+  $description: String,
+  $fileUrl: String,
+  $dueDate: Date,
+  $createdBy: UUID!
+) @auth(level: USER) {
+  assignment_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    classId: $classId
+    classSubjectId: $classSubjectId
+    subjectId: $subjectId
+    title: $title
+    description: $description
+    fileUrl: $fileUrl
+    dueDate: $dueDate
+    createdBy: $createdBy
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation UpdateAssignment(
+  $assignmentId: UUID!,
+  $classSubjectId: UUID,
+  $subjectId: UUID,
+  $title: String!,
+  $description: String,
+  $fileUrl: String,
+  $dueDate: Date
+) @auth(
+  level: USER
+  insecureReason: "This operation is limited by authenticated access and application-side tenant plus class assignment checks."
+) {
+  assignment_update(id: $assignmentId, data: {
+    classSubjectId: $classSubjectId
+    subjectId: $subjectId
+    title: $title
+    description: $description
+    fileUrl: $fileUrl
+    dueDate: $dueDate
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation DeleteAssignment($assignmentId: UUID!) @auth(
+  level: USER
+  insecureReason: "This operation is limited by authenticated access and application-side admin/class assignment checks."
+) {
+  assignment_delete(id: $assignmentId)
+}
+
+mutation CreateMaterial(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $classId: UUID!,
+  $classSubjectId: UUID,
+  $subjectId: UUID,
+  $title: String!,
+  $description: String,
+  $fileUrl: String!,
+  $createdBy: UUID!
+) @auth(level: USER) {
+  material_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    classId: $classId
+    classSubjectId: $classSubjectId
+    subjectId: $subjectId
+    title: $title
+    description: $description
+    fileUrl: $fileUrl
+    createdBy: $createdBy
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation UpdateMaterial(
+  $materialId: UUID!,
+  $classSubjectId: UUID,
+  $subjectId: UUID,
+  $title: String!,
+  $description: String,
+  $fileUrl: String!
+) @auth(
+  level: USER
+  insecureReason: "This operation is limited by authenticated access and application-side tenant plus class assignment checks."
+) {
+  material_update(id: $materialId, data: {
+    classSubjectId: $classSubjectId
+    subjectId: $subjectId
+    title: $title
+    description: $description
+    fileUrl: $fileUrl
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation DeleteMaterial($materialId: UUID!) @auth(
+  level: USER
+  insecureReason: "This operation is limited by authenticated access and application-side admin/class assignment checks."
+) {
+  material_delete(id: $materialId)
+}
+
+mutation EnterMark(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $classId: UUID!,
+  $studentId: UUID!,
+  $classSubjectId: UUID,
+  $subjectId: UUID,
+  $subject: String!,
+  $examType: String!,
+  $marks: Float!,
+  $maxMarks: Float,
+  $createdBy: UUID!
+) @auth(level: USER) {
+  mark_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    classId: $classId
+    studentId: $studentId
+    classSubjectId: $classSubjectId
+    subjectId: $subjectId
+    subject: $subject
+    examType: $examType
+    marks: $marks
+    maxMarks: $maxMarks
+    createdBy: $createdBy
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation UpdateMark(
+  $markId: UUID!,
+  $classSubjectId: UUID,
+  $subjectId: UUID,
+  $subject: String!,
+  $examType: String!,
+  $marks: Float!,
+  $maxMarks: Float
+) @auth(
+  level: USER
+  insecureReason: "This operation is limited by authenticated access and application-side teacher/subject checks."
+) {
+  mark_update(id: $markId, data: {
+    classSubjectId: $classSubjectId
+    subjectId: $subjectId
+    subject: $subject
+    examType: $examType
+    marks: $marks
+    maxMarks: $maxMarks
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation DeleteMark($markId: UUID!) @auth(
+  level: USER
+  insecureReason: "This operation is limited by authenticated access and application-side admin/teacher checks."
+) {
+  mark_delete(id: $markId)
+}
+
+mutation CreateExamSchedule(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $academicYearId: UUID!,
+  $classId: UUID!,
+  $classSubjectId: UUID,
+  $subjectId: UUID,
+  $subject: String!,
+  $examType: String!,
+  $examLabel: String!,
+  $examDate: Date!,
+  $startTime: String!,
+  $endTime: String!,
+  $maxMarks: Float,
+  $syllabus: String,
+  $instructions: String,
+  $createdBy: UUID!
+) @auth(level: USER) {
+  examSchedule_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    academicYearId: $academicYearId
+    classId: $classId
+    classSubjectId: $classSubjectId
+    subjectId: $subjectId
+    subject: $subject
+    examType: $examType
+    examLabel: $examLabel
+    examDate: $examDate
+    startTime: $startTime
+    endTime: $endTime
+    maxMarks: $maxMarks
+    syllabus: $syllabus
+    instructions: $instructions
+    createdBy: $createdBy
+    updatedBy: $createdBy
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation UpdateExamSchedule(
+  $examScheduleId: UUID!,
+  $classSubjectId: UUID,
+  $subjectId: UUID,
+  $subject: String!,
+  $examType: String!,
+  $examLabel: String!,
+  $examDate: Date!,
+  $startTime: String!,
+  $endTime: String!,
+  $maxMarks: Float,
+  $syllabus: String,
+  $instructions: String,
+  $updatedBy: UUID!
+) @auth(
+  level: USER
+  insecureReason: "This operation is limited by application-side principal/admin/class-teacher checks."
+) {
+  examSchedule_update(id: $examScheduleId, data: {
+    classSubjectId: $classSubjectId
+    subjectId: $subjectId
+    subject: $subject
+    examType: $examType
+    examLabel: $examLabel
+    examDate: $examDate
+    startTime: $startTime
+    endTime: $endTime
+    maxMarks: $maxMarks
+    syllabus: $syllabus
+    instructions: $instructions
+    updatedBy: $updatedBy
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation DeleteExamSchedule($examScheduleId: UUID!) @auth(
+  level: USER
+  insecureReason: "This operation is limited by application-side principal/admin/class-teacher checks."
+) {
+  examSchedule_delete(id: $examScheduleId)
+}
+
+mutation CreateClassWindowEntry(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $classId: UUID!,
+  $date: Date!,
+  $periodNumber: Int!,
+  $classSubjectId: UUID,
+  $subjectId: UUID,
+  $subject: String!,
+  $description: String!,
+  $createdBy: UUID!
+) @auth(level: USER) {
+  classWindowEntry_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    classId: $classId
+    date: $date
+    periodNumber: $periodNumber
+    classSubjectId: $classSubjectId
+    subjectId: $subjectId
+    subject: $subject
+    description: $description
+    createdBy: $createdBy
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation UpdateClassWindowEntry(
+  $classWindowEntryId: UUID!,
+  $classSubjectId: UUID,
+  $subjectId: UUID,
+  $subject: String!,
+  $description: String!
+) @auth(
+  level: USER
+  insecureReason: "This operation is limited by authenticated access and application-side tenant plus role checks for subject teacher, class teacher, and principal class-window edits."
+) {
+  classWindowEntry_update(id: $classWindowEntryId, data: {
+    classSubjectId: $classSubjectId
+    subjectId: $subjectId
+    subject: $subject
+    description: $description
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation CreateMemo(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $classId: UUID,
+  $title: String!,
+  $message: String!,
+  $createdBy: UUID!
+) @auth(level: USER) {
+  memo_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    classId: $classId
+    title: $title
+    message: $message
+    createdBy: $createdBy
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation UpdateMemo($memoId: UUID!, $classId: UUID, $title: String!, $message: String!) @auth(
+  level: USER
+  insecureReason: "This operation is limited by authenticated access and application-side admin checks."
+) {
+  memo_update(id: $memoId, data: {
+    classId: $classId
+    title: $title
+    message: $message
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation DeleteMemo($memoId: UUID!) @auth(
+  level: USER
+  insecureReason: "This operation is limited by authenticated access and application-side admin checks."
+) {
+  memo_delete(id: $memoId)
+}
+
+mutation CreateActivity(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $classId: UUID,
+  $title: String!,
+  $message: String!,
+  $activityDate: Date,
+  $createdBy: UUID!
+) @auth(level: USER) {
+  activity_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    classId: $classId
+    title: $title
+    message: $message
+    activityDate: $activityDate
+    createdBy: $createdBy
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation UpdateActivity(
+  $activityId: UUID!,
+  $classId: UUID,
+  $title: String!,
+  $message: String!,
+  $activityDate: Date
+) @auth(
+  level: USER
+  insecureReason: "This operation is limited by authenticated access and application-side admin checks."
+) {
+  activity_update(id: $activityId, data: {
+    classId: $classId
+    title: $title
+    message: $message
+    activityDate: $activityDate
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation DeleteActivity($activityId: UUID!) @auth(
+  level: USER
+  insecureReason: "This operation is limited by authenticated access and application-side admin checks."
+) {
+  activity_delete(id: $activityId)
+}
+
+mutation CreateFeed(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $classId: UUID,
+  $title: String!,
+  $message: String!,
+  $externalUrl: String,
+  $createdBy: UUID!
+) @auth(level: USER) {
+  feed_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    classId: $classId
+    title: $title
+    message: $message
+    externalUrl: $externalUrl
+    createdBy: $createdBy
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation UpdateFeed(
+  $feedId: UUID!,
+  $classId: UUID,
+  $title: String!,
+  $message: String!,
+  $externalUrl: String
+) @auth(
+  level: USER
+  insecureReason: "This operation is limited by authenticated access and application-side admin checks."
+) {
+  feed_update(id: $feedId, data: {
+    classId: $classId
+    title: $title
+    message: $message
+    externalUrl: $externalUrl
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation DeleteFeed($feedId: UUID!) @auth(
+  level: USER
+  insecureReason: "This operation is limited by authenticated access and application-side admin checks."
+) {
+  feed_delete(id: $feedId)
+}
+
+# ==============================
+# NOTIFICATION MUTATIONS
+# ==============================
+
+mutation RegisterDeviceToken(
+  $userId: UUID!,
+  $token: String!,
+  $platform: String! = "mobile",
+  $deviceId: String
+) @auth(level: USER) {
+  deviceToken_insert(data: {
+    userId: $userId
+    token: $token
+    platform: $platform
+    deviceId: $deviceId
+    isActive: true
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation UpdateDeviceToken(
+  $deviceTokenId: UUID!,
+  $platform: String! = "mobile",
+  $deviceId: String,
+  $isActive: Boolean! = true
+) @auth(level: USER) {
+  deviceToken_update(id: $deviceTokenId, data: {
+    platform: $platform
+    deviceId: $deviceId
+    isActive: $isActive
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation CreateNotification(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $userId: UUID!,
+  $title: String!,
+  $message: String!,
+  $type: String!,
+  $classId: UUID,
+  $studentId: UUID,
+  $clickAction: String,
+  $metadata: String,
+  $createdBy: UUID!
+) @auth(level: USER) {
+  notification_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    userId: $userId
+    title: $title
+    message: $message
+    type: $type
+    classId: $classId
+    studentId: $studentId
+    clickAction: $clickAction
+    metadata: $metadata
+    isRead: false
+    createdBy: $createdBy
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation MarkNotificationRead($notificationId: UUID!) @auth(level: USER) {
+  notification_update(id: $notificationId, data: {
+    isRead: true
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation CreateLeaveRequest(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $studentId: UUID,
+  $classId: UUID,
+  $requesterId: UUID!,
+  $leaveType: String! = "student",
+  $fromDate: Date!,
+  $toDate: Date!,
+  $reason: String!
+) @auth(level: USER) {
+  leaveRequest_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    studentId: $studentId
+    classId: $classId
+    requesterId: $requesterId
+    leaveType: $leaveType
+    fromDate: $fromDate
+    toDate: $toDate
+    reason: $reason
+    status: "pending"
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation UpdateLeaveRequestStatus(
+  $leaveRequestId: UUID!,
+  $status: String!,
+  $approverId: UUID!,
+  $approverComment: String
+) @auth(level: USER) {
+  leaveRequest_update(id: $leaveRequestId, data: {
+    status: $status
+    approverId: $approverId
+    approverComment: $approverComment
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation RecordLeaveAttendance(
+  $studentId: UUID!,
+  $classId: UUID!,
+  $date: Date!
+) @auth(level: USER) {
+  attendanceRecord_insert(data: {
+    studentId: $studentId
+    classId: $classId
+    date: $date
+    status: "leave"
+  })
+}
+
+mutation UpdateLeaveAttendance(
+  $id: UUID!
+) @auth(
+  level: USER
+  insecureReason: "This operation is limited by authenticated access and application-side logic for attendance edits."
+) {
+  attendanceRecord_update(id: $id, data: {
+    status: "leave"
+  })
+}
+
+# ==============================
+# ATTENDANCE CONFIGURATION
+# ==============================
+
+mutation SetAttendanceMode(
+  $academicYearId: UUID!,
+  $attendanceMode: String!
+) @auth(level: USER) {
+  academicYear_update(id: $academicYearId, data: {
+    attendanceMode: $attendanceMode
+  })
+}
+
+mutation RecordPeriodAttendance(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $studentId: UUID!,
+  $classId: UUID!,
+  $date: Date!,
+  $periodNumber: Int!,
+  $status: String!,
+  $teacherId: UUID
+) @auth(level: USER) {
+  periodAttendance_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    studentId: $studentId
+    classId: $classId
+    date: $date
+    periodNumber: $periodNumber
+    status: $status
+    teacherId: $teacherId
+  })
+}
+
+mutation UpdatePeriodAttendance(
+  $id: UUID!,
+  $status: String!,
+  $teacherId: UUID
+) @auth(
+  level: USER
+  insecureReason: "This operation is limited by authenticated access and application-side logic for attendance edits."
+) {
+  periodAttendance_update(id: $id, data: {
+    status: $status
+    teacherId: $teacherId
+  })
+}
+
+# ==============================
+# ACADEMIC FEE ENTRY MUTATIONS
+# ==============================
+
+mutation CreateAcademicFeeEntry(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $academicYearId: UUID!,
+  $studentId: UUID!,
+  $classId: UUID,
+  $name: String!,
+  $amount: Float!,
+  $dueDate: Date!,
+  $createdBy: UUID!
+) @auth(level: USER) {
+  academicFeeEntry_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    academicYearId: $academicYearId
+    studentId: $studentId
+    classId: $classId
+    name: $name
+    amount: $amount
+    dueDate: $dueDate
+    status: "pending"
+    createdBy: $createdBy
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation UpdateAcademicFeeEntryStatus(
+  $academicFeeEntryId: UUID!,
+  $status: String!,
+  $paidDate: Date,
+  $statusNote: String,
+  $closedAt: Timestamp
+) @auth(level: USER) {
+  academicFeeEntry_update(id: $academicFeeEntryId, data: {
+    status: $status
+    paidDate: $paidDate
+    statusNote: $statusNote
+    closedAt: $closedAt
+    updatedAt_expr: "request.time"
+  })
+}
+
+mutation CreateSchoolSyllabusConfig(
+  $organizationId: UUID!,
+  $branchId: UUID!,
+  $academicYearId: UUID!,
+  $syllabusId: UUID!
+) @auth(level: USER) {
+  schoolSyllabusConfig_insert(data: {
+    organizationId: $organizationId
+    branchId: $branchId
+    academicYearId: $academicYearId
+    syllabusId: $syllabusId
+  })
+}
+
+mutation UpdateSchoolSyllabusConfig(
+  $id: UUID!,
+  $syllabusId: UUID!
+) @auth(level: USER) {
+  schoolSyllabusConfig_update(id: $id, data: {
+    syllabusId: $syllabusId
+  })
+}

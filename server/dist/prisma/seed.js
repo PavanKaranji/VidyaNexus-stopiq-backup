@@ -121,7 +121,7 @@ async function main() {
             where: { email: u.email },
             update: { passwordHash: hash },
             create: {
-                branchId: branch.id,
+                primaryBranchId: branch.id,
                 name: u.name,
                 email: u.email,
                 phone: `+91987654${String(i).padStart(4, '0')}`,

@@ -1,0 +1,253 @@
+mutation SeedSyllabusBoardsAndSubjects @transaction {
+  syllabusBoard_insertMany(data: [
+    {
+      id: "10000000-0000-0000-0000-000000000001"
+      name: "CBSE"
+      description: "Central Board of Secondary Education template for Indian schools. Schools can customize subjects per class after loading defaults."
+      isActive: true
+    }
+    {
+      id: "10000000-0000-0000-0000-000000000002"
+      name: "ICSE"
+      description: "Council for the Indian School Certificate Examinations template with higher-grade science split options."
+      isActive: true
+    }
+    {
+      id: "10000000-0000-0000-0000-000000000003"
+      name: "IGCSE"
+      description: "International General Certificate of Secondary Education template with ICT and separate science subjects."
+      isActive: true
+    }
+    {
+      id: "10000000-0000-0000-0000-000000000004"
+      name: "Karnataka State Board"
+      description: "Karnataka State Board template with Kannada, English, Mathematics, Science, and Social Science."
+      isActive: true
+    }
+  ]) {
+    count
+  }
+
+  syllabusSubject_insertMany(data: [
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 1 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 1 subjectName: "Hindi" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 1 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 1 subjectName: "Environmental Studies" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 1 subjectName: "Computer Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 1 subjectName: "General Knowledge" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 2 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 2 subjectName: "Hindi" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 2 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 2 subjectName: "Environmental Studies" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 2 subjectName: "Computer Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 2 subjectName: "General Knowledge" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 3 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 3 subjectName: "Hindi" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 3 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 3 subjectName: "Environmental Studies" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 3 subjectName: "Computer Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 3 subjectName: "General Knowledge" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 4 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 4 subjectName: "Hindi" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 4 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 4 subjectName: "Environmental Studies" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 4 subjectName: "Computer Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 4 subjectName: "General Knowledge" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 5 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 5 subjectName: "Hindi" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 5 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 5 subjectName: "Environmental Studies" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 5 subjectName: "Computer Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 5 subjectName: "General Knowledge" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 6 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 6 subjectName: "Hindi" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 6 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 6 subjectName: "Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 6 subjectName: "Social Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 6 subjectName: "Computer Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 7 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 7 subjectName: "Hindi" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 7 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 7 subjectName: "Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 7 subjectName: "Social Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 7 subjectName: "Computer Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 8 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 8 subjectName: "Hindi" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 8 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 8 subjectName: "Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 8 subjectName: "Social Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 8 subjectName: "Computer Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 9 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 9 subjectName: "Hindi" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 9 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 9 subjectName: "Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 9 subjectName: "Social Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 9 subjectName: "Computer Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 10 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 10 subjectName: "Hindi" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 10 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 10 subjectName: "Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 10 subjectName: "Social Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000001" grade: 10 subjectName: "Computer Science" }
+
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 1 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 1 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 1 subjectName: "Environmental Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 1 subjectName: "Computer Applications" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 2 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 2 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 2 subjectName: "Environmental Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 2 subjectName: "Computer Applications" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 3 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 3 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 3 subjectName: "Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 3 subjectName: "Social Studies" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 3 subjectName: "Computer Applications" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 4 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 4 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 4 subjectName: "Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 4 subjectName: "Social Studies" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 4 subjectName: "Computer Applications" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 5 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 5 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 5 subjectName: "Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 5 subjectName: "History & Civics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 5 subjectName: "Geography" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 5 subjectName: "Computer Applications" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 6 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 6 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 6 subjectName: "Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 6 subjectName: "History & Civics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 6 subjectName: "Geography" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 6 subjectName: "Computer Applications" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 7 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 7 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 7 subjectName: "Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 7 subjectName: "History & Civics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 7 subjectName: "Geography" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 7 subjectName: "Computer Applications" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 8 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 8 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 8 subjectName: "Physics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 8 subjectName: "Chemistry" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 8 subjectName: "Biology" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 8 subjectName: "History & Civics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 8 subjectName: "Geography" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 8 subjectName: "Computer Applications" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 9 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 9 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 9 subjectName: "Physics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 9 subjectName: "Chemistry" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 9 subjectName: "Biology" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 9 subjectName: "History & Civics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 9 subjectName: "Geography" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 9 subjectName: "Computer Applications" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 10 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 10 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 10 subjectName: "Physics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 10 subjectName: "Chemistry" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 10 subjectName: "Biology" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 10 subjectName: "History & Civics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 10 subjectName: "Geography" }
+    { syllabusId: "10000000-0000-0000-0000-000000000002" grade: 10 subjectName: "Computer Applications" }
+
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 1 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 1 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 1 subjectName: "Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 1 subjectName: "ICT" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 2 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 2 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 2 subjectName: "Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 2 subjectName: "ICT" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 3 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 3 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 3 subjectName: "Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 3 subjectName: "ICT" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 4 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 4 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 4 subjectName: "Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 4 subjectName: "ICT" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 5 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 5 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 5 subjectName: "Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 5 subjectName: "ICT" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 6 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 6 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 6 subjectName: "Physics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 6 subjectName: "Chemistry" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 6 subjectName: "Biology" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 6 subjectName: "ICT" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 7 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 7 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 7 subjectName: "Physics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 7 subjectName: "Chemistry" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 7 subjectName: "Biology" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 7 subjectName: "ICT" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 8 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 8 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 8 subjectName: "Physics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 8 subjectName: "Chemistry" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 8 subjectName: "Biology" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 8 subjectName: "ICT" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 9 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 9 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 9 subjectName: "Physics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 9 subjectName: "Chemistry" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 9 subjectName: "Biology" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 9 subjectName: "ICT" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 10 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 10 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 10 subjectName: "Physics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 10 subjectName: "Chemistry" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 10 subjectName: "Biology" }
+    { syllabusId: "10000000-0000-0000-0000-000000000003" grade: 10 subjectName: "ICT" }
+
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 1 subjectName: "Kannada" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 1 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 1 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 1 subjectName: "Environmental Studies" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 2 subjectName: "Kannada" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 2 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 2 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 2 subjectName: "Environmental Studies" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 3 subjectName: "Kannada" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 3 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 3 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 3 subjectName: "Environmental Studies" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 4 subjectName: "Kannada" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 4 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 4 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 4 subjectName: "Environmental Studies" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 5 subjectName: "Kannada" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 5 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 5 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 5 subjectName: "Environmental Studies" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 6 subjectName: "Kannada" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 6 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 6 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 6 subjectName: "Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 6 subjectName: "Social Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 7 subjectName: "Kannada" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 7 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 7 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 7 subjectName: "Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 7 subjectName: "Social Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 8 subjectName: "Kannada" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 8 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 8 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 8 subjectName: "Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 8 subjectName: "Social Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 9 subjectName: "Kannada" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 9 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 9 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 9 subjectName: "Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 9 subjectName: "Social Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 10 subjectName: "Kannada" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 10 subjectName: "English" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 10 subjectName: "Mathematics" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 10 subjectName: "Science" }
+    { syllabusId: "10000000-0000-0000-0000-000000000004" grade: 10 subjectName: "Social Science" }
+  ]) {
+    count
+  }
+}

@@ -8,6 +8,7 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.BranchModule = void 0;
 const common_1 = require("@nestjs/common");
+const onboarding_1 = require("../onboarding");
 const branch_service_1 = require("./branch.service");
 const branch_controller_1 = require("./branch.controller");
 let BranchModule = class BranchModule {
@@ -15,6 +16,7 @@ let BranchModule = class BranchModule {
 exports.BranchModule = BranchModule;
 exports.BranchModule = BranchModule = __decorate([
     (0, common_1.Module)({
+        imports: [onboarding_1.OnboardingModule],
         controllers: [branch_controller_1.BranchController],
         providers: [branch_service_1.BranchService],
         exports: [branch_service_1.BranchService],

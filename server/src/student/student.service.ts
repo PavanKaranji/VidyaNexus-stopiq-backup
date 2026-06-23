@@ -1,9 +1,11 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma';
 import { CreateStudentDto, EnrollStudentDto, UpdateStudentDto, PromoteStudentsDto } from './dto';
 
 @Injectable()
 export class StudentService {
+    private readonly logger = new Logger(StudentService.name);
+
     constructor(private prisma: PrismaService) { }
 
     async create(dto: CreateStudentDto) {
@@ -23,13 +25,18 @@ export class StudentService {
         });
     }
 
-    async findAll(academicYearId?: string, classSectionId?: string) {
+    async findAll(academicYearId?: string, classSectionId?: string, organizationId?: string) {
         if (academicYearId) {
             // Return enrolled students for the academic year
             const enrollments = await this.prisma.studentEnrollment.findMany({
                 where: {
                     academicYearId,
                     classSectionId: classSectionId || undefined,
+                    academicYear: organizationId ? {
+                        branch: {
+                            organizationId,
+                        },
+                    } : undefined,
                 },
                 include: {
                     student: { include: { guardians: true } },
@@ -37,6 +44,7 @@ export class StudentService {
                 },
                 orderBy: { student: { fullName: 'asc' } },
             });
+            this.logger.debug(`Fetched ${enrollments.length} student enrollments for organization ${organizationId ?? 'all'}`);
             return enrollments.map(e => ({
                 ...e.student,
                 enrollment: {
@@ -49,19 +57,46 @@ export class StudentService {
         }
 
         // Return all students
-        return this.prisma.student.findMany({
+        const students = await this.prisma.student.findMany({
+            where: organizationId ? {
+                enrollments: {
+                    some: {
+                        academicYear: {
+                            branch: {
+                                organizationId,
+                            },
+                        },
+                    },
+                },
+            } : undefined,
             include: { guardians: true, enrollments: { include: { classSection: true } } },
             orderBy: { fullName: 'asc' },
         });
+        this.logger.debug(`Fetched ${students.length} students for organization ${organizationId ?? 'all'}`);
+        return students;
     }
 
-    async findOne(id: string) {
-        const student = await this.prisma.student.findUnique({
-            where: { id },
+    async findOne(id: string, organizationId?: string) {
+        const student = await this.prisma.student.findFirst({
+            where: {
+                id,
+                enrollments: organizationId ? {
+                    some: {
+                        academicYear: {
+                            branch: {
+                                organizationId,
+                            },
+                        },
+                    },
+                } : undefined,
+            },
             include: {
                 guardians: true,
                 enrollments: {
-                    include: { academicYear: true, classSection: { include: { grade: true } } },
+                    include: {
+                        academicYear: { include: { branch: true } },
+                        classSection: { include: { grade: true } },
+                    },
                     orderBy: { academicYear: { startDate: 'desc' } },
                 },
                 attendances: { take: 30, orderBy: { date: 'desc' } },
