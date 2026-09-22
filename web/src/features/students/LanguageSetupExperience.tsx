@@ -13,7 +13,7 @@ import {
   type GradeLanguageRuleRecord,
   type LanguageOptionRecord,
   type StudentLanguageSelectionRecord,
-} from '../../services/dataconnect';
+} from '../../services/schoolApi';
 import { notifySetupChanged, useSetupRefresh } from '../../hooks/useSetupRefresh';
 import {
   StudentBadge,

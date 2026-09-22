@@ -161,7 +161,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
                     controller.currentUser!.role == UserRole.teacher ||
                     controller.currentUser!.role == UserRole.principal,
               )
-              : await controller.readPersistedSession();
+              : const AuthSession(isLoggedIn: false);
       await Future.delayed(const Duration(milliseconds: 300));
       if (!mounted) {
         return;
@@ -208,7 +208,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
         return '/labDashboard';
       case UserRole.librarian:
         return '/libraryDashboard';
-      case UserRole.admin:
+      case UserRole.administrator:
       case UserRole.accountant:
         // Accountant doesn't have dedicated mobile screens
         return '/login';

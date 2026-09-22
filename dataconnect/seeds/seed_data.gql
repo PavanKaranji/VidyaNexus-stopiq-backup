@@ -1,530 +1,857 @@
-mutation SeedVidyaNexusDemoData @transaction {
-  organization_insertMany(data: [
-    {
-      id: "00000000-0000-0000-0000-000000000101"
-      name: "Vidya Public School Group"
-      createdAt_expr: "request.time"
-    }
-  ]) {
-    count
-  }
+# ============================================================
+# Vidya Nexus – Complete Demo Seed Data
+# Generated: 2026-07-27 (Monday)
+#
+# Teacher phone for OTP login: +91 98844 44451 (+919884444451)
+# Parent phone for OTP login:  +91 88923 59611 (+918892359611)
+# ============================================================
 
-  branch_insertMany(data: [
-    {
-      id: "00000000-0000-0000-0000-000000000201"
-      organizationId: "00000000-0000-0000-0000-000000000101"
-      name: "Vidya Public School - Shivamogga"
-      address: "Sagara Road, Shivamogga, Karnataka"
-    }
-  ]) {
-    count
-  }
+mutation SeedVidyaNexusDemoData @auth(level: PUBLIC, insecureReason: "Demo seed operation") @transaction {
 
-  user_insertMany(data: [
-    {
-      id: "00000000-0000-0000-0000-000000000301"
-      firebaseUid: "seed-platform-admin-uid"
-      name: "Platform Admin"
-      email: "admin@vidyanexus.com"
-      role: "platform_admin"
-      isActive: true
-      createdAt_expr: "request.time"
-    }
-    {
-      id: "00000000-0000-0000-0000-000000000302"
-      firebaseUid: "seed-principal-uid"
-      organizationId: "00000000-0000-0000-0000-000000000101"
-      branchId: "00000000-0000-0000-0000-000000000201"
-      name: "Ananya Rao"
-      email: "principal@school.com"
-      role: "principal"
-      isActive: true
-      createdAt_expr: "request.time"
-    }
-    {
-      id: "00000000-0000-0000-0000-000000000303"
-      firebaseUid: "seed-accountant-uid"
-      organizationId: "00000000-0000-0000-0000-000000000101"
-      branchId: "00000000-0000-0000-0000-000000000201"
-      name: "Kiran Shetty"
-      email: "accounts@school.com"
-      role: "accountant"
-      isActive: true
-      createdAt_expr: "request.time"
-    }
-    {
-      id: "00000000-0000-0000-0000-000000000304"
-      firebaseUid: "seed-teacher-1-uid"
-      organizationId: "00000000-0000-0000-0000-000000000101"
-      branchId: "00000000-0000-0000-0000-000000000201"
-      name: "Meera Hegde"
-      email: "teacher1@school.com"
-      role: "teacher"
-      isActive: true
-      createdAt_expr: "request.time"
-    }
-    {
-      id: "00000000-0000-0000-0000-000000000305"
-      firebaseUid: "seed-teacher-2-uid"
-      organizationId: "00000000-0000-0000-0000-000000000101"
-      branchId: "00000000-0000-0000-0000-000000000201"
-      name: "Naveen Kumar"
-      email: "teacher2@school.com"
-      role: "teacher"
-      isActive: true
-      createdAt_expr: "request.time"
-    }
-    {
-      id: "00000000-0000-0000-0000-000000000306"
-      firebaseUid: "seed-teacher-3-uid"
-      organizationId: "00000000-0000-0000-0000-000000000101"
-      branchId: "00000000-0000-0000-0000-000000000201"
-      name: "Sahana Pai"
-      email: "teacher3@school.com"
-      role: "teacher"
-      isActive: true
-      createdAt_expr: "request.time"
-    }
-    {
-      id: "00000000-0000-0000-0000-000000000307"
-      firebaseUid: "seed-parent-1-uid"
-      organizationId: "00000000-0000-0000-0000-000000000101"
-      branchId: "00000000-0000-0000-0000-000000000201"
-      name: "Parent One"
-      email: "parent1@school.com"
-      role: "parent"
-      isActive: true
-      createdAt_expr: "request.time"
-    }
-    {
-      id: "00000000-0000-0000-0000-000000000308"
-      firebaseUid: "seed-parent-2-uid"
-      organizationId: "00000000-0000-0000-0000-000000000101"
-      branchId: "00000000-0000-0000-0000-000000000201"
-      name: "Parent Two"
-      email: "parent2@school.com"
-      role: "parent"
-      isActive: true
-      createdAt_expr: "request.time"
-    }
-    {
-      id: "00000000-0000-0000-0000-000000000309"
-      firebaseUid: "seed-parent-3-uid"
-      organizationId: "00000000-0000-0000-0000-000000000101"
-      branchId: "00000000-0000-0000-0000-000000000201"
-      name: "Parent Three"
-      email: "parent3@school.com"
-      role: "parent"
-      isActive: true
-      createdAt_expr: "request.time"
-    }
-    {
-      id: "00000000-0000-0000-0000-000000000310"
-      firebaseUid: "seed-parent-4-uid"
-      organizationId: "00000000-0000-0000-0000-000000000101"
-      branchId: "00000000-0000-0000-0000-000000000201"
-      name: "Parent Four"
-      email: "parent4@school.com"
-      role: "parent"
-      isActive: true
-      createdAt_expr: "request.time"
-    }
-    {
-      id: "00000000-0000-0000-0000-000000000311"
-      firebaseUid: "seed-parent-5-uid"
-      organizationId: "00000000-0000-0000-0000-000000000101"
-      branchId: "00000000-0000-0000-0000-000000000201"
-      name: "Parent Five"
-      email: "parent5@school.com"
-      role: "parent"
-      isActive: true
-      createdAt_expr: "request.time"
-    }
-  ]) {
-    count
-  }
+  # ── Organisation & Branch ──────────────────────────────────
 
-  academicYear_insertMany(data: [
-    {
-      id: "00000000-0000-0000-0000-000000000401"
-      organizationId: "00000000-0000-0000-0000-000000000101"
-      branchId: "00000000-0000-0000-0000-000000000201"
-      name: "2025-26"
-      startDate: "2025-06-01"
-      endDate: "2026-03-31"
-      isActive: true
-    }
-  ]) {
-    count
-  }
+  org_1: organization_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000101"
+    name: "Vidya Public School Group"
+    createdAt_expr: "request.time"
+  })
 
-  class_insertMany(data: [
-    { id: "00000000-0000-0000-0000-000000000501", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", academicYearId: "00000000-0000-0000-0000-000000000401", grade: 1, section: "A", classTeacherId: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000000502", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", academicYearId: "00000000-0000-0000-0000-000000000401", grade: 1, section: "B", classTeacherId: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000000503", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", academicYearId: "00000000-0000-0000-0000-000000000401", grade: 2, section: "A", classTeacherId: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000000504", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", academicYearId: "00000000-0000-0000-0000-000000000401", grade: 2, section: "B", classTeacherId: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000000505", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", academicYearId: "00000000-0000-0000-0000-000000000401", grade: 3, section: "A", classTeacherId: "00000000-0000-0000-0000-000000000306" }
-    { id: "00000000-0000-0000-0000-000000000506", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", academicYearId: "00000000-0000-0000-0000-000000000401", grade: 3, section: "B", classTeacherId: "00000000-0000-0000-0000-000000000306" }
-    { id: "00000000-0000-0000-0000-000000000507", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", academicYearId: "00000000-0000-0000-0000-000000000401", grade: 4, section: "A", classTeacherId: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000000508", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", academicYearId: "00000000-0000-0000-0000-000000000401", grade: 4, section: "B", classTeacherId: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000000509", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", academicYearId: "00000000-0000-0000-0000-000000000401", grade: 5, section: "A", classTeacherId: "00000000-0000-0000-0000-000000000306" }
-    { id: "00000000-0000-0000-0000-000000000510", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", academicYearId: "00000000-0000-0000-0000-000000000401", grade: 5, section: "B", classTeacherId: "00000000-0000-0000-0000-000000000304" }
-  ]) {
-    count
-  }
+  branch_1: branch_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000201"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    name: "Vidya Public School - Shivamogga"
+    address: "Sagara Road, Shivamogga, Karnataka 577201"
+  })
 
-  staffMember_insertMany(data: [
-    { id: "00000000-0000-0000-0000-000000000601", userId: "00000000-0000-0000-0000-000000000302", designation: "Principal", isClassTeacher: false }
-    { id: "00000000-0000-0000-0000-000000000602", userId: "00000000-0000-0000-0000-000000000303", designation: "Accountant", isClassTeacher: false }
-    { id: "00000000-0000-0000-0000-000000000603", userId: "00000000-0000-0000-0000-000000000304", designation: "Senior Teacher", isClassTeacher: true }
-    { id: "00000000-0000-0000-0000-000000000604", userId: "00000000-0000-0000-0000-000000000305", designation: "Teacher", isClassTeacher: true }
-    { id: "00000000-0000-0000-0000-000000000605", userId: "00000000-0000-0000-0000-000000000306", designation: "Teacher", isClassTeacher: true }
-  ]) {
-    count
-  }
+  # ── Users ──────────────────────────────────────────────────
 
-  student_insertMany(data: [
-    { id: "00000000-0000-0000-0000-000000000901", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", parentId: "00000000-0000-0000-0000-000000000307", name: "Aarav Hegde", dob: "2019-06-14" }
-    { id: "00000000-0000-0000-0000-000000000902", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", parentId: "00000000-0000-0000-0000-000000000308", name: "Diya Rao", dob: "2019-08-22" }
-    { id: "00000000-0000-0000-0000-000000000903", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000502", parentId: "00000000-0000-0000-0000-000000000309", name: "Ishaan Kumar", dob: "2019-03-05" }
-    { id: "00000000-0000-0000-0000-000000000904", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000502", parentId: "00000000-0000-0000-0000-000000000310", name: "Manya Shetty", dob: "2019-12-01" }
-    { id: "00000000-0000-0000-0000-000000000905", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000503", parentId: "00000000-0000-0000-0000-000000000311", name: "Nihal Pai", dob: "2018-05-17" }
-    { id: "00000000-0000-0000-0000-000000000906", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000503", parentId: "00000000-0000-0000-0000-000000000307", name: "Siri N", dob: "2018-11-08" }
-    { id: "00000000-0000-0000-0000-000000000907", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000504", parentId: "00000000-0000-0000-0000-000000000308", name: "Reyansh Gowda", dob: "2018-01-20" }
-    { id: "00000000-0000-0000-0000-000000000908", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000504", parentId: "00000000-0000-0000-0000-000000000309", name: "Aadya Shekar", dob: "2018-09-13" }
-    { id: "00000000-0000-0000-0000-000000000909", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000505", parentId: "00000000-0000-0000-0000-000000000310", name: "Charvik Bhat", dob: "2017-07-28" }
-    { id: "00000000-0000-0000-0000-000000000910", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000505", parentId: "00000000-0000-0000-0000-000000000311", name: "Dhanvi Rao", dob: "2017-10-12" }
-    { id: "00000000-0000-0000-0000-000000000911", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000506", parentId: "00000000-0000-0000-0000-000000000307", name: "Harsha M", dob: "2017-02-18" }
-    { id: "00000000-0000-0000-0000-000000000912", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000506", parentId: "00000000-0000-0000-0000-000000000308", name: "Lavanya P", dob: "2017-06-09" }
-    { id: "00000000-0000-0000-0000-000000000913", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000507", parentId: "00000000-0000-0000-0000-000000000309", name: "Kushal Shetty", dob: "2016-04-07" }
-    { id: "00000000-0000-0000-0000-000000000914", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000507", parentId: "00000000-0000-0000-0000-000000000310", name: "Moksha Nayak", dob: "2016-08-25" }
-    { id: "00000000-0000-0000-0000-000000000915", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000508", parentId: "00000000-0000-0000-0000-000000000311", name: "Prajwal H", dob: "2016-11-19" }
-    { id: "00000000-0000-0000-0000-000000000916", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000508", parentId: "00000000-0000-0000-0000-000000000307", name: "Ritika V", dob: "2016-01-30" }
-    { id: "00000000-0000-0000-0000-000000000917", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000509", parentId: "00000000-0000-0000-0000-000000000308", name: "Sanjana Bhat", dob: "2015-05-16" }
-    { id: "00000000-0000-0000-0000-000000000918", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000509", parentId: "00000000-0000-0000-0000-000000000309", name: "Tejas Gowda", dob: "2015-09-02" }
-    { id: "00000000-0000-0000-0000-000000000919", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000510", parentId: "00000000-0000-0000-0000-000000000310", name: "Varun S", dob: "2015-03-22" }
-    { id: "00000000-0000-0000-0000-000000000920", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000510", parentId: "00000000-0000-0000-0000-000000000311", name: "Yashika K", dob: "2015-12-14" }
-  ]) {
-    count
-  }
+  user_admin: user_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000301"
+    firebaseUid: "seed-platform-admin-uid"
+    name: "Platform Admin"
+    email: "admin@vidyanexus.com"
+    role: "platform_admin"
+    isActive: true
+    createdAt_expr: "request.time"
+    updatedAt_expr: "request.time"
+  })
 
-  feeConfig_insertMany(data: [
-    { id: "00000000-0000-0000-0000-000000000701", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", name: "Tuition Fee", amount: 30000, frequency: "yearly", isActive: true }
-    { id: "00000000-0000-0000-0000-000000000702", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", name: "Transport Fee", amount: 10000, frequency: "yearly", isActive: true }
-  ]) {
-    count
-  }
+  user_principal: user_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000302"
+    firebaseUid: "seed-principal-uid"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    name: "Ananya Rao"
+    email: "principal@vidyapublicschool.edu.in"
+    phone: "+919880000001"
+    role: "principal"
+    isActive: true
+    createdAt_expr: "request.time"
+    updatedAt_expr: "request.time"
+  })
 
-  timetableEntry_insertMany(data: [
-    { id: "00000000-0000-0000-0000-000000001001", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 1, periodNumber: 1, subject: "English", teacherId: "00000000-0000-0000-0000-000000000306" }
-    { id: "00000000-0000-0000-0000-000000001002", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 1, periodNumber: 2, subject: "Math", teacherId: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001003", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 1, periodNumber: 3, subject: "Science", teacherId: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001004", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 1, periodNumber: 4, subject: "Kannada", teacherId: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001005", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 1, periodNumber: 5, subject: "Social", teacherId: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001006", classId: "00000000-0000-0000-0000-000000000502", dayOfWeek: 1, periodNumber: 1, subject: "English", teacherId: "00000000-0000-0000-0000-000000000306" }
-    { id: "00000000-0000-0000-0000-000000001007", classId: "00000000-0000-0000-0000-000000000502", dayOfWeek: 1, periodNumber: 2, subject: "Math", teacherId: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001008", classId: "00000000-0000-0000-0000-000000000502", dayOfWeek: 1, periodNumber: 3, subject: "Science", teacherId: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001009", classId: "00000000-0000-0000-0000-000000000502", dayOfWeek: 1, periodNumber: 4, subject: "Kannada", teacherId: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001010", classId: "00000000-0000-0000-0000-000000000502", dayOfWeek: 1, periodNumber: 5, subject: "Social", teacherId: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001011", classId: "00000000-0000-0000-0000-000000000503", dayOfWeek: 1, periodNumber: 1, subject: "English", teacherId: "00000000-0000-0000-0000-000000000306" }
-    { id: "00000000-0000-0000-0000-000000001012", classId: "00000000-0000-0000-0000-000000000503", dayOfWeek: 1, periodNumber: 2, subject: "Math", teacherId: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001013", classId: "00000000-0000-0000-0000-000000000503", dayOfWeek: 1, periodNumber: 3, subject: "Science", teacherId: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001014", classId: "00000000-0000-0000-0000-000000000503", dayOfWeek: 1, periodNumber: 4, subject: "Kannada", teacherId: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001015", classId: "00000000-0000-0000-0000-000000000503", dayOfWeek: 1, periodNumber: 5, subject: "Social", teacherId: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001016", classId: "00000000-0000-0000-0000-000000000504", dayOfWeek: 1, periodNumber: 1, subject: "English", teacherId: "00000000-0000-0000-0000-000000000306" }
-    { id: "00000000-0000-0000-0000-000000001017", classId: "00000000-0000-0000-0000-000000000504", dayOfWeek: 1, periodNumber: 2, subject: "Math", teacherId: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001018", classId: "00000000-0000-0000-0000-000000000504", dayOfWeek: 1, periodNumber: 3, subject: "Science", teacherId: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001019", classId: "00000000-0000-0000-0000-000000000504", dayOfWeek: 1, periodNumber: 4, subject: "Kannada", teacherId: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001020", classId: "00000000-0000-0000-0000-000000000504", dayOfWeek: 1, periodNumber: 5, subject: "Social", teacherId: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001021", classId: "00000000-0000-0000-0000-000000000505", dayOfWeek: 1, periodNumber: 1, subject: "English", teacherId: "00000000-0000-0000-0000-000000000306" }
-    { id: "00000000-0000-0000-0000-000000001022", classId: "00000000-0000-0000-0000-000000000505", dayOfWeek: 1, periodNumber: 2, subject: "Math", teacherId: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001023", classId: "00000000-0000-0000-0000-000000000505", dayOfWeek: 1, periodNumber: 3, subject: "Science", teacherId: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001024", classId: "00000000-0000-0000-0000-000000000505", dayOfWeek: 1, periodNumber: 4, subject: "Kannada", teacherId: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001025", classId: "00000000-0000-0000-0000-000000000505", dayOfWeek: 1, periodNumber: 5, subject: "Social", teacherId: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001026", classId: "00000000-0000-0000-0000-000000000506", dayOfWeek: 1, periodNumber: 1, subject: "English", teacherId: "00000000-0000-0000-0000-000000000306" }
-    { id: "00000000-0000-0000-0000-000000001027", classId: "00000000-0000-0000-0000-000000000506", dayOfWeek: 1, periodNumber: 2, subject: "Math", teacherId: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001028", classId: "00000000-0000-0000-0000-000000000506", dayOfWeek: 1, periodNumber: 3, subject: "Science", teacherId: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001029", classId: "00000000-0000-0000-0000-000000000506", dayOfWeek: 1, periodNumber: 4, subject: "Kannada", teacherId: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001030", classId: "00000000-0000-0000-0000-000000000506", dayOfWeek: 1, periodNumber: 5, subject: "Social", teacherId: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001031", classId: "00000000-0000-0000-0000-000000000507", dayOfWeek: 1, periodNumber: 1, subject: "English", teacherId: "00000000-0000-0000-0000-000000000306" }
-    { id: "00000000-0000-0000-0000-000000001032", classId: "00000000-0000-0000-0000-000000000507", dayOfWeek: 1, periodNumber: 2, subject: "Math", teacherId: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001033", classId: "00000000-0000-0000-0000-000000000507", dayOfWeek: 1, periodNumber: 3, subject: "Science", teacherId: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001034", classId: "00000000-0000-0000-0000-000000000507", dayOfWeek: 1, periodNumber: 4, subject: "Kannada", teacherId: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001035", classId: "00000000-0000-0000-0000-000000000507", dayOfWeek: 1, periodNumber: 5, subject: "Social", teacherId: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001036", classId: "00000000-0000-0000-0000-000000000508", dayOfWeek: 1, periodNumber: 1, subject: "English", teacherId: "00000000-0000-0000-0000-000000000306" }
-    { id: "00000000-0000-0000-0000-000000001037", classId: "00000000-0000-0000-0000-000000000508", dayOfWeek: 1, periodNumber: 2, subject: "Math", teacherId: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001038", classId: "00000000-0000-0000-0000-000000000508", dayOfWeek: 1, periodNumber: 3, subject: "Science", teacherId: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001039", classId: "00000000-0000-0000-0000-000000000508", dayOfWeek: 1, periodNumber: 4, subject: "Kannada", teacherId: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001040", classId: "00000000-0000-0000-0000-000000000508", dayOfWeek: 1, periodNumber: 5, subject: "Social", teacherId: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001041", classId: "00000000-0000-0000-0000-000000000509", dayOfWeek: 1, periodNumber: 1, subject: "English", teacherId: "00000000-0000-0000-0000-000000000306" }
-    { id: "00000000-0000-0000-0000-000000001042", classId: "00000000-0000-0000-0000-000000000509", dayOfWeek: 1, periodNumber: 2, subject: "Math", teacherId: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001043", classId: "00000000-0000-0000-0000-000000000509", dayOfWeek: 1, periodNumber: 3, subject: "Science", teacherId: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001044", classId: "00000000-0000-0000-0000-000000000509", dayOfWeek: 1, periodNumber: 4, subject: "Kannada", teacherId: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001045", classId: "00000000-0000-0000-0000-000000000509", dayOfWeek: 1, periodNumber: 5, subject: "Social", teacherId: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001046", classId: "00000000-0000-0000-0000-000000000510", dayOfWeek: 1, periodNumber: 1, subject: "English", teacherId: "00000000-0000-0000-0000-000000000306" }
-    { id: "00000000-0000-0000-0000-000000001047", classId: "00000000-0000-0000-0000-000000000510", dayOfWeek: 1, periodNumber: 2, subject: "Math", teacherId: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001048", classId: "00000000-0000-0000-0000-000000000510", dayOfWeek: 1, periodNumber: 3, subject: "Science", teacherId: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001049", classId: "00000000-0000-0000-0000-000000000510", dayOfWeek: 1, periodNumber: 4, subject: "Kannada", teacherId: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001050", classId: "00000000-0000-0000-0000-000000000510", dayOfWeek: 1, periodNumber: 5, subject: "Social", teacherId: "00000000-0000-0000-0000-000000000305" }
-  ]) {
-    count
-  }
+  user_accountant: user_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000303"
+    firebaseUid: "seed-accountant-uid"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    name: "Kiran Shetty"
+    email: "accounts@vidyapublicschool.edu.in"
+    phone: "+919880000002"
+    role: "accountant"
+    isActive: true
+    createdAt_expr: "request.time"
+    updatedAt_expr: "request.time"
+  })
 
-  holiday_insertMany(data: [
-    { id: "00000000-0000-0000-0000-000000000801", branchId: "00000000-0000-0000-0000-000000000201", title: "Ugadi Holiday", date: "2026-03-20" }
-    { id: "00000000-0000-0000-0000-000000000802", branchId: "00000000-0000-0000-0000-000000000201", title: "May Day", date: "2026-05-01" }
-    { id: "00000000-0000-0000-0000-000000000803", branchId: "00000000-0000-0000-0000-000000000201", title: "Independence Day", date: "2025-08-15" }
-    { id: "00000000-0000-0000-0000-000000000804", branchId: "00000000-0000-0000-0000-000000000201", title: "Gandhi Jayanthi", date: "2025-10-02" }
-    { id: "00000000-0000-0000-0000-000000000805", branchId: "00000000-0000-0000-0000-000000000201", title: "Kannada Rajyotsava", date: "2025-11-01" }
-  ]) {
-    count
-  }
+  user_teacher1: user_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000304"
+    firebaseUid: "seed-teacher-demo-uid"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    name: "Meera Hegde"
+    email: "meera.hegde@vidyapublicschool.edu.in"
+    phone: "+919884444451"
+    role: "teacher"
+    isActive: true
+    createdAt_expr: "request.time"
+    updatedAt_expr: "request.time"
+  })
 
-  event_insertMany(data: [
-    { id: "00000000-0000-0000-0000-000000000811", branchId: "00000000-0000-0000-0000-000000000201", title: "Annual Sports Meet", description: "Whole school sports event", eventDate: "2026-04-20" }
-    { id: "00000000-0000-0000-0000-000000000812", branchId: "00000000-0000-0000-0000-000000000201", title: "Parent Open House", description: "Meet class teachers and review progress", eventDate: "2026-04-25" }
-    { id: "00000000-0000-0000-0000-000000000813", branchId: "00000000-0000-0000-0000-000000000201", title: "Science Exhibition", description: "Student projects and innovation showcase", eventDate: "2026-05-05" }
-  ]) {
-    count
-  }
+  user_teacher2: user_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000305"
+    firebaseUid: "seed-teacher-2-uid"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    name: "Naveen Kumar"
+    email: "naveen.kumar@vidyapublicschool.edu.in"
+    phone: "+919880000003"
+    role: "teacher"
+    isActive: true
+    createdAt_expr: "request.time"
+    updatedAt_expr: "request.time"
+  })
 
-  assignment_insertMany(data: [
-    { id: "00000000-0000-0000-0000-000000001101", classId: "00000000-0000-0000-0000-000000000501", title: "Grade 1A Reading Worksheet", description: "Complete pages 2 to 4", fileUrl: "gs://vidyanexus/assignments/g1a-reading.pdf", dueDate: "2026-04-08" }
-    { id: "00000000-0000-0000-0000-000000001102", classId: "00000000-0000-0000-0000-000000000501", title: "Grade 1A Counting Practice", description: "Write numbers 1 to 50", fileUrl: "gs://vidyanexus/assignments/g1a-math.pdf", dueDate: "2026-04-09" }
-    { id: "00000000-0000-0000-0000-000000001103", classId: "00000000-0000-0000-0000-000000000502", title: "Grade 1B Story Reading", description: "Read the story and answer oral questions", fileUrl: "gs://vidyanexus/assignments/g1b-reading.pdf", dueDate: "2026-04-08" }
-    { id: "00000000-0000-0000-0000-000000001104", classId: "00000000-0000-0000-0000-000000000502", title: "Grade 1B Number Tracing", description: "Trace and write numbers", fileUrl: "gs://vidyanexus/assignments/g1b-math.pdf", dueDate: "2026-04-09" }
-    { id: "00000000-0000-0000-0000-000000001105", classId: "00000000-0000-0000-0000-000000000503", title: "Grade 2A English Poem", description: "Memorize the first stanza", fileUrl: "gs://vidyanexus/assignments/g2a-english.pdf", dueDate: "2026-04-08" }
-    { id: "00000000-0000-0000-0000-000000001106", classId: "00000000-0000-0000-0000-000000000503", title: "Grade 2A Addition Sheet", description: "Solve 15 addition sums", fileUrl: "gs://vidyanexus/assignments/g2a-math.pdf", dueDate: "2026-04-10" }
-    { id: "00000000-0000-0000-0000-000000001107", classId: "00000000-0000-0000-0000-000000000504", title: "Grade 2B Grammar Practice", description: "Circle naming words", fileUrl: "gs://vidyanexus/assignments/g2b-english.pdf", dueDate: "2026-04-08" }
-    { id: "00000000-0000-0000-0000-000000001108", classId: "00000000-0000-0000-0000-000000000504", title: "Grade 2B Shapes Worksheet", description: "Identify and color shapes", fileUrl: "gs://vidyanexus/assignments/g2b-math.pdf", dueDate: "2026-04-10" }
-    { id: "00000000-0000-0000-0000-000000001109", classId: "00000000-0000-0000-0000-000000000505", title: "Grade 3A Reading Comprehension", description: "Answer the questions in notebook", fileUrl: "gs://vidyanexus/assignments/g3a-english.pdf", dueDate: "2026-04-09" }
-    { id: "00000000-0000-0000-0000-000000001110", classId: "00000000-0000-0000-0000-000000000505", title: "Grade 3A Multiplication Drill", description: "Complete tables 2 to 8", fileUrl: "gs://vidyanexus/assignments/g3a-math.pdf", dueDate: "2026-04-10" }
-    { id: "00000000-0000-0000-0000-000000001111", classId: "00000000-0000-0000-0000-000000000506", title: "Grade 3B Paragraph Writing", description: "Write about your school", fileUrl: "gs://vidyanexus/assignments/g3b-english.pdf", dueDate: "2026-04-09" }
-    { id: "00000000-0000-0000-0000-000000001112", classId: "00000000-0000-0000-0000-000000000506", title: "Grade 3B Word Problems", description: "Solve the worksheet", fileUrl: "gs://vidyanexus/assignments/g3b-math.pdf", dueDate: "2026-04-10" }
-    { id: "00000000-0000-0000-0000-000000001113", classId: "00000000-0000-0000-0000-000000000507", title: "Grade 4A Essay Practice", description: "Write 100 words on My Village", fileUrl: "gs://vidyanexus/assignments/g4a-english.pdf", dueDate: "2026-04-11" }
-    { id: "00000000-0000-0000-0000-000000001114", classId: "00000000-0000-0000-0000-000000000507", title: "Grade 4A Fractions Worksheet", description: "Complete exercise 3", fileUrl: "gs://vidyanexus/assignments/g4a-math.pdf", dueDate: "2026-04-11" }
-    { id: "00000000-0000-0000-0000-000000001115", classId: "00000000-0000-0000-0000-000000000508", title: "Grade 4B Grammar Review", description: "Underline verbs and adjectives", fileUrl: "gs://vidyanexus/assignments/g4b-english.pdf", dueDate: "2026-04-11" }
-    { id: "00000000-0000-0000-0000-000000001116", classId: "00000000-0000-0000-0000-000000000508", title: "Grade 4B Decimal Practice", description: "Complete the decimal sums", fileUrl: "gs://vidyanexus/assignments/g4b-math.pdf", dueDate: "2026-04-11" }
-    { id: "00000000-0000-0000-0000-000000001117", classId: "00000000-0000-0000-0000-000000000509", title: "Grade 5A Reading Summary", description: "Summarize the lesson in 5 points", fileUrl: "gs://vidyanexus/assignments/g5a-english.pdf", dueDate: "2026-04-12" }
-    { id: "00000000-0000-0000-0000-000000001118", classId: "00000000-0000-0000-0000-000000000509", title: "Grade 5A Geometry Worksheet", description: "Draw and label polygons", fileUrl: "gs://vidyanexus/assignments/g5a-math.pdf", dueDate: "2026-04-12" }
-    { id: "00000000-0000-0000-0000-000000001119", classId: "00000000-0000-0000-0000-000000000510", title: "Grade 5B Letter Writing", description: "Write an informal letter", fileUrl: "gs://vidyanexus/assignments/g5b-english.pdf", dueDate: "2026-04-12" }
-    { id: "00000000-0000-0000-0000-000000001120", classId: "00000000-0000-0000-0000-000000000510", title: "Grade 5B Measurement Worksheet", description: "Solve unit conversion problems", fileUrl: "gs://vidyanexus/assignments/g5b-math.pdf", dueDate: "2026-04-12" }
-  ]) {
-    count
-  }
+  user_parent1: user_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000306"
+    firebaseUid: "seed-parent-1-uid"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    name: "Rajesh Sharma"
+    email: "rajesh.sharma@gmail.com"
+    phone: "+918892359611"
+    role: "parent"
+    isActive: true
+    createdAt_expr: "request.time"
+    updatedAt_expr: "request.time"
+  })
 
-  mark_insertMany(data: [
-    { id: "00000000-0000-0000-0000-000000001201", studentId: "00000000-0000-0000-0000-000000000901", subject: "Math", examType: "Unit Test", marks: 18 }
-    { id: "00000000-0000-0000-0000-000000001202", studentId: "00000000-0000-0000-0000-000000000901", subject: "English", examType: "Mid-Term", marks: 17 }
-    { id: "00000000-0000-0000-0000-000000001203", studentId: "00000000-0000-0000-0000-000000000902", subject: "Math", examType: "Unit Test", marks: 19 }
-    { id: "00000000-0000-0000-0000-000000001204", studentId: "00000000-0000-0000-0000-000000000902", subject: "English", examType: "Mid-Term", marks: 18 }
-    { id: "00000000-0000-0000-0000-000000001205", studentId: "00000000-0000-0000-0000-000000000903", subject: "Math", examType: "Unit Test", marks: 16 }
-    { id: "00000000-0000-0000-0000-000000001206", studentId: "00000000-0000-0000-0000-000000000903", subject: "English", examType: "Mid-Term", marks: 17 }
-    { id: "00000000-0000-0000-0000-000000001207", studentId: "00000000-0000-0000-0000-000000000904", subject: "Math", examType: "Unit Test", marks: 17 }
-    { id: "00000000-0000-0000-0000-000000001208", studentId: "00000000-0000-0000-0000-000000000904", subject: "English", examType: "Mid-Term", marks: 16 }
-    { id: "00000000-0000-0000-0000-000000001209", studentId: "00000000-0000-0000-0000-000000000905", subject: "Math", examType: "Unit Test", marks: 18 }
-    { id: "00000000-0000-0000-0000-000000001210", studentId: "00000000-0000-0000-0000-000000000905", subject: "English", examType: "Mid-Term", marks: 18 }
-    { id: "00000000-0000-0000-0000-000000001211", studentId: "00000000-0000-0000-0000-000000000906", subject: "Math", examType: "Unit Test", marks: 15 }
-    { id: "00000000-0000-0000-0000-000000001212", studentId: "00000000-0000-0000-0000-000000000906", subject: "English", examType: "Mid-Term", marks: 16 }
-    { id: "00000000-0000-0000-0000-000000001213", studentId: "00000000-0000-0000-0000-000000000907", subject: "Math", examType: "Unit Test", marks: 20 }
-    { id: "00000000-0000-0000-0000-000000001214", studentId: "00000000-0000-0000-0000-000000000907", subject: "English", examType: "Mid-Term", marks: 19 }
-    { id: "00000000-0000-0000-0000-000000001215", studentId: "00000000-0000-0000-0000-000000000908", subject: "Math", examType: "Unit Test", marks: 17 }
-    { id: "00000000-0000-0000-0000-000000001216", studentId: "00000000-0000-0000-0000-000000000908", subject: "English", examType: "Mid-Term", marks: 18 }
-    { id: "00000000-0000-0000-0000-000000001217", studentId: "00000000-0000-0000-0000-000000000909", subject: "Math", examType: "Unit Test", marks: 16 }
-    { id: "00000000-0000-0000-0000-000000001218", studentId: "00000000-0000-0000-0000-000000000909", subject: "English", examType: "Mid-Term", marks: 17 }
-    { id: "00000000-0000-0000-0000-000000001219", studentId: "00000000-0000-0000-0000-000000000910", subject: "Math", examType: "Unit Test", marks: 19 }
-    { id: "00000000-0000-0000-0000-000000001220", studentId: "00000000-0000-0000-0000-000000000910", subject: "English", examType: "Mid-Term", marks: 19 }
-    { id: "00000000-0000-0000-0000-000000001221", studentId: "00000000-0000-0000-0000-000000000911", subject: "Math", examType: "Unit Test", marks: 17 }
-    { id: "00000000-0000-0000-0000-000000001222", studentId: "00000000-0000-0000-0000-000000000911", subject: "English", examType: "Mid-Term", marks: 17 }
-    { id: "00000000-0000-0000-0000-000000001223", studentId: "00000000-0000-0000-0000-000000000912", subject: "Math", examType: "Unit Test", marks: 18 }
-    { id: "00000000-0000-0000-0000-000000001224", studentId: "00000000-0000-0000-0000-000000000912", subject: "English", examType: "Mid-Term", marks: 16 }
-    { id: "00000000-0000-0000-0000-000000001225", studentId: "00000000-0000-0000-0000-000000000913", subject: "Math", examType: "Unit Test", marks: 19 }
-    { id: "00000000-0000-0000-0000-000000001226", studentId: "00000000-0000-0000-0000-000000000913", subject: "English", examType: "Mid-Term", marks: 18 }
-    { id: "00000000-0000-0000-0000-000000001227", studentId: "00000000-0000-0000-0000-000000000914", subject: "Math", examType: "Unit Test", marks: 16 }
-    { id: "00000000-0000-0000-0000-000000001228", studentId: "00000000-0000-0000-0000-000000000914", subject: "English", examType: "Mid-Term", marks: 17 }
-    { id: "00000000-0000-0000-0000-000000001229", studentId: "00000000-0000-0000-0000-000000000915", subject: "Math", examType: "Unit Test", marks: 20 }
-    { id: "00000000-0000-0000-0000-000000001230", studentId: "00000000-0000-0000-0000-000000000915", subject: "English", examType: "Mid-Term", marks: 19 }
-    { id: "00000000-0000-0000-0000-000000001231", studentId: "00000000-0000-0000-0000-000000000916", subject: "Math", examType: "Unit Test", marks: 15 }
-    { id: "00000000-0000-0000-0000-000000001232", studentId: "00000000-0000-0000-0000-000000000916", subject: "English", examType: "Mid-Term", marks: 16 }
-    { id: "00000000-0000-0000-0000-000000001233", studentId: "00000000-0000-0000-0000-000000000917", subject: "Math", examType: "Unit Test", marks: 18 }
-    { id: "00000000-0000-0000-0000-000000001234", studentId: "00000000-0000-0000-0000-000000000917", subject: "English", examType: "Mid-Term", marks: 18 }
-    { id: "00000000-0000-0000-0000-000000001235", studentId: "00000000-0000-0000-0000-000000000918", subject: "Math", examType: "Unit Test", marks: 19 }
-    { id: "00000000-0000-0000-0000-000000001236", studentId: "00000000-0000-0000-0000-000000000918", subject: "English", examType: "Mid-Term", marks: 17 }
-    { id: "00000000-0000-0000-0000-000000001237", studentId: "00000000-0000-0000-0000-000000000919", subject: "Math", examType: "Unit Test", marks: 17 }
-    { id: "00000000-0000-0000-0000-000000001238", studentId: "00000000-0000-0000-0000-000000000919", subject: "English", examType: "Mid-Term", marks: 18 }
-    { id: "00000000-0000-0000-0000-000000001239", studentId: "00000000-0000-0000-0000-000000000920", subject: "Math", examType: "Unit Test", marks: 18 }
-    { id: "00000000-0000-0000-0000-000000001240", studentId: "00000000-0000-0000-0000-000000000920", subject: "English", examType: "Mid-Term", marks: 19 }
-  ]) {
-    count
-  }
+  # ── Teacher Profiles ───────────────────────────────────────
 
-  attendanceRecord_insertMany(data: [
-    { id: "00000000-0000-0000-0000-000000001301", studentId: "00000000-0000-0000-0000-000000000901", classId: "00000000-0000-0000-0000-000000000501", date: "2026-04-01", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001302", studentId: "00000000-0000-0000-0000-000000000902", classId: "00000000-0000-0000-0000-000000000501", date: "2026-04-01", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001303", studentId: "00000000-0000-0000-0000-000000000903", classId: "00000000-0000-0000-0000-000000000502", date: "2026-04-01", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001304", studentId: "00000000-0000-0000-0000-000000000904", classId: "00000000-0000-0000-0000-000000000502", date: "2026-04-01", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001305", studentId: "00000000-0000-0000-0000-000000000905", classId: "00000000-0000-0000-0000-000000000503", date: "2026-04-01", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001306", studentId: "00000000-0000-0000-0000-000000000906", classId: "00000000-0000-0000-0000-000000000503", date: "2026-04-01", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001307", studentId: "00000000-0000-0000-0000-000000000907", classId: "00000000-0000-0000-0000-000000000504", date: "2026-04-01", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001308", studentId: "00000000-0000-0000-0000-000000000908", classId: "00000000-0000-0000-0000-000000000504", date: "2026-04-01", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001309", studentId: "00000000-0000-0000-0000-000000000909", classId: "00000000-0000-0000-0000-000000000505", date: "2026-04-01", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001310", studentId: "00000000-0000-0000-0000-000000000910", classId: "00000000-0000-0000-0000-000000000505", date: "2026-04-01", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001311", studentId: "00000000-0000-0000-0000-000000000911", classId: "00000000-0000-0000-0000-000000000506", date: "2026-04-01", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001312", studentId: "00000000-0000-0000-0000-000000000912", classId: "00000000-0000-0000-0000-000000000506", date: "2026-04-01", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001313", studentId: "00000000-0000-0000-0000-000000000913", classId: "00000000-0000-0000-0000-000000000507", date: "2026-04-01", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001314", studentId: "00000000-0000-0000-0000-000000000914", classId: "00000000-0000-0000-0000-000000000507", date: "2026-04-01", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001315", studentId: "00000000-0000-0000-0000-000000000915", classId: "00000000-0000-0000-0000-000000000508", date: "2026-04-01", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001316", studentId: "00000000-0000-0000-0000-000000000916", classId: "00000000-0000-0000-0000-000000000508", date: "2026-04-01", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001317", studentId: "00000000-0000-0000-0000-000000000917", classId: "00000000-0000-0000-0000-000000000509", date: "2026-04-01", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001318", studentId: "00000000-0000-0000-0000-000000000918", classId: "00000000-0000-0000-0000-000000000509", date: "2026-04-01", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001319", studentId: "00000000-0000-0000-0000-000000000919", classId: "00000000-0000-0000-0000-000000000510", date: "2026-04-01", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001320", studentId: "00000000-0000-0000-0000-000000000920", classId: "00000000-0000-0000-0000-000000000510", date: "2026-04-01", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001321", studentId: "00000000-0000-0000-0000-000000000901", classId: "00000000-0000-0000-0000-000000000501", date: "2026-04-02", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001322", studentId: "00000000-0000-0000-0000-000000000902", classId: "00000000-0000-0000-0000-000000000501", date: "2026-04-02", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001323", studentId: "00000000-0000-0000-0000-000000000903", classId: "00000000-0000-0000-0000-000000000502", date: "2026-04-02", status: "absent" }
-    { id: "00000000-0000-0000-0000-000000001324", studentId: "00000000-0000-0000-0000-000000000904", classId: "00000000-0000-0000-0000-000000000502", date: "2026-04-02", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001325", studentId: "00000000-0000-0000-0000-000000000905", classId: "00000000-0000-0000-0000-000000000503", date: "2026-04-02", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001326", studentId: "00000000-0000-0000-0000-000000000906", classId: "00000000-0000-0000-0000-000000000503", date: "2026-04-02", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001327", studentId: "00000000-0000-0000-0000-000000000907", classId: "00000000-0000-0000-0000-000000000504", date: "2026-04-02", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001328", studentId: "00000000-0000-0000-0000-000000000908", classId: "00000000-0000-0000-0000-000000000504", date: "2026-04-02", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001329", studentId: "00000000-0000-0000-0000-000000000909", classId: "00000000-0000-0000-0000-000000000505", date: "2026-04-02", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001330", studentId: "00000000-0000-0000-0000-000000000910", classId: "00000000-0000-0000-0000-000000000505", date: "2026-04-02", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001331", studentId: "00000000-0000-0000-0000-000000000911", classId: "00000000-0000-0000-0000-000000000506", date: "2026-04-02", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001332", studentId: "00000000-0000-0000-0000-000000000912", classId: "00000000-0000-0000-0000-000000000506", date: "2026-04-02", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001333", studentId: "00000000-0000-0000-0000-000000000913", classId: "00000000-0000-0000-0000-000000000507", date: "2026-04-02", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001334", studentId: "00000000-0000-0000-0000-000000000914", classId: "00000000-0000-0000-0000-000000000507", date: "2026-04-02", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001335", studentId: "00000000-0000-0000-0000-000000000915", classId: "00000000-0000-0000-0000-000000000508", date: "2026-04-02", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001336", studentId: "00000000-0000-0000-0000-000000000916", classId: "00000000-0000-0000-0000-000000000508", date: "2026-04-02", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001337", studentId: "00000000-0000-0000-0000-000000000917", classId: "00000000-0000-0000-0000-000000000509", date: "2026-04-02", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001338", studentId: "00000000-0000-0000-0000-000000000918", classId: "00000000-0000-0000-0000-000000000509", date: "2026-04-02", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001339", studentId: "00000000-0000-0000-0000-000000000919", classId: "00000000-0000-0000-0000-000000000510", date: "2026-04-02", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001340", studentId: "00000000-0000-0000-0000-000000000920", classId: "00000000-0000-0000-0000-000000000510", date: "2026-04-02", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001341", studentId: "00000000-0000-0000-0000-000000000901", classId: "00000000-0000-0000-0000-000000000501", date: "2026-04-03", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001342", studentId: "00000000-0000-0000-0000-000000000902", classId: "00000000-0000-0000-0000-000000000501", date: "2026-04-03", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001343", studentId: "00000000-0000-0000-0000-000000000903", classId: "00000000-0000-0000-0000-000000000502", date: "2026-04-03", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001344", studentId: "00000000-0000-0000-0000-000000000904", classId: "00000000-0000-0000-0000-000000000502", date: "2026-04-03", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001345", studentId: "00000000-0000-0000-0000-000000000905", classId: "00000000-0000-0000-0000-000000000503", date: "2026-04-03", status: "absent" }
-    { id: "00000000-0000-0000-0000-000000001346", studentId: "00000000-0000-0000-0000-000000000906", classId: "00000000-0000-0000-0000-000000000503", date: "2026-04-03", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001347", studentId: "00000000-0000-0000-0000-000000000907", classId: "00000000-0000-0000-0000-000000000504", date: "2026-04-03", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001348", studentId: "00000000-0000-0000-0000-000000000908", classId: "00000000-0000-0000-0000-000000000504", date: "2026-04-03", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001349", studentId: "00000000-0000-0000-0000-000000000909", classId: "00000000-0000-0000-0000-000000000505", date: "2026-04-03", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001350", studentId: "00000000-0000-0000-0000-000000000910", classId: "00000000-0000-0000-0000-000000000505", date: "2026-04-03", status: "absent" }
-    { id: "00000000-0000-0000-0000-000000001351", studentId: "00000000-0000-0000-0000-000000000911", classId: "00000000-0000-0000-0000-000000000506", date: "2026-04-03", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001352", studentId: "00000000-0000-0000-0000-000000000912", classId: "00000000-0000-0000-0000-000000000506", date: "2026-04-03", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001353", studentId: "00000000-0000-0000-0000-000000000913", classId: "00000000-0000-0000-0000-000000000507", date: "2026-04-03", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001354", studentId: "00000000-0000-0000-0000-000000000914", classId: "00000000-0000-0000-0000-000000000507", date: "2026-04-03", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001355", studentId: "00000000-0000-0000-0000-000000000915", classId: "00000000-0000-0000-0000-000000000508", date: "2026-04-03", status: "absent" }
-    { id: "00000000-0000-0000-0000-000000001356", studentId: "00000000-0000-0000-0000-000000000916", classId: "00000000-0000-0000-0000-000000000508", date: "2026-04-03", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001357", studentId: "00000000-0000-0000-0000-000000000917", classId: "00000000-0000-0000-0000-000000000509", date: "2026-04-03", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001358", studentId: "00000000-0000-0000-0000-000000000918", classId: "00000000-0000-0000-0000-000000000509", date: "2026-04-03", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001359", studentId: "00000000-0000-0000-0000-000000000919", classId: "00000000-0000-0000-0000-000000000510", date: "2026-04-03", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001360", studentId: "00000000-0000-0000-0000-000000000920", classId: "00000000-0000-0000-0000-000000000510", date: "2026-04-03", status: "absent" }
-    { id: "00000000-0000-0000-0000-000000001361", studentId: "00000000-0000-0000-0000-000000000901", classId: "00000000-0000-0000-0000-000000000501", date: "2026-04-04", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001362", studentId: "00000000-0000-0000-0000-000000000902", classId: "00000000-0000-0000-0000-000000000501", date: "2026-04-04", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001363", studentId: "00000000-0000-0000-0000-000000000903", classId: "00000000-0000-0000-0000-000000000502", date: "2026-04-04", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001364", studentId: "00000000-0000-0000-0000-000000000904", classId: "00000000-0000-0000-0000-000000000502", date: "2026-04-04", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001365", studentId: "00000000-0000-0000-0000-000000000905", classId: "00000000-0000-0000-0000-000000000503", date: "2026-04-04", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001366", studentId: "00000000-0000-0000-0000-000000000906", classId: "00000000-0000-0000-0000-000000000503", date: "2026-04-04", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001367", studentId: "00000000-0000-0000-0000-000000000907", classId: "00000000-0000-0000-0000-000000000504", date: "2026-04-04", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001368", studentId: "00000000-0000-0000-0000-000000000908", classId: "00000000-0000-0000-0000-000000000504", date: "2026-04-04", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001369", studentId: "00000000-0000-0000-0000-000000000909", classId: "00000000-0000-0000-0000-000000000505", date: "2026-04-04", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001370", studentId: "00000000-0000-0000-0000-000000000910", classId: "00000000-0000-0000-0000-000000000505", date: "2026-04-04", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001371", studentId: "00000000-0000-0000-0000-000000000911", classId: "00000000-0000-0000-0000-000000000506", date: "2026-04-04", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001372", studentId: "00000000-0000-0000-0000-000000000912", classId: "00000000-0000-0000-0000-000000000506", date: "2026-04-04", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001373", studentId: "00000000-0000-0000-0000-000000000913", classId: "00000000-0000-0000-0000-000000000507", date: "2026-04-04", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001374", studentId: "00000000-0000-0000-0000-000000000914", classId: "00000000-0000-0000-0000-000000000507", date: "2026-04-04", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001375", studentId: "00000000-0000-0000-0000-000000000915", classId: "00000000-0000-0000-0000-000000000508", date: "2026-04-04", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001376", studentId: "00000000-0000-0000-0000-000000000916", classId: "00000000-0000-0000-0000-000000000508", date: "2026-04-04", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001377", studentId: "00000000-0000-0000-0000-000000000917", classId: "00000000-0000-0000-0000-000000000509", date: "2026-04-04", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001378", studentId: "00000000-0000-0000-0000-000000000918", classId: "00000000-0000-0000-0000-000000000509", date: "2026-04-04", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001379", studentId: "00000000-0000-0000-0000-000000000919", classId: "00000000-0000-0000-0000-000000000510", date: "2026-04-04", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001380", studentId: "00000000-0000-0000-0000-000000000920", classId: "00000000-0000-0000-0000-000000000510", date: "2026-04-04", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001381", studentId: "00000000-0000-0000-0000-000000000901", classId: "00000000-0000-0000-0000-000000000501", date: "2026-04-05", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001382", studentId: "00000000-0000-0000-0000-000000000902", classId: "00000000-0000-0000-0000-000000000501", date: "2026-04-05", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001383", studentId: "00000000-0000-0000-0000-000000000903", classId: "00000000-0000-0000-0000-000000000502", date: "2026-04-05", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001384", studentId: "00000000-0000-0000-0000-000000000904", classId: "00000000-0000-0000-0000-000000000502", date: "2026-04-05", status: "absent" }
-    { id: "00000000-0000-0000-0000-000000001385", studentId: "00000000-0000-0000-0000-000000000905", classId: "00000000-0000-0000-0000-000000000503", date: "2026-04-05", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001386", studentId: "00000000-0000-0000-0000-000000000906", classId: "00000000-0000-0000-0000-000000000503", date: "2026-04-05", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001387", studentId: "00000000-0000-0000-0000-000000000907", classId: "00000000-0000-0000-0000-000000000504", date: "2026-04-05", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001388", studentId: "00000000-0000-0000-0000-000000000908", classId: "00000000-0000-0000-0000-000000000504", date: "2026-04-05", status: "absent" }
-    { id: "00000000-0000-0000-0000-000000001389", studentId: "00000000-0000-0000-0000-000000000909", classId: "00000000-0000-0000-0000-000000000505", date: "2026-04-05", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001390", studentId: "00000000-0000-0000-0000-000000000910", classId: "00000000-0000-0000-0000-000000000505", date: "2026-04-05", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001391", studentId: "00000000-0000-0000-0000-000000000911", classId: "00000000-0000-0000-0000-000000000506", date: "2026-04-05", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001392", studentId: "00000000-0000-0000-0000-000000000912", classId: "00000000-0000-0000-0000-000000000506", date: "2026-04-05", status: "absent" }
-    { id: "00000000-0000-0000-0000-000000001393", studentId: "00000000-0000-0000-0000-000000000913", classId: "00000000-0000-0000-0000-000000000507", date: "2026-04-05", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001394", studentId: "00000000-0000-0000-0000-000000000914", classId: "00000000-0000-0000-0000-000000000507", date: "2026-04-05", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001395", studentId: "00000000-0000-0000-0000-000000000915", classId: "00000000-0000-0000-0000-000000000508", date: "2026-04-05", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001396", studentId: "00000000-0000-0000-0000-000000000916", classId: "00000000-0000-0000-0000-000000000508", date: "2026-04-05", status: "absent" }
-    { id: "00000000-0000-0000-0000-000000001397", studentId: "00000000-0000-0000-0000-000000000917", classId: "00000000-0000-0000-0000-000000000509", date: "2026-04-05", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001398", studentId: "00000000-0000-0000-0000-000000000918", classId: "00000000-0000-0000-0000-000000000509", date: "2026-04-05", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001399", studentId: "00000000-0000-0000-0000-000000000919", classId: "00000000-0000-0000-0000-000000000510", date: "2026-04-05", status: "present" }
-    { id: "00000000-0000-0000-0000-000000001400", studentId: "00000000-0000-0000-0000-000000000920", classId: "00000000-0000-0000-0000-000000000510", date: "2026-04-05", status: "absent" }
-  ]) {
-    count
-  }
+  tp_1: teacherProfile_upsert(data: {
+    id: "00000000-0000-0000-0000-000000001101"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    userId: "00000000-0000-0000-0000-000000000304"
+    name: "Meera Hegde"
+    phone: "+919884444451"
+    email: "meera.hegde@vidyapublicschool.edu.in"
+    createdBy: "00000000-0000-0000-0000-000000000302"
+    createdAt_expr: "request.time"
+    updatedAt_expr: "request.time"
+  })
 
-  classWindowEntry_insertMany(data: [
-    { id: "00000000-0000-0000-0000-000000001501", classId: "00000000-0000-0000-0000-000000000501", date: "2026-04-06", periodNumber: 1, subject: "English", description: "Read picture cards and practiced phonics sounds.", createdBy: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001502", classId: "00000000-0000-0000-0000-000000000501", date: "2026-04-06", periodNumber: 2, subject: "Math", description: "Counted objects and wrote numbers 1 to 20.", createdBy: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001503", classId: "00000000-0000-0000-0000-000000000501", date: "2026-04-06", periodNumber: 3, subject: "Science", description: "Discussed living and non-living things with examples.", createdBy: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001504", classId: "00000000-0000-0000-0000-000000000501", date: "2026-04-06", periodNumber: 4, subject: "Kannada", description: "Practiced basic Kannada letters and tracing.", createdBy: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001505", classId: "00000000-0000-0000-0000-000000000501", date: "2026-04-06", periodNumber: 5, subject: "Social", description: "Talked about family members and responsibilities.", createdBy: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001506", classId: "00000000-0000-0000-0000-000000000502", date: "2026-04-06", periodNumber: 1, subject: "English", description: "Read short sentences and identified new words.", createdBy: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001507", classId: "00000000-0000-0000-0000-000000000502", date: "2026-04-06", periodNumber: 2, subject: "Math", description: "Practiced number bonds using counters.", createdBy: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001508", classId: "00000000-0000-0000-0000-000000000502", date: "2026-04-06", periodNumber: 3, subject: "Science", description: "Observed classroom objects by material type.", createdBy: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001509", classId: "00000000-0000-0000-0000-000000000502", date: "2026-04-06", periodNumber: 4, subject: "Kannada", description: "Sang a simple Kannada rhyme and repeated sounds.", createdBy: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001510", classId: "00000000-0000-0000-0000-000000000502", date: "2026-04-06", periodNumber: 5, subject: "Social", description: "Spoke about good habits at home and school.", createdBy: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001511", classId: "00000000-0000-0000-0000-000000000503", date: "2026-04-06", periodNumber: 1, subject: "English", description: "Completed a guided reading passage and vocabulary drill.", createdBy: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001512", classId: "00000000-0000-0000-0000-000000000503", date: "2026-04-06", periodNumber: 2, subject: "Math", description: "Solved two-digit addition problems in pairs.", createdBy: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001513", classId: "00000000-0000-0000-0000-000000000503", date: "2026-04-06", periodNumber: 3, subject: "Science", description: "Learned about plant parts with a notebook diagram.", createdBy: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001514", classId: "00000000-0000-0000-0000-000000000503", date: "2026-04-06", periodNumber: 4, subject: "Kannada", description: "Read short Kannada words and copied them neatly.", createdBy: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001515", classId: "00000000-0000-0000-0000-000000000503", date: "2026-04-06", periodNumber: 5, subject: "Social", description: "Identified local community helpers and their work.", createdBy: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001516", classId: "00000000-0000-0000-0000-000000000504", date: "2026-04-06", periodNumber: 1, subject: "English", description: "Practiced sentence building using flash cards.", createdBy: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001517", classId: "00000000-0000-0000-0000-000000000504", date: "2026-04-06", periodNumber: 2, subject: "Math", description: "Worked through subtraction sums with regrouping.", createdBy: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001518", classId: "00000000-0000-0000-0000-000000000504", date: "2026-04-06", periodNumber: 3, subject: "Science", description: "Observed water as solid, liquid, and gas through examples.", createdBy: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001519", classId: "00000000-0000-0000-0000-000000000504", date: "2026-04-06", periodNumber: 4, subject: "Kannada", description: "Read a short paragraph and discussed meaning.", createdBy: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001520", classId: "00000000-0000-0000-0000-000000000504", date: "2026-04-06", periodNumber: 5, subject: "Social", description: "Reviewed map symbols and directions.", createdBy: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001521", classId: "00000000-0000-0000-0000-000000000505", date: "2026-04-06", periodNumber: 1, subject: "English", description: "Read comprehension passage and answered oral questions.", createdBy: "00000000-0000-0000-0000-000000000306" }
-    { id: "00000000-0000-0000-0000-000000001522", classId: "00000000-0000-0000-0000-000000000505", date: "2026-04-06", periodNumber: 2, subject: "Math", description: "Revised multiplication tables and short tricks.", createdBy: "00000000-0000-0000-0000-000000000306" }
-    { id: "00000000-0000-0000-0000-000000001523", classId: "00000000-0000-0000-0000-000000000505", date: "2026-04-06", periodNumber: 3, subject: "Science", description: "Explored food chains using chart paper.", createdBy: "00000000-0000-0000-0000-000000000306" }
-    { id: "00000000-0000-0000-0000-000000001524", classId: "00000000-0000-0000-0000-000000000505", date: "2026-04-06", periodNumber: 4, subject: "Kannada", description: "Practiced reading and dictation of lesson words.", createdBy: "00000000-0000-0000-0000-000000000306" }
-    { id: "00000000-0000-0000-0000-000000001525", classId: "00000000-0000-0000-0000-000000000505", date: "2026-04-06", periodNumber: 5, subject: "Social", description: "Discussed village and city life differences.", createdBy: "00000000-0000-0000-0000-000000000306" }
-    { id: "00000000-0000-0000-0000-000000001526", classId: "00000000-0000-0000-0000-000000000506", date: "2026-04-06", periodNumber: 1, subject: "English", description: "Students wrote a short paragraph on school.", createdBy: "00000000-0000-0000-0000-000000000306" }
-    { id: "00000000-0000-0000-0000-000000001527", classId: "00000000-0000-0000-0000-000000000506", date: "2026-04-06", periodNumber: 2, subject: "Math", description: "Solved division problems with teacher support.", createdBy: "00000000-0000-0000-0000-000000000306" }
-    { id: "00000000-0000-0000-0000-000000001528", classId: "00000000-0000-0000-0000-000000000506", date: "2026-04-06", periodNumber: 3, subject: "Science", description: "Reviewed the uses of air and water.", createdBy: "00000000-0000-0000-0000-000000000306" }
-    { id: "00000000-0000-0000-0000-000000001529", classId: "00000000-0000-0000-0000-000000000506", date: "2026-04-06", periodNumber: 4, subject: "Kannada", description: "Read and explained a small prose lesson.", createdBy: "00000000-0000-0000-0000-000000000306" }
-    { id: "00000000-0000-0000-0000-000000001530", classId: "00000000-0000-0000-0000-000000000506", date: "2026-04-06", periodNumber: 5, subject: "Social", description: "Listed rules followed in public places.", createdBy: "00000000-0000-0000-0000-000000000306" }
-    { id: "00000000-0000-0000-0000-000000001531", classId: "00000000-0000-0000-0000-000000000507", date: "2026-04-06", periodNumber: 1, subject: "English", description: "Completed vocabulary and grammar warm-up.", createdBy: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001532", classId: "00000000-0000-0000-0000-000000000507", date: "2026-04-06", periodNumber: 2, subject: "Math", description: "Practiced fractions with visual examples.", createdBy: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001533", classId: "00000000-0000-0000-0000-000000000507", date: "2026-04-06", periodNumber: 3, subject: "Science", description: "Explored weather changes and seasons.", createdBy: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001534", classId: "00000000-0000-0000-0000-000000000507", date: "2026-04-06", periodNumber: 4, subject: "Kannada", description: "Worked on Kannada reading fluency.", createdBy: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001535", classId: "00000000-0000-0000-0000-000000000507", date: "2026-04-06", periodNumber: 5, subject: "Social", description: "Discussed transport and communication.", createdBy: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001536", classId: "00000000-0000-0000-0000-000000000508", date: "2026-04-06", periodNumber: 1, subject: "English", description: "Completed reading aloud and note-making exercise.", createdBy: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001537", classId: "00000000-0000-0000-0000-000000000508", date: "2026-04-06", periodNumber: 2, subject: "Math", description: "Worked on decimals and comparison of values.", createdBy: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001538", classId: "00000000-0000-0000-0000-000000000508", date: "2026-04-06", periodNumber: 3, subject: "Science", description: "Reviewed habitats and adaptation.", createdBy: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001539", classId: "00000000-0000-0000-0000-000000000508", date: "2026-04-06", periodNumber: 4, subject: "Kannada", description: "Practice reading and summary writing in Kannada.", createdBy: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001540", classId: "00000000-0000-0000-0000-000000000508", date: "2026-04-06", periodNumber: 5, subject: "Social", description: "Discussed local governance and civic sense.", createdBy: "00000000-0000-0000-0000-000000000305" }
-    { id: "00000000-0000-0000-0000-000000001541", classId: "00000000-0000-0000-0000-000000000509", date: "2026-04-06", periodNumber: 1, subject: "English", description: "Read lesson and wrote summary points.", createdBy: "00000000-0000-0000-0000-000000000306" }
-    { id: "00000000-0000-0000-0000-000000001542", classId: "00000000-0000-0000-0000-000000000509", date: "2026-04-06", periodNumber: 2, subject: "Math", description: "Solved geometry problems from workbook.", createdBy: "00000000-0000-0000-0000-000000000306" }
-    { id: "00000000-0000-0000-0000-000000001543", classId: "00000000-0000-0000-0000-000000000509", date: "2026-04-06", periodNumber: 3, subject: "Science", description: "Explained simple machines with examples.", createdBy: "00000000-0000-0000-0000-000000000306" }
-    { id: "00000000-0000-0000-0000-000000001544", classId: "00000000-0000-0000-0000-000000000509", date: "2026-04-06", periodNumber: 4, subject: "Kannada", description: "Completed Kannada prose reading and discussion.", createdBy: "00000000-0000-0000-0000-000000000306" }
-    { id: "00000000-0000-0000-0000-000000001545", classId: "00000000-0000-0000-0000-000000000509", date: "2026-04-06", periodNumber: 5, subject: "Social", description: "Reviewed freedom fighters and key dates.", createdBy: "00000000-0000-0000-0000-000000000306" }
-    { id: "00000000-0000-0000-0000-000000001546", classId: "00000000-0000-0000-0000-000000000510", date: "2026-04-06", periodNumber: 1, subject: "English", description: "Practiced letter writing format and tone.", createdBy: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001547", classId: "00000000-0000-0000-0000-000000000510", date: "2026-04-06", periodNumber: 2, subject: "Math", description: "Solved measurement word problems in groups.", createdBy: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001548", classId: "00000000-0000-0000-0000-000000000510", date: "2026-04-06", periodNumber: 3, subject: "Science", description: "Discussed the human body systems overview.", createdBy: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001549", classId: "00000000-0000-0000-0000-000000000510", date: "2026-04-06", periodNumber: 4, subject: "Kannada", description: "Reviewed Kannada lesson and dictated key words.", createdBy: "00000000-0000-0000-0000-000000000304" }
-    { id: "00000000-0000-0000-0000-000000001550", classId: "00000000-0000-0000-0000-000000000510", date: "2026-04-06", periodNumber: 5, subject: "Social", description: "Explained state administration and public services.", createdBy: "00000000-0000-0000-0000-000000000304" }
-  ]) {
-    count
-  }
+  tp_2: teacherProfile_upsert(data: {
+    id: "00000000-0000-0000-0000-000000001102"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    userId: "00000000-0000-0000-0000-000000000305"
+    name: "Naveen Kumar"
+    phone: "+919880000003"
+    email: "naveen.kumar@vidyapublicschool.edu.in"
+    createdBy: "00000000-0000-0000-0000-000000000302"
+    createdAt_expr: "request.time"
+    updatedAt_expr: "request.time"
+  })
 
-  notification_insertMany(data: [
-    { id: "00000000-0000-0000-0000-000000000821", userId: "00000000-0000-0000-0000-000000000307", title: "Attendance Updated", message: "Attendance for Aarav Hegde has been marked.", isRead: false }
-    { id: "00000000-0000-0000-0000-000000000822", userId: "00000000-0000-0000-0000-000000000308", title: "New Assignment", message: "A new homework has been uploaded for your child.", isRead: false }
-    { id: "00000000-0000-0000-0000-000000000823", userId: "00000000-0000-0000-0000-000000000309", title: "Marks Published", message: "Unit test marks are now available.", isRead: false }
-    { id: "00000000-0000-0000-0000-000000000824", userId: "00000000-0000-0000-0000-000000000310", title: "Holiday Notice", message: "Ugadi holiday has been added to the school calendar.", isRead: false }
-    { id: "00000000-0000-0000-0000-000000000825", userId: "00000000-0000-0000-0000-000000000311", title: "Open House Reminder", message: "Parent Open House is scheduled for April 25.", isRead: false }
-  ]) {
-    count
-  }
+  # ── Parent Profile ─────────────────────────────────────────
+
+  pp_1: parentProfile_upsert(data: {
+    id: "00000000-0000-0000-0000-000000001201"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    userId: "00000000-0000-0000-0000-000000000306"
+    name: "Rajesh Sharma"
+    phone: "+918892359611"
+    email: "rajesh.sharma@gmail.com"
+    createdBy: "00000000-0000-0000-0000-000000000302"
+    createdAt_expr: "request.time"
+    updatedAt_expr: "request.time"
+  })
+
+  # ── Academic Year ──────────────────────────────────────────
+
+  ay_1: academicYear_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000401"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    name: "2025-2026"
+    startDate: "2025-06-01"
+    endDate: "2026-04-30"
+    isActive: true
+    attendanceMode: "daily"
+  })
+
+  # ── Classes ────────────────────────────────────────────────
+  # Meera Hegde (+91 98844 44451) is class teacher of 5-A
+
+  c_5a: class_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000501"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    academicYearId: "00000000-0000-0000-0000-000000000401"
+    grade: 5
+    section: "A"
+    classTeacherId: "00000000-0000-0000-0000-000000000304"
+  })
+
+  c_5b: class_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000502"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    academicYearId: "00000000-0000-0000-0000-000000000401"
+    grade: 5
+    section: "B"
+  })
+
+  c_6a: class_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000503"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    academicYearId: "00000000-0000-0000-0000-000000000401"
+    grade: 6
+    section: "A"
+    classTeacherId: "00000000-0000-0000-0000-000000000305"
+  })
+
+  c_6b: class_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000504"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    academicYearId: "00000000-0000-0000-0000-000000000401"
+    grade: 6
+    section: "B"
+  })
+
+  # ── Master Subjects ────────────────────────────────────────
+
+  sub_math: subject_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000601"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    name: "Mathematics"
+    isActive: true
+  })
+
+  sub_sci: subject_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000602"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    name: "Science"
+    isActive: true
+  })
+
+  sub_eng: subject_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000603"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    name: "English"
+    isActive: true
+  })
+
+  sub_hin: subject_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000604"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    name: "Hindi"
+    isActive: true
+  })
+
+  sub_sst: subject_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000605"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    name: "Social Studies"
+    isActive: true
+  })
+
+  sub_cs: subject_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000606"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    name: "Computer Science"
+    isActive: true
+  })
+
+  # ── Class Subjects for 5-A ─────────────────────────────────
+
+  cs_5a_math: classSubject_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000701"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    classId: "00000000-0000-0000-0000-000000000501"
+    subjectName: "Mathematics"
+    teacherId: "00000000-0000-0000-0000-000000000304"
+    isActive: true
+  })
+
+  cs_5a_sci: classSubject_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000702"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    classId: "00000000-0000-0000-0000-000000000501"
+    subjectName: "Science"
+    teacherId: "00000000-0000-0000-0000-000000000304"
+    isActive: true
+  })
+
+  cs_5a_eng: classSubject_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000703"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    classId: "00000000-0000-0000-0000-000000000501"
+    subjectName: "English"
+    teacherId: "00000000-0000-0000-0000-000000000304"
+    isActive: true
+  })
+
+  cs_5a_hin: classSubject_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000704"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    classId: "00000000-0000-0000-0000-000000000501"
+    subjectName: "Hindi"
+    teacherId: "00000000-0000-0000-0000-000000000305"
+    isActive: true
+  })
+
+  cs_5a_sst: classSubject_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000705"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    classId: "00000000-0000-0000-0000-000000000501"
+    subjectName: "Social Studies"
+    teacherId: "00000000-0000-0000-0000-000000000305"
+    isActive: true
+  })
+
+  cs_5a_cs: classSubject_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000706"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    classId: "00000000-0000-0000-0000-000000000501"
+    subjectName: "Computer Science"
+    teacherId: "00000000-0000-0000-0000-000000000305"
+    isActive: true
+  })
+
+  # ── Class Subjects for 6-A ─────────────────────────────────
+
+  cs_6a_math: classSubject_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000707"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    classId: "00000000-0000-0000-0000-000000000503"
+    subjectName: "Mathematics"
+    teacherId: "00000000-0000-0000-0000-000000000304"
+    isActive: true
+  })
+
+  cs_6a_sci: classSubject_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000708"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    classId: "00000000-0000-0000-0000-000000000503"
+    subjectName: "Science"
+    teacherId: "00000000-0000-0000-0000-000000000304"
+    isActive: true
+  })
+
+  cs_6a_eng: classSubject_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000709"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    classId: "00000000-0000-0000-0000-000000000503"
+    subjectName: "English"
+    teacherId: "00000000-0000-0000-0000-000000000305"
+    isActive: true
+  })
+
+  cs_6a_hin: classSubject_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000710"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    classId: "00000000-0000-0000-0000-000000000503"
+    subjectName: "Hindi"
+    teacherId: "00000000-0000-0000-0000-000000000305"
+    isActive: true
+  })
+
+  cs_6a_sst: classSubject_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000711"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    classId: "00000000-0000-0000-0000-000000000503"
+    subjectName: "Social Studies"
+    teacherId: "00000000-0000-0000-0000-000000000305"
+    isActive: true
+  })
+
+  cs_6a_cs: classSubject_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000712"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    classId: "00000000-0000-0000-0000-000000000503"
+    subjectName: "Computer Science"
+    teacherId: "00000000-0000-0000-0000-000000000305"
+    isActive: true
+  })
+
+  # ── Teacher Class Assignments ──────────────────────────────
+
+  tca_1: teacherClassAssignment_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000801"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    teacherId: "00000000-0000-0000-0000-000000000304"
+    classId: "00000000-0000-0000-0000-000000000501"
+    createdAt_expr: "request.time"
+  })
+
+  tca_2: teacherClassAssignment_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000802"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    teacherId: "00000000-0000-0000-0000-000000000304"
+    classId: "00000000-0000-0000-0000-000000000503"
+    createdAt_expr: "request.time"
+  })
+
+  tca_3: teacherClassAssignment_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000803"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    teacherId: "00000000-0000-0000-0000-000000000305"
+    classId: "00000000-0000-0000-0000-000000000503"
+    createdAt_expr: "request.time"
+  })
+
+  tca_4: teacherClassAssignment_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000804"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    teacherId: "00000000-0000-0000-0000-000000000305"
+    classId: "00000000-0000-0000-0000-000000000501"
+    createdAt_expr: "request.time"
+  })
+
+  # ── Teacher Subject Assignments ────────────────────────────
+
+  tsa_1: teacherSubjectAssignment_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000901"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    teacherId: "00000000-0000-0000-0000-000000000304"
+    subjectId: "00000000-0000-0000-0000-000000000601"
+    createdAt_expr: "request.time"
+  })
+
+  tsa_2: teacherSubjectAssignment_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000902"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    teacherId: "00000000-0000-0000-0000-000000000304"
+    subjectId: "00000000-0000-0000-0000-000000000602"
+    createdAt_expr: "request.time"
+  })
+
+  tsa_3: teacherSubjectAssignment_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000903"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    teacherId: "00000000-0000-0000-0000-000000000304"
+    subjectId: "00000000-0000-0000-0000-000000000603"
+    createdAt_expr: "request.time"
+  })
+
+  tsa_4: teacherSubjectAssignment_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000904"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    teacherId: "00000000-0000-0000-0000-000000000305"
+    subjectId: "00000000-0000-0000-0000-000000000604"
+    createdAt_expr: "request.time"
+  })
+
+  tsa_5: teacherSubjectAssignment_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000905"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    teacherId: "00000000-0000-0000-0000-000000000305"
+    subjectId: "00000000-0000-0000-0000-000000000605"
+    createdAt_expr: "request.time"
+  })
+
+  tsa_6: teacherSubjectAssignment_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000906"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    teacherId: "00000000-0000-0000-0000-000000000305"
+    subjectId: "00000000-0000-0000-0000-000000000606"
+    createdAt_expr: "request.time"
+  })
+
+  # ── Students ───────────────────────────────────────────────
+  # Parent phone for OTP login: +91 88923 59611 (+918892359611)
+
+  s_1: student_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000A01"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    classId: "00000000-0000-0000-0000-000000000501"
+    name: "Aarav Sharma"
+    dob: "2015-03-15"
+    gender: "Male"
+    admissionNumber: "VPS-2025-001"
+    fatherName: "Rajesh Sharma"
+    motherName: "Priya Sharma"
+    parentPhone: "+918892359611"
+    parentEmail: "rajesh.sharma@gmail.com"
+    parentId: "00000000-0000-0000-0000-000000000306"
+    status: "active"
+  })
+
+  s_2: student_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000A02"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    classId: "00000000-0000-0000-0000-000000000501"
+    name: "Diya Patil"
+    dob: "2015-07-22"
+    gender: "Female"
+    admissionNumber: "VPS-2025-002"
+    fatherName: "Suresh Patil"
+    motherName: "Lakshmi Patil"
+    parentPhone: "+919880000010"
+    status: "active"
+  })
+
+  s_3: student_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000A03"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    classId: "00000000-0000-0000-0000-000000000501"
+    name: "Arjun Gowda"
+    dob: "2015-01-10"
+    gender: "Male"
+    admissionNumber: "VPS-2025-003"
+    fatherName: "Mahesh Gowda"
+    motherName: "Savitri Gowda"
+    parentPhone: "+919880000011"
+    status: "active"
+  })
+
+  s_4: student_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000A04"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    classId: "00000000-0000-0000-0000-000000000501"
+    name: "Ananya Nair"
+    dob: "2015-11-05"
+    gender: "Female"
+    admissionNumber: "VPS-2025-004"
+    fatherName: "Vikram Nair"
+    motherName: "Deepa Nair"
+    parentPhone: "+919880000012"
+    status: "active"
+  })
+
+  s_5: student_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000A05"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    classId: "00000000-0000-0000-0000-000000000501"
+    name: "Vivaan Reddy"
+    dob: "2015-05-28"
+    gender: "Male"
+    admissionNumber: "VPS-2025-005"
+    fatherName: "Ramesh Reddy"
+    motherName: "Sunita Reddy"
+    parentPhone: "+919880000013"
+    status: "active"
+  })
+
+  s_6: student_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000A06"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    classId: "00000000-0000-0000-0000-000000000503"
+    name: "Ishaan Joshi"
+    dob: "2014-04-12"
+    gender: "Male"
+    admissionNumber: "VPS-2025-006"
+    fatherName: "Anil Joshi"
+    motherName: "Meena Joshi"
+    parentPhone: "+919880000014"
+    status: "active"
+  })
+
+  s_7: student_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000A07"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    classId: "00000000-0000-0000-0000-000000000503"
+    name: "Kavya Bhat"
+    dob: "2014-09-18"
+    gender: "Female"
+    admissionNumber: "VPS-2025-007"
+    fatherName: "Prasad Bhat"
+    motherName: "Shanti Bhat"
+    parentPhone: "+919880000015"
+    status: "active"
+  })
+
+  s_8: student_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000A08"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    classId: "00000000-0000-0000-0000-000000000503"
+    name: "Rohan Hegde"
+    dob: "2014-02-25"
+    gender: "Male"
+    admissionNumber: "VPS-2025-008"
+    fatherName: "Ganesh Hegde"
+    motherName: "Suma Hegde"
+    parentPhone: "+919880000016"
+    status: "active"
+  })
+
+  s_9: student_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000A09"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    classId: "00000000-0000-0000-0000-000000000503"
+    name: "Sneha Kulkarni"
+    dob: "2014-06-30"
+    gender: "Female"
+    admissionNumber: "VPS-2025-009"
+    fatherName: "Mohan Kulkarni"
+    motherName: "Vidya Kulkarni"
+    parentPhone: "+919880000017"
+    status: "active"
+  })
+
+  s_10: student_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000A10"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    classId: "00000000-0000-0000-0000-000000000503"
+    name: "Aditya Rao"
+    dob: "2014-12-08"
+    gender: "Male"
+    admissionNumber: "VPS-2025-010"
+    fatherName: "Krishna Rao"
+    motherName: "Gayathri Rao"
+    parentPhone: "+919880000018"
+    status: "active"
+  })
+
+  # ── Attendance Records ─────────────────────────────────────
+  # Today: 2026-07-27 (Monday)
+
+  att_1: attendanceRecord_upsert(data: { id: "00000000-0000-0000-0000-000000000B01", studentId: "00000000-0000-0000-0000-000000000A01", classId: "00000000-0000-0000-0000-000000000501", date: "2026-07-27", status: "present" })
+  att_2: attendanceRecord_upsert(data: { id: "00000000-0000-0000-0000-000000000B02", studentId: "00000000-0000-0000-0000-000000000A02", classId: "00000000-0000-0000-0000-000000000501", date: "2026-07-27", status: "present" })
+  att_3: attendanceRecord_upsert(data: { id: "00000000-0000-0000-0000-000000000B03", studentId: "00000000-0000-0000-0000-000000000A03", classId: "00000000-0000-0000-0000-000000000501", date: "2026-07-27", status: "absent" })
+  att_4: attendanceRecord_upsert(data: { id: "00000000-0000-0000-0000-000000000B04", studentId: "00000000-0000-0000-0000-000000000A04", classId: "00000000-0000-0000-0000-000000000501", date: "2026-07-27", status: "present" })
+  att_5: attendanceRecord_upsert(data: { id: "00000000-0000-0000-0000-000000000B05", studentId: "00000000-0000-0000-0000-000000000A05", classId: "00000000-0000-0000-0000-000000000501", date: "2026-07-27", status: "late" })
+
+  att_6: attendanceRecord_upsert(data: { id: "00000000-0000-0000-0000-000000000B06", studentId: "00000000-0000-0000-0000-000000000A06", classId: "00000000-0000-0000-0000-000000000503", date: "2026-07-27", status: "present" })
+  att_7: attendanceRecord_upsert(data: { id: "00000000-0000-0000-0000-000000000B07", studentId: "00000000-0000-0000-0000-000000000A07", classId: "00000000-0000-0000-0000-000000000503", date: "2026-07-27", status: "present" })
+  att_8: attendanceRecord_upsert(data: { id: "00000000-0000-0000-0000-000000000B08", studentId: "00000000-0000-0000-0000-000000000A08", classId: "00000000-0000-0000-0000-000000000503", date: "2026-07-27", status: "present" })
+  att_9: attendanceRecord_upsert(data: { id: "00000000-0000-0000-0000-000000000B09", studentId: "00000000-0000-0000-0000-000000000A09", classId: "00000000-0000-0000-0000-000000000503", date: "2026-07-27", status: "absent" })
+  att_10: attendanceRecord_upsert(data: { id: "00000000-0000-0000-0000-000000000B10", studentId: "00000000-0000-0000-0000-000000000A10", classId: "00000000-0000-0000-0000-000000000503", date: "2026-07-27", status: "present" })
+
+  att_11: attendanceRecord_upsert(data: { id: "00000000-0000-0000-0000-000000000B11", studentId: "00000000-0000-0000-0000-000000000A01", classId: "00000000-0000-0000-0000-000000000501", date: "2026-07-26", status: "present" })
+  att_12: attendanceRecord_upsert(data: { id: "00000000-0000-0000-0000-000000000B12", studentId: "00000000-0000-0000-0000-000000000A02", classId: "00000000-0000-0000-0000-000000000501", date: "2026-07-26", status: "present" })
+  att_13: attendanceRecord_upsert(data: { id: "00000000-0000-0000-0000-000000000B13", studentId: "00000000-0000-0000-0000-000000000A03", classId: "00000000-0000-0000-0000-000000000501", date: "2026-07-26", status: "present" })
+  att_14: attendanceRecord_upsert(data: { id: "00000000-0000-0000-0000-000000000B14", studentId: "00000000-0000-0000-0000-000000000A04", classId: "00000000-0000-0000-0000-000000000501", date: "2026-07-26", status: "late" })
+  att_15: attendanceRecord_upsert(data: { id: "00000000-0000-0000-0000-000000000B15", studentId: "00000000-0000-0000-0000-000000000A05", classId: "00000000-0000-0000-0000-000000000501", date: "2026-07-26", status: "present" })
+
+  att_16: attendanceRecord_upsert(data: { id: "00000000-0000-0000-0000-000000000B16", studentId: "00000000-0000-0000-0000-000000000A01", classId: "00000000-0000-0000-0000-000000000501", date: "2026-07-25", status: "present" })
+  att_17: attendanceRecord_upsert(data: { id: "00000000-0000-0000-0000-000000000B17", studentId: "00000000-0000-0000-0000-000000000A02", classId: "00000000-0000-0000-0000-000000000501", date: "2026-07-25", status: "absent" })
+  att_18: attendanceRecord_upsert(data: { id: "00000000-0000-0000-0000-000000000B18", studentId: "00000000-0000-0000-0000-000000000A03", classId: "00000000-0000-0000-0000-000000000501", date: "2026-07-25", status: "present" })
+  att_19: attendanceRecord_upsert(data: { id: "00000000-0000-0000-0000-000000000B19", studentId: "00000000-0000-0000-0000-000000000A04", classId: "00000000-0000-0000-0000-000000000501", date: "2026-07-25", status: "present" })
+  att_20: attendanceRecord_upsert(data: { id: "00000000-0000-0000-0000-000000000B20", studentId: "00000000-0000-0000-0000-000000000A05", classId: "00000000-0000-0000-0000-000000000501", date: "2026-07-25", status: "present" })
+
+  # ── Assignments (Homework) ─────────────────────────────────
+
+  asgn_1: assignment_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000C01"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    classId: "00000000-0000-0000-0000-000000000501"
+    classSubjectId: "00000000-0000-0000-0000-000000000701"
+    subjectId: "00000000-0000-0000-0000-000000000601"
+    title: "Chapter 5: Fractions – Practice Problems"
+    description: "Complete exercises 5.1 to 5.4 from the textbook. Show all working steps clearly."
+    dueDate: "2026-07-29"
+    createdBy: "00000000-0000-0000-0000-000000000304"
+    createdAt_expr: "request.time"
+    updatedAt_expr: "request.time"
+  })
+
+  asgn_2: assignment_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000C02"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    classId: "00000000-0000-0000-0000-000000000501"
+    classSubjectId: "00000000-0000-0000-0000-000000000702"
+    subjectId: "00000000-0000-0000-0000-000000000602"
+    title: "Human Body Systems – Diagram Labeling"
+    description: "Draw and label the human digestive system. Use colored pencils for different organs."
+    dueDate: "2026-07-30"
+    createdBy: "00000000-0000-0000-0000-000000000304"
+    createdAt_expr: "request.time"
+    updatedAt_expr: "request.time"
+  })
+
+  asgn_3: assignment_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000C03"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    classId: "00000000-0000-0000-0000-000000000501"
+    classSubjectId: "00000000-0000-0000-0000-000000000703"
+    subjectId: "00000000-0000-0000-0000-000000000603"
+    title: "Essay: My Favourite Festival"
+    description: "Write a 200-word essay on your favourite Indian festival. Include its significance and how you celebrate."
+    dueDate: "2026-07-31"
+    createdBy: "00000000-0000-0000-0000-000000000304"
+    createdAt_expr: "request.time"
+    updatedAt_expr: "request.time"
+  })
+
+  asgn_4: assignment_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000C04"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    classId: "00000000-0000-0000-0000-000000000503"
+    classSubjectId: "00000000-0000-0000-0000-000000000707"
+    subjectId: "00000000-0000-0000-0000-000000000601"
+    title: "Algebra Basics – Worksheet 3"
+    description: "Solve all problems from Worksheet 3 on linear equations. Due next Wednesday."
+    dueDate: "2026-07-29"
+    createdBy: "00000000-0000-0000-0000-000000000304"
+    createdAt_expr: "request.time"
+    updatedAt_expr: "request.time"
+  })
+
+  # ── Timetable ──────────────────────────────────────────────
+  # Class 5-A: Monday (1) through Saturday (6)
+
+  tt_mon_1: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D01", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 1, periodNumber: 1, classSubjectId: "00000000-0000-0000-0000-000000000701", subjectId: "00000000-0000-0000-0000-000000000601", subject: "Mathematics", teacherId: "00000000-0000-0000-0000-000000000304", topic: "Fractions - Addition" })
+  tt_mon_2: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D02", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 1, periodNumber: 2, classSubjectId: "00000000-0000-0000-0000-000000000703", subjectId: "00000000-0000-0000-0000-000000000603", subject: "English", teacherId: "00000000-0000-0000-0000-000000000304", topic: "Grammar - Tenses" })
+  tt_mon_3: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D03", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 1, periodNumber: 3, classSubjectId: "00000000-0000-0000-0000-000000000704", subjectId: "00000000-0000-0000-0000-000000000604", subject: "Hindi", teacherId: "00000000-0000-0000-0000-000000000305" })
+  tt_mon_4: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D04", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 1, periodNumber: 4, classSubjectId: "00000000-0000-0000-0000-000000000702", subjectId: "00000000-0000-0000-0000-000000000602", subject: "Science", teacherId: "00000000-0000-0000-0000-000000000304", topic: "Human Digestive System" })
+  tt_mon_5: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D05", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 1, periodNumber: 5, classSubjectId: "00000000-0000-0000-0000-000000000705", subjectId: "00000000-0000-0000-0000-000000000605", subject: "Social Studies", teacherId: "00000000-0000-0000-0000-000000000305" })
+  tt_mon_6: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D06", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 1, periodNumber: 6, classSubjectId: "00000000-0000-0000-0000-000000000706", subjectId: "00000000-0000-0000-0000-000000000606", subject: "Computer Science", teacherId: "00000000-0000-0000-0000-000000000305" })
+
+  tt_tue_1: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D07", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 2, periodNumber: 1, classSubjectId: "00000000-0000-0000-0000-000000000702", subjectId: "00000000-0000-0000-0000-000000000602", subject: "Science", teacherId: "00000000-0000-0000-0000-000000000304", topic: "Circulatory System" })
+  tt_tue_2: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D08", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 2, periodNumber: 2, classSubjectId: "00000000-0000-0000-0000-000000000701", subjectId: "00000000-0000-0000-0000-000000000601", subject: "Mathematics", teacherId: "00000000-0000-0000-0000-000000000304", topic: "Fractions - Subtraction" })
+  tt_tue_3: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D09", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 2, periodNumber: 3, classSubjectId: "00000000-0000-0000-0000-000000000703", subjectId: "00000000-0000-0000-0000-000000000603", subject: "English", teacherId: "00000000-0000-0000-0000-000000000304", topic: "Reading Comprehension" })
+  tt_tue_4: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D10", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 2, periodNumber: 4, classSubjectId: "00000000-0000-0000-0000-000000000705", subjectId: "00000000-0000-0000-0000-000000000605", subject: "Social Studies", teacherId: "00000000-0000-0000-0000-000000000305" })
+  tt_tue_5: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D11", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 2, periodNumber: 5, classSubjectId: "00000000-0000-0000-0000-000000000704", subjectId: "00000000-0000-0000-0000-000000000604", subject: "Hindi", teacherId: "00000000-0000-0000-0000-000000000305" })
+  tt_tue_6: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D12", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 2, periodNumber: 6, classSubjectId: "00000000-0000-0000-0000-000000000701", subjectId: "00000000-0000-0000-0000-000000000601", subject: "Mathematics", teacherId: "00000000-0000-0000-0000-000000000304" })
+
+  tt_wed_1: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D13", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 3, periodNumber: 1, classSubjectId: "00000000-0000-0000-0000-000000000703", subjectId: "00000000-0000-0000-0000-000000000603", subject: "English", teacherId: "00000000-0000-0000-0000-000000000304", topic: "Creative Writing" })
+  tt_wed_2: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D14", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 3, periodNumber: 2, classSubjectId: "00000000-0000-0000-0000-000000000702", subjectId: "00000000-0000-0000-0000-000000000602", subject: "Science", teacherId: "00000000-0000-0000-0000-000000000304" })
+  tt_wed_3: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D15", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 3, periodNumber: 3, classSubjectId: "00000000-0000-0000-0000-000000000701", subjectId: "00000000-0000-0000-0000-000000000601", subject: "Mathematics", teacherId: "00000000-0000-0000-0000-000000000304" })
+  tt_wed_4: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D16", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 3, periodNumber: 4, classSubjectId: "00000000-0000-0000-0000-000000000706", subjectId: "00000000-0000-0000-0000-000000000606", subject: "Computer Science", teacherId: "00000000-0000-0000-0000-000000000305" })
+  tt_wed_5: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D17", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 3, periodNumber: 5, classSubjectId: "00000000-0000-0000-0000-000000000704", subjectId: "00000000-0000-0000-0000-000000000604", subject: "Hindi", teacherId: "00000000-0000-0000-0000-000000000305" })
+  tt_wed_6: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D18", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 3, periodNumber: 6, classSubjectId: "00000000-0000-0000-0000-000000000705", subjectId: "00000000-0000-0000-0000-000000000605", subject: "Social Studies", teacherId: "00000000-0000-0000-0000-000000000305" })
+
+  tt_thu_1: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D19", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 4, periodNumber: 1, classSubjectId: "00000000-0000-0000-0000-000000000701", subjectId: "00000000-0000-0000-0000-000000000601", subject: "Mathematics", teacherId: "00000000-0000-0000-0000-000000000304" })
+  tt_thu_2: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D20", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 4, periodNumber: 2, classSubjectId: "00000000-0000-0000-0000-000000000704", subjectId: "00000000-0000-0000-0000-000000000604", subject: "Hindi", teacherId: "00000000-0000-0000-0000-000000000305" })
+  tt_thu_3: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D21", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 4, periodNumber: 3, classSubjectId: "00000000-0000-0000-0000-000000000702", subjectId: "00000000-0000-0000-0000-000000000602", subject: "Science", teacherId: "00000000-0000-0000-0000-000000000304" })
+  tt_thu_4: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D22", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 4, periodNumber: 4, classSubjectId: "00000000-0000-0000-0000-000000000703", subjectId: "00000000-0000-0000-0000-000000000603", subject: "English", teacherId: "00000000-0000-0000-0000-000000000304" })
+  tt_thu_5: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D23", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 4, periodNumber: 5, classSubjectId: "00000000-0000-0000-0000-000000000705", subjectId: "00000000-0000-0000-0000-000000000605", subject: "Social Studies", teacherId: "00000000-0000-0000-0000-000000000305" })
+  tt_thu_6: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D24", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 4, periodNumber: 6, classSubjectId: "00000000-0000-0000-0000-000000000706", subjectId: "00000000-0000-0000-0000-000000000606", subject: "Computer Science", teacherId: "00000000-0000-0000-0000-000000000305" })
+
+  tt_fri_1: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D25", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 5, periodNumber: 1, classSubjectId: "00000000-0000-0000-0000-000000000702", subjectId: "00000000-0000-0000-0000-000000000602", subject: "Science", teacherId: "00000000-0000-0000-0000-000000000304" })
+  tt_fri_2: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D26", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 5, periodNumber: 2, classSubjectId: "00000000-0000-0000-0000-000000000701", subjectId: "00000000-0000-0000-0000-000000000601", subject: "Mathematics", teacherId: "00000000-0000-0000-0000-000000000304" })
+  tt_fri_3: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D27", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 5, periodNumber: 3, classSubjectId: "00000000-0000-0000-0000-000000000704", subjectId: "00000000-0000-0000-0000-000000000604", subject: "Hindi", teacherId: "00000000-0000-0000-0000-000000000305" })
+  tt_fri_4: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D28", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 5, periodNumber: 4, classSubjectId: "00000000-0000-0000-0000-000000000703", subjectId: "00000000-0000-0000-0000-000000000603", subject: "English", teacherId: "00000000-0000-0000-0000-000000000304" })
+  tt_fri_5: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D29", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 5, periodNumber: 5, classSubjectId: "00000000-0000-0000-0000-000000000706", subjectId: "00000000-0000-0000-0000-000000000606", subject: "Computer Science", teacherId: "00000000-0000-0000-0000-000000000305" })
+  tt_fri_6: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D30", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 5, periodNumber: 6, classSubjectId: "00000000-0000-0000-0000-000000000705", subjectId: "00000000-0000-0000-0000-000000000605", subject: "Social Studies", teacherId: "00000000-0000-0000-0000-000000000305" })
+
+  tt_sat_1: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D31", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 6, periodNumber: 1, classSubjectId: "00000000-0000-0000-0000-000000000701", subjectId: "00000000-0000-0000-0000-000000000601", subject: "Mathematics", teacherId: "00000000-0000-0000-0000-000000000304" })
+  tt_sat_2: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D32", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 6, periodNumber: 2, classSubjectId: "00000000-0000-0000-0000-000000000703", subjectId: "00000000-0000-0000-0000-000000000603", subject: "English", teacherId: "00000000-0000-0000-0000-000000000304" })
+  tt_sat_3: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D33", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 6, periodNumber: 3, classSubjectId: "00000000-0000-0000-0000-000000000702", subjectId: "00000000-0000-0000-0000-000000000602", subject: "Science", teacherId: "00000000-0000-0000-0000-000000000304" })
+  tt_sat_4: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D34", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 6, periodNumber: 4, classSubjectId: "00000000-0000-0000-0000-000000000704", subjectId: "00000000-0000-0000-0000-000000000604", subject: "Hindi", teacherId: "00000000-0000-0000-0000-000000000305" })
+  tt_sat_5: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D35", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 6, periodNumber: 5, classSubjectId: "00000000-0000-0000-0000-000000000705", subjectId: "00000000-0000-0000-0000-000000000605", subject: "Social Studies", teacherId: "00000000-0000-0000-0000-000000000305" })
+  tt_sat_6: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D36", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 6, periodNumber: 6, classSubjectId: "00000000-0000-0000-0000-000000000706", subjectId: "00000000-0000-0000-0000-000000000606", subject: "Computer Science", teacherId: "00000000-0000-0000-0000-000000000305" })
+
+  # ── Memos (Announcements) ──────────────────────────────────
+
+  memo_1: memo_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000E01"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    title: "Independence Day Celebrations"
+    message: "Independence Day celebrations will be held on August 15th. All students must attend in white uniform. Cultural programs will begin at 8:30 AM."
+    createdBy: "00000000-0000-0000-0000-000000000302"
+    createdAt_expr: "request.time"
+    updatedAt_expr: "request.time"
+  })
+
+  memo_2: memo_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000E02"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    classId: "00000000-0000-0000-0000-000000000501"
+    title: "Parent-Teacher Meeting – Class 5-A"
+    message: "PTM for Class 5-A is scheduled for August 2nd, Saturday from 10:00 AM to 1:00 PM. Parents are requested to attend without fail."
+    createdBy: "00000000-0000-0000-0000-000000000304"
+    createdAt_expr: "request.time"
+    updatedAt_expr: "request.time"
+  })
+
+  memo_3: memo_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000E03"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    title: "Annual Science Exhibition"
+    message: "The Annual Science Exhibition will be held on August 20th. Students from all classes are encouraged to participate. Registration forms are available with class teachers."
+    createdBy: "00000000-0000-0000-0000-000000000302"
+    createdAt_expr: "request.time"
+    updatedAt_expr: "request.time"
+  })
+
+  # ── Activities ─────────────────────────────────────────────
+
+  act_1: activity_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000F01"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    title: "Morning Assembly"
+    message: "Special assembly conducted by Class 5-A on the topic of Water Conservation. Students performed a skit and presented charts."
+    activityDate: "2026-07-27"
+    createdBy: "00000000-0000-0000-0000-000000000304"
+    createdAt_expr: "request.time"
+    updatedAt_expr: "request.time"
+  })
+
+  act_2: activity_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000F02"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    classId: "00000000-0000-0000-0000-000000000501"
+    title: "Math Quiz Competition"
+    message: "Intra-class math quiz was conducted. Winners: 1st - Aarav Sharma, 2nd - Ananya Nair, 3rd - Diya Patil."
+    activityDate: "2026-07-25"
+    createdBy: "00000000-0000-0000-0000-000000000304"
+    createdAt_expr: "request.time"
+    updatedAt_expr: "request.time"
+  })
+
+  act_3: activity_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000F03"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    title: "Library Week Begins"
+    message: "Library week starts from July 28th. Special reading sessions and book exchange programs are planned for all classes."
+    activityDate: "2026-07-28"
+    createdBy: "00000000-0000-0000-0000-000000000302"
+    createdAt_expr: "request.time"
+    updatedAt_expr: "request.time"
+  })
+
+  # ── Staff Records ──────────────────────────────────────────
+
+  staff_1: staffMember_upsert(data: {
+    id: "00000000-0000-0000-0000-000000001001"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    userId: "00000000-0000-0000-0000-000000000304"
+    designation: "Senior Teacher"
+    isClassTeacher: true
+  })
+
+  staff_2: staffMember_upsert(data: {
+    id: "00000000-0000-0000-0000-000000001002"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    userId: "00000000-0000-0000-0000-000000000305"
+    designation: "Teacher"
+    isClassTeacher: true
+  })
 }

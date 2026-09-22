@@ -28,7 +28,7 @@ class _LoginScreenState extends State<LoginScreen>
 
   late final TabController _tabController;
   _LoginMode _mode = _LoginMode.staff;
-  bool _useOtp = true;
+  bool _useOtp = false;
   bool _isOtpSent = false;
   bool _isSubmitting = false;
   bool _obscurePassword = true;
@@ -42,7 +42,7 @@ class _LoginScreenState extends State<LoginScreen>
       setState(() {
         _mode =
             _tabController.index == 0 ? _LoginMode.staff : _LoginMode.parent;
-        _useOtp = true;
+        _useOtp = false;
         _isOtpSent = false;
         // ── Clear ALL fields when switching tabs ──
         _identifierController.clear();
@@ -320,7 +320,7 @@ class _LoginScreenState extends State<LoginScreen>
             ),
             const SizedBox(height: 4),
             Text(
-              'Phone OTP is the recommended sign-in method for mobile staff access.',
+              'Use your school-provisioned email and password.',
               style: GoogleFonts.inter(
                 fontSize: 12,
                 color: SaaSColors.textMuted,
@@ -494,7 +494,7 @@ class _LoginScreenState extends State<LoginScreen>
       child: SegmentedButton<bool>(
         segments: const [
           ButtonSegment(value: false, label: Text('Password')),
-          ButtonSegment(value: true, label: Text('Phone OTP')),
+          ButtonSegment(value: true, label: Text('Phone OTP unavailable'), enabled: false),
         ],
         selected: {_useOtp},
         showSelectedIcon: false,

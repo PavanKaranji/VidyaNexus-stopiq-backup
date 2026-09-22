@@ -18,7 +18,7 @@ import {
   type AcademicYearRecord,
   type ClassRecord,
   type StudentRecord,
-} from '../../services/dataconnect';
+} from '../../services/schoolApi';
 import { notifySetupChanged, useSetupRefresh } from '../../hooks/useSetupRefresh';
 import {
   StudentBadge,

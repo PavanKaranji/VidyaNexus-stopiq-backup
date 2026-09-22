@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useAuthContext } from '../auth/AuthProvider';
-import { createClass, deleteClass, getPrincipalSetup, type AcademicYearRecord, type ClassRecord } from '../services/dataconnect';
+import { createClass, deleteClass, getAcademicSetup, type AcademicYearRecord, type ClassRecord } from '../services/schoolApi';
+import { useNavigate } from 'react-router-dom';
 import { notifySetupChanged, useSetupRefresh } from '../hooks/useSetupRefresh';
 
 const GRADES = Array.from({ length: 10 }, (_, index) => index + 1);
@@ -39,6 +40,10 @@ const inputStyle: React.CSSProperties = {
 
 export default function ClassSectionSetup() {
   const { user } = useAuthContext();
+  const navigate = useNavigate();
+  const canManage = user?.role === 'principal';
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [years, setYears] = useState<AcademicYearRecord[]>([]);
   const [classes, setClasses] = useState<ClassRecord[]>([]);
   const [academicYearId, setAcademicYearId] = useState('');
@@ -49,14 +54,25 @@ export default function ClassSectionSetup() {
 
   const loadData = useCallback(async () => {
     if (!user?.branchId) return;
-    const data = await getPrincipalSetup(user.branchId);
-    setYears(data.academicYears);
+    setLoading(true);
+    try {
+    const data = await getAcademicSetup(user.branchId);
+    setYears(data.years);
     setClasses(data.classes);
-    setAcademicYearId((current) => current || data.academicYears.find((year) => year.isActive)?.id || data.academicYears[0]?.id || '');
+    setAcademicYearId((current) =>
+      current ||
+      data.years.find(year => year.isActive)?.id ||
+      data.years[0]?.id ||
+      '',
+    );
+    setLoadError('');
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : 'Could not load classes.');
+    } finally { setLoading(false); }
   }, [user?.branchId]);
 
   useEffect(() => {
-    void loadData().catch(console.error);
+    void loadData();
   }, [loadData]);
 
   useSetupRefresh(() => {
@@ -132,6 +148,7 @@ export default function ClassSectionSetup() {
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    if (!canManage || loading || loadError) return;
     if (!user?.organizationId || !user.branchId || !academicYearId) {
       setError('Create an active academic year before configuring classes.');
       return;
@@ -141,69 +158,41 @@ export default function ClassSectionSetup() {
     setError('');
     try {
       if (!hasChanges && hasConfiguredClasses) {
+        navigate('/syllabus');
         return;
       }
       if (!hasChanges) {
         setError('No changes detected.');
         return;
       }
-      const createdClasses: ClassRecord[] = [];
       for (const combination of newCombinations) {
-        const result = await createClass({
-          organizationId: user.organizationId,
-          branchId: user.branchId,
+        await createClass({
           academicYearId,
           grade: combination.grade,
           section: combination.section,
-        });
-        createdClasses.push({
-          id: result.class_insert.id,
-          grade: combination.grade,
-          section: combination.section,
-          academicYearId,
-          classTeacherId: null,
         });
       }
       for (const schoolClass of removedClasses) {
         await deleteClass(schoolClass.id);
       }
 
-      setClasses((currentClasses) => {
-        const byKey = new Map(currentClasses.map((schoolClass) => [
-          `${schoolClass.academicYearId}-${schoolClass.grade}-${schoolClass.section}`,
-          schoolClass,
-        ]));
-        
-        // Remove deleted
-        removedClasses.forEach(rc => {
-          byKey.delete(`${rc.academicYearId}-${rc.grade}-${rc.section}`);
-        });
-
-        // Add created
-        createdClasses.forEach((schoolClass) => {
-          byKey.set(`${schoolClass.academicYearId}-${schoolClass.grade}-${schoolClass.section}`, schoolClass);
-        });
-
-        return Array.from(byKey.values()).sort((a, b) =>
-          a.academicYearId.localeCompare(b.academicYearId) || a.grade - b.grade || a.section.localeCompare(b.section)
-        );
-      });
-      
-      // Delay to prevent browser GET cache from reverting UI
-      window.setTimeout(() => notifySetupChanged(), 1500);
+      await loadData();
+      notifySetupChanged();
     } catch (err: any) {
       console.error(err);
       if (err?.message?.includes('foreign key') || err?.message?.includes('violates foreign key')) {
         setError('Cannot remove a class that already has students, subjects, or timetable assigned.');
       } else {
-        setError('Could not save class combinations. Please try again.');
+        setError(err instanceof Error ? err.message : 'Could not save class combinations.');
       }
+      await loadData();
     } finally {
       setSaving(false);
     }
   };
 
   const handleDeleteDuplicateClass = async (schoolClass: ClassRecord) => {
+    if (!canManage || loading || loadError) return;
     const label = `Grade ${schoolClass.grade}-${schoolClass.section}`;
     if (!duplicateClassIds.has(schoolClass.id)) {
       setError(`${label} is not marked as a duplicate. Only duplicate classes can be deleted from this screen.`);
@@ -221,7 +210,7 @@ export default function ClassSectionSetup() {
       notifySetupChanged();
     } catch (err) {
       console.error(err);
-      setError('Could not delete this duplicate class. If you see a Data Connect 404, deploy the updated connector that includes DeleteClass.');
+      setError(err instanceof Error ? err.message : 'Could not delete this duplicate class.');
     } finally {
       setDeletingClassId('');
     }
@@ -236,11 +225,14 @@ export default function ClassSectionSetup() {
         </p>
       </div>
 
-      {error && <div style={{ ...cardStyle, color: '#fecaca', borderColor: 'rgba(248,113,113,0.35)' }}>{error}</div>}
+      {error && <div role="alert" style={{ ...cardStyle, color: '#fecaca', borderColor: 'rgba(248,113,113,0.35)' }}>{error}</div>}
+      {loadError && <div role="alert">{loadError} <button onClick={() => void loadData()}>Retry</button></div>}
+      {loading && <p role="status">Loading classes...</p>}
+      {!canManage && <p>Only the branch Principal can change class setup.</p>}
 
       <section style={cardStyle}>
         <h2 style={{ margin: '0 0 12px', color: '#f8fafc', fontSize: 18 }}>Configured Classes</h2>
-        {selectedYearClasses.length === 0 ? (
+        {loading || loadError ? null : selectedYearClasses.length === 0 ? (
           <p style={{ color: '#94a3b8', margin: 0 }}>No classes configured for this academic year. Section A is selected by default below.</p>
         ) : (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -361,7 +353,7 @@ export default function ClassSectionSetup() {
         )}
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-          <button disabled={saving || (!hasChanges && !canContinue)} style={{
+          <button disabled={!canManage || loading || Boolean(loadError) || saving || (!hasChanges && !canContinue)} style={{
             justifySelf: 'start',
             padding: '10px 16px',
             borderRadius: 12,
@@ -373,7 +365,7 @@ export default function ClassSectionSetup() {
             opacity: saving || (!hasChanges && !canContinue) ? 0.65 : 1,
             transition: 'background 0.2s',
           }}>
-            {saving ? 'Saving...' : hasChanges ? 'Save Changes' : 'Saved'}
+            {saving ? 'Saving...' : hasChanges ? 'Save Changes' : 'Continue to Syllabus'}
           </button>
         </div>
       </form>

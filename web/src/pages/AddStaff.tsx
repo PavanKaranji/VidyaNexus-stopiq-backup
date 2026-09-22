@@ -15,13 +15,12 @@ import {
   type ClassSubjectRecord,
   type ClassRecord,
   type StaffRecord,
-} from '../services/dataconnect';
+  requestStaffPasswordSetup,
+} from '../services/schoolApi';
 import { notifySetupChanged } from '../hooks/useSetupRefresh';
 import {
-  createFirebaseStaffAccount,
   defaultDesignationForRole,
   normalizeIndianPhone,
-  temporaryPassword,
 } from '../features/staff/staffAccountUtils';
 
 const inputStyle: React.CSSProperties = {
@@ -50,7 +49,7 @@ export default function AddStaff() {
   const [branchUsers, setBranchUsers] = useState<Array<{ id: string; name: string; email: string; phone?: string | null; role: string }>>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [createdPassword, setCreatedPassword] = useState('');
+  const [createdSetupLink, setCreatedSetupLink] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [subjectSearch, setSubjectSearch] = useState('');
   const [subjectDropdownOpen, setSubjectDropdownOpen] = useState(false);
@@ -81,8 +80,8 @@ export default function AddStaff() {
         : data.classes;
       setClasses(activeClasses);
       setSubjects(data.classSubjects);
-      setExistingStaff(staffData.staff);
-      setBranchUsers(((staffData as any).users ?? []) as Array<{ id: string; name: string; email: string; phone?: string | null; role: string }>);
+      setExistingStaff(staffData.staffMembers);
+      setBranchUsers(staffData.users);
 
       // Build merged subject name list from BOTH sources
       const nameSet = new Set<string>();
@@ -126,7 +125,6 @@ export default function AddStaff() {
       return;
     }
     const phone = normalizeIndianPhone(form.phone);
-    const password = temporaryPassword(phone);
 
     if (!/^\+91\d{10}$/.test(phone)) {
       setError('Enter a valid Indian phone number, for example +919876543210.');
@@ -168,7 +166,7 @@ export default function AddStaff() {
 
     setSaving(true);
     setError('');
-    setCreatedPassword('');
+    setCreatedSetupLink('');
     setSuccessMessage('');
     try {
       let staffUserId = duplicatePhoneUser?.id ?? '';
@@ -181,9 +179,7 @@ export default function AddStaff() {
           role: form.role,
         });
       } else {
-        const firebaseUid = await createFirebaseStaffAccount(normalizedEmail, password);
         const result = await createUser({
-          firebaseUid,
           organizationId: user.organizationId,
           branchId: user.branchId,
           name: form.name,
@@ -206,6 +202,10 @@ export default function AddStaff() {
       }
       if (!reusedParentAccount) {
         await markUserPasswordSetupRequired(staffUserId);
+        const setup = await requestStaffPasswordSetup(normalizedEmail);
+        if (setup.resetToken) {
+          setCreatedSetupLink(`${window.location.origin}/login?setupToken=${encodeURIComponent(setup.resetToken)}`);
+        }
       }
 
       if (isClassTeacherDesignation && form.classTeacherClassId) {
@@ -232,9 +232,9 @@ export default function AddStaff() {
       }
 
       if (reusedParentAccount) {
-        setSuccessMessage('Existing parent account linked as staff. They can use the same phone OTP for Staff Login and Parent Login.');
+        setSuccessMessage('Existing parent account linked as staff. They can sign in with their existing school account.');
       } else {
-        setCreatedPassword(password);
+        setSuccessMessage('Staff account created. Share the setup link with the staff member so they can set their password.');
       }
       notifySetupChanged();
     } catch (e: unknown) {
@@ -246,14 +246,14 @@ export default function AddStaff() {
     <div style={{ maxWidth: 820 }}>
       <h1 style={{ fontSize: 24, fontWeight: 800, color: '#1e293b', marginBottom: 8 }}>Add Staff</h1>
       <p style={{ color: '#475569', fontSize: 13, fontWeight: 600, marginBottom: 24 }}>
-        Staff Firebase Auth account is created automatically. No manual Firebase UID is required.
+        Staff accounts are created in Vidya Nexus and completed through the password setup flow.
       </p>
 
       {error && <div style={{ padding: '12px 16px', borderRadius: 10, background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.3)', color: '#fca5a5', fontSize: 13, marginBottom: 20 }}>{error}</div>}
       {setupLocked && <div style={{ padding: '12px 16px', borderRadius: 10, background: 'rgba(245,158,11,0.14)', border: '1px solid rgba(245,158,11,0.34)', color: '#fde68a', fontSize: 13, marginBottom: 20 }}>Complete Classes & Sections before creating staff.</div>}
-      {createdPassword && (
+      {createdSetupLink && (
         <div style={{ padding: '12px 16px', borderRadius: 10, background: 'rgba(34,197,94,0.15)', border: '1px solid rgba(34,197,94,0.3)', color: '#bbf7d0', fontSize: 13, marginBottom: 20 }}>
-          Staff account created. Temporary password: <strong>{createdPassword}</strong>. The first successful login will force the staff member to set a new password before entering the dashboard.
+          Staff account created. Setup link: <strong>{createdSetupLink}</strong>
           <button onClick={() => navigate('/staff')} style={{ marginLeft: 12, border: 'none', background: 'transparent', color: '#bfdbfe', fontWeight: 800, cursor: 'pointer' }}>Back to Staff</button>
         </div>
       )}
@@ -477,7 +477,7 @@ export default function AddStaff() {
             background: 'linear-gradient(135deg, #10b981, #059669)',
             color: '#fff', fontWeight: 600, fontSize: 13,
           }}>
-            {saving ? 'Creating Firebase + Staff…' : 'Create Staff'}
+            {saving ? 'Creating account + staff...' : 'Create Staff'}
           </button>
           <button type="button" onClick={() => navigate('/staff')} style={{
             padding: '10px 24px', borderRadius: 10, border: '1px solid rgba(148,163,184,0.3)',

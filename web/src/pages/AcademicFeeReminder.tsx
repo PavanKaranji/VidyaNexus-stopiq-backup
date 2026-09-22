@@ -2,12 +2,11 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useAuthContext } from '../auth/AuthProvider';
 import LoadingOverlay from '../components/LoadingOverlay';
 import {
-  getPrincipalSetup,
-  getBranchStudents,
   getAcademicFeeEntries,
+  getFeeManagementWorkspace,
   createAcademicFeeEntry,
   updateAcademicFeeEntryStatus,
-} from '../services/dataconnect';
+} from '../services/feeApi';
 import { notifySetupChanged, useSetupRefresh } from '../hooks/useSetupRefresh';
 
 const cardStyle: React.CSSProperties = {
@@ -113,15 +112,12 @@ export default function AcademicFeeReminder() {
     }
     if (!options?.silent) setLoading(true);
     try {
-      const [setup, studentData] = await Promise.all([
-        getPrincipalSetup(user.branchId),
-        getBranchStudents(user.branchId, undefined, 1000),
-      ]);
-      const ay = (setup.academicYears ?? []) as AcademicYear[];
+      const workspace = await getFeeManagementWorkspace(user.branchId, 1000);
+      const ay = (workspace.academicYears ?? []) as AcademicYear[];
       setYears(ay);
-      setClasses((setup.classes ?? []) as SchoolClass[]);
-      setCloseRequiresPaid(Boolean((setup.branchFeeSettings ?? [])[0]?.closeRequiresPaid));
-      setStudents((studentData.students ?? []).map((s: any) => ({
+      setClasses((workspace.classes ?? []) as SchoolClass[]);
+      setCloseRequiresPaid(Boolean((workspace.branchFeeSettings ?? [])[0]?.closeRequiresPaid));
+      setStudents((workspace.students ?? []).map((s) => ({
         id: s.id, name: s.name, classId: s.classId,
         admissionNumber: s.admissionNumber,
       })));
@@ -262,11 +258,11 @@ export default function AcademicFeeReminder() {
     }
   };
 
-  const canAccess = user?.role === 'principal' || user?.role === 'accountant' || user?.role === 'platform_admin';
+  const canAccess = user?.role === 'principal' || user?.role === 'administrator' || user?.role === 'accountant';
   if (!canAccess) {
     return (
       <div style={cardStyle}>
-        <p style={{ color: '#fde68a', margin: 0 }}>Only Principal and Accountant roles can manage fee reminders.</p>
+        <p style={{ color: '#fde68a', margin: 0 }}>Only Principal, Administrator, and Accountant roles can manage fee reminders.</p>
       </div>
     );
   }

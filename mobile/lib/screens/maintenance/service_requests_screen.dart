@@ -25,20 +25,20 @@ class ServiceRequestsScreen extends StatelessWidget {
                   Icon(
                     Icons.build_circle_outlined,
                     size: 64,
-                    color: colorScheme.onSurface.withOpacity(0.3),
+                    color: colorScheme.onSurface.withValues(alpha: 0.3),
                   ),
                   const SizedBox(height: 16),
                   Text(
                     'No service requests',
                     style: textTheme.bodyLarge?.copyWith(
-                      color: colorScheme.onSurface.withOpacity(0.5),
+                      color: colorScheme.onSurface.withValues(alpha: 0.5),
                     ),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     'Service requests will appear here',
                     style: textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.onSurface.withOpacity(0.4),
+                      color: colorScheme.onSurface.withValues(alpha: 0.4),
                     ),
                   ),
                 ],
@@ -71,7 +71,7 @@ class ServiceRequestsScreen extends StatelessWidget {
                                     child: Text(
                                       'Empty',
                                       style: textTheme.bodySmall?.copyWith(
-                                        color: colorScheme.onSurface.withOpacity(0.4),
+                                        color: colorScheme.onSurface.withValues(alpha: 0.4),
                                       ),
                                     ),
                                   ),

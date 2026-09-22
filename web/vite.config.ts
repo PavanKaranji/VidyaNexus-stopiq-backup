@@ -1,11 +1,17 @@
-import path from 'node:path';
-import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
+
 
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react()],
   base: '/',
+  server: {
+    hmr: false,
+    watch: {
+      ignored: ['**/*'],
+    },
+  },
   build: {
     outDir: 'dist',
     assetsDir: 'assets',
@@ -16,11 +22,11 @@ export default defineConfig({
     },
   },
   optimizeDeps: {
+    noDiscovery: true,
+    include: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime', 'react/jsx-dev-runtime', 'react-router', 'react-router-dom', 'cookie', 'set-cookie-parser'],
     exclude: ['lucide-react'],
   },
   resolve: {
-    alias: {
-      '@vidyanexus/dataconnect': path.resolve(__dirname, 'src/dataconnect-sdk'),
-    },
+    dedupe: ['react', 'react-dom', 'react-router', 'react-router-dom'],
   },
 });

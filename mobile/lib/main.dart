@@ -1,12 +1,8 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
-import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:provider/provider.dart';
-import 'firebase_options.dart';
 
 import 'core/constants/app_constants.dart';
 import 'providers/auth_controller.dart';
@@ -27,7 +23,6 @@ import 'widgets/app_toast.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await _initializeFirebase();
 
   await Hive.initFlutter();
 
@@ -40,55 +35,6 @@ Future<void> main() async {
   runApp(VidyaNexusApp(controller: controller));
 }
 
-Future<void> _initializeFirebase() async {
-  if (Firebase.apps.isNotEmpty) {
-    return;
-  }
-
-  try {
-    try {
-      await Firebase.initializeApp(
-        options: DefaultFirebaseOptions.currentPlatform,
-      );
-    } on UnsupportedError catch (error) {
-      debugPrint(
-        'FlutterFire Dart options are not configured; '
-        'falling back to native Firebase config. $error',
-      );
-      await Firebase.initializeApp();
-    }
-  } catch (error, stackTrace) {
-    debugPrint('Firebase initialization failed: $error\n$stackTrace');
-    return; // Can't continue without Firebase
-  }
-
-  // ── Firebase App Check ──────────────────────────────────────────────
-  // Debug builds skip App Check by default. Otherwise unregistered debug
-  // tokens cause 403/Too many attempts noise during real OTP testing.
-  const forceDebugAppCheck = bool.fromEnvironment('VN_FORCE_DEBUG_APP_CHECK');
-  if (!kDebugMode || forceDebugAppCheck) {
-    try {
-      await FirebaseAppCheck.instance.activate(
-        providerAndroid:
-            kDebugMode
-                ? const AndroidDebugProvider()
-                : const AndroidPlayIntegrityProvider(),
-        providerApple:
-            kDebugMode
-                ? const AppleDebugProvider()
-                : const AppleDeviceCheckProvider(),
-      );
-      debugPrint('✅ Firebase App Check activated');
-    } catch (error) {
-      debugPrint(
-        '⚠️ Firebase App Check not activated: $error\n'
-        'Auth will still work. Configure Play Integrity/App Check before release enforcement.',
-      );
-    }
-  } else {
-    debugPrint('ℹ️ Firebase App Check skipped for debug OTP testing.');
-  }
-}
 
 class VidyaNexusApp extends StatelessWidget {
   const VidyaNexusApp({super.key, required this.controller});

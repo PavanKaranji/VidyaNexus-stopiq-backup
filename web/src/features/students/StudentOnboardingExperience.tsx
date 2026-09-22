@@ -22,7 +22,7 @@ import {
   type AcademicYearRecord,
   type ClassRecord,
   type StudentRecord,
-} from '../../services/dataconnect';
+} from '../../services/schoolApi';
 import { notifySetupChanged } from '../../hooks/useSetupRefresh';
 import {
   StudentBadge,
@@ -461,7 +461,7 @@ export default function StudentOnboardingExperience() {
         title={isEditing ? 'Edit student details in a calm, guided workflow' : 'Student onboarding that feels calm, guided, and premium'}
         description={isEditing
           ? 'Update core student details, placement, and language selections without dropping into a crowded edit form.'
-          : 'Move through the admission in focused steps, keep the form airy, and review everything before it hits Data Connect.'}
+          : 'Move through the admission in focused steps, keep the form airy, and review everything before it hits the student register.'}
         actions={
           <>
             <StudentButton tone="ghost" onClick={() => navigate('/students')}>

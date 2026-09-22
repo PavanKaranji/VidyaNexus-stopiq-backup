@@ -2,20 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthContext } from '../auth/AuthProvider';
 import LoadingOverlay from '../components/LoadingOverlay';
-import {
-  getPrincipalSetup,
-  getPlatformAdminOrganizations,
-  getBranchStudents,
-  getSchoolSetupProgress,
-  type AcademicYearRecord,
-  type ClassRecord,
-  type FeeConfigRecord,
-  type HolidayRecord,
-  type EventRecord,
-  type OrganizationRecord,
-  type StudentRecord,
-  type SetupProgressData,
-} from '../services/dataconnect';
+import {getSchoolSetupProgress, type SetupProgressData} from '../services/schoolApi';
+import {getPlatformOrganizations, type PlatformOrganization} from '../services/neonApi';
+import {getDashboard, type DashboardData} from '../services/dashboardApi';
 import { computeSetupProgress } from '../services/setupProgress';
 import { SETUP_REFRESH_EVENT } from '../hooks/useSetupRefresh';
 import {
@@ -43,7 +32,7 @@ type CalendarStreamItem = {
   kind: 'Event' | 'Holiday';
 };
 
-function buildUpcomingCalendar(events: EventRecord[], holidays: HolidayRecord[]) {
+function buildUpcomingCalendar(events: DashboardData['events'], holidays: DashboardData['holidays']) {
   const today = new Date(new Date().toISOString().split('T')[0]);
   const items: CalendarStreamItem[] = [
     ...events.map((event) => ({
@@ -152,13 +141,13 @@ export default function DashboardHome() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
-  const [organizations, setOrganizations] = useState<OrganizationRecord[]>([]);
-  const [academicYears, setAcademicYears] = useState<AcademicYearRecord[]>([]);
-  const [classes, setClasses] = useState<ClassRecord[]>([]);
-  const [feeConfigs, setFeeConfigs] = useState<FeeConfigRecord[]>([]);
-  const [holidays, setHolidays] = useState<HolidayRecord[]>([]);
-  const [events, setEvents] = useState<EventRecord[]>([]);
-  const [students, setStudents] = useState<StudentRecord[]>([]);
+  const [organizations, setOrganizations] = useState<PlatformOrganization[]>([]);
+  const [academicYears, setAcademicYears] = useState<DashboardData['academicYears']>([]);
+  const [classes, setClasses] = useState<DashboardData['classes']>([]);
+  const [feeConfigs, setFeeConfigs] = useState<DashboardData['feeConfigs']>([]);
+  const [holidays, setHolidays] = useState<DashboardData['holidays']>([]);
+  const [events, setEvents] = useState<DashboardData['events']>([]);
+  const [studentCounts, setStudentCounts] = useState<DashboardData['studentCounts']>([]);
   const [setupProgress, setSetupProgress] = useState<SetupProgressData | null>(null);
   const userRole = user?.role;
   const branchId = user?.branchId;
@@ -171,12 +160,11 @@ export default function DashboardHome() {
     }
     try {
       if (userRole === 'platform_admin') {
-        const data = await getPlatformAdminOrganizations();
+        const data = await getPlatformOrganizations();
         setOrganizations(data.organizations);
       } else if (branchId) {
-        const [setupData, studentData, setupProgressData] = await Promise.all([
-          getPrincipalSetup(branchId),
-          getBranchStudents(branchId, undefined, 1200),
+        const [setupData, setupProgressData] = await Promise.all([
+          getDashboard(branchId),
           getSchoolSetupProgress(branchId),
         ]);
         setAcademicYears(setupData.academicYears);
@@ -184,7 +172,7 @@ export default function DashboardHome() {
         setFeeConfigs(setupData.feeConfigs);
         setHolidays(setupData.holidays);
         setEvents(setupData.events);
-        setStudents(studentData.students);
+        setStudentCounts(setupData.studentCounts);
         setSetupProgress(setupProgressData);
       }
       setErrorMessage('');
@@ -233,10 +221,10 @@ export default function DashboardHome() {
   const upcomingCalendar = useMemo(() => buildUpcomingCalendar(events, holidays), [events, holidays]);
 
   const currentYearStudentsCount = useMemo(() => {
-    if (!activeYear) return students.length;
-    const activeClasses = new Set(classes.filter((c) => c.academicYearId === activeYear.id).map((c) => c.id));
-    return students.filter((s) => activeClasses.has(s.classId)).length;
-  }, [students, classes, activeYear]);
+    const activeClasses = new Set(classes.filter((c) => c.academicYearId === activeYear?.id).map((c) => c.id));
+    return studentCounts.reduce((sum, entry) =>
+      sum + (!activeYear || activeClasses.has(entry.classId) ? entry.count : 0), 0);
+  }, [studentCounts, classes, activeYear]);
 
   const currentYearClassesCount = useMemo(() => {
     const scopedClasses = activeYear

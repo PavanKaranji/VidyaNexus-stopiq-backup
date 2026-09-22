@@ -78,12 +78,10 @@ class _PhoneAuthScreenState extends State<PhoneAuthScreen> {
       case UserRole.parent:
         Navigator.of(context).pushReplacementNamed('/parentDashboard');
         break;
-      case UserRole.admin:
-        Navigator.of(context).pushReplacementNamed('/principalDashboard');
-        break;
       case UserRole.accountant:
+      case UserRole.administrator:
       case UserRole.maintenance:
-        Navigator.of(context).pushReplacementNamed('/nonTeachingDashboard');
+        Navigator.of(context).pushReplacementNamed('/login');
         break;
       case UserRole.librarian:
         Navigator.of(context).pushReplacementNamed('/libraryDashboard');

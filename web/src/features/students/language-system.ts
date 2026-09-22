@@ -5,7 +5,7 @@ import type {
   LanguageOptionRecord,
   SchoolSyllabusConfigRecord,
   StudentLanguageSelectionRecord,
-} from '../../services/dataconnect';
+} from '../../services/schoolApi';
 
 export type LanguageSlot = 'first' | 'second' | 'third';
 export type SupportedBoardKey = 'cbse' | 'icse' | 'igcse' | 'karnataka-state';

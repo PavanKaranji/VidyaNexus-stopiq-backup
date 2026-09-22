@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthContext } from '../auth/AuthProvider';
+import { carryForwardTotal } from '../features/fees/carryForwardReport';
 import LoadingOverlay from '../components/LoadingOverlay';
 import StudentFeeDashboard, { type StudentFeeDashboardRow } from '../features/fees/components/StudentFeeDashboard';
 import {
@@ -12,31 +13,38 @@ import {
 } from '../features/fees/feeSync';
 import {
   type AcademicFeeEntryRecord,
+  confirmFeePaymentSubmission,
   createAcademicFeeEntry,
   createFeeComponent,
   createFeeGradeMapping,
   createFeeInstallment,
   createFeeReminder,
   createFeeStructure,
-  createNotification,
   createNonAcademicFeeAssignment,
   createNonAcademicFeeItem,
   createStudentFeeAssignment,
+  fetchFeePaymentSubmissionScreenshot,
+  generateFeeOpeningBalances,
   getAcademicFeeEntries,
   getFeeManagementWorkspace,
   markFeeReceiptDownloaded,
   recordFeePayment,
-  updateAcademicFeeEntryStatus,
-  updateNonAcademicFeeAssignmentStatus,
+  rejectFeePaymentSubmission,
+  listFeePaymentSubmissions,
+  type FeeOpeningBalanceRunReport,
+  type FeeOpeningBalanceRunStatus,
+  type FeePaymentSubmissionRecord,
+  type FeePaymentSubmissionStatus,
   type FeeManagementWorkspace,
-} from '../services/dataconnect';
+} from '../services/feeApi';
 import { notifySetupChanged, useSetupRefresh } from '../hooks/useSetupRefresh';
 import { downloadReceiptPdf } from '../features/fees/receiptPdf';
 
 type ReminderTarget = 'student' | 'class' | 'all_pending';
-type FeeTab = 'collect' | 'config';
+type FeeTab = 'collect' | 'config' | 'proofs' | 'carry-forward';
 type NonAcademicTarget = 'student' | 'class' | 'selection';
 type CollectionScope = 'academic' | 'non_academic' | 'any';
+type CarryForwardMode = 'student' | 'bulk_branch';
 type AcademicRangeForm = {
   id: string;
   gradeFrom: number;
@@ -120,6 +128,24 @@ const secondaryButtonStyle: React.CSSProperties = {
 
 function formatCurrency(amount: number) {
   return amount.toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
+}
+
+function formatDateTime(value?: string | null) {
+  if (!value) return 'Not recorded';
+  return new Date(value).toLocaleString('en-IN');
+}
+
+function statusColor(status: string) {
+  switch (status) {
+    case 'confirmed':
+      return '#86efac';
+    case 'rejected':
+      return '#fca5a5';
+    case 'pending':
+      return '#fde68a';
+    default:
+      return '#cbd5e1';
+  }
 }
 
 function todayIso() {
@@ -218,6 +244,32 @@ function formatCollectionDueLabel(item: SettledFeeItem, index: number) {
 
 const FEE_ROWS_PAGE_SIZE = 20;
 
+const CARRY_FORWARD_STATUSES: FeeOpeningBalanceRunStatus[] = [
+  'processed_opening_balance',
+  'processed_prior_credit',
+  'skipped_zero_balance',
+  'skipped_not_enrolled',
+  'blocked_dispute',
+  'already_carried_forward',
+  'error',
+];
+
+const CARRY_FORWARD_STATUS_LABELS: Record<FeeOpeningBalanceRunStatus, string> = {
+  processed_opening_balance: 'Opening balances',
+  processed_prior_credit: 'Prior credits',
+  skipped_zero_balance: 'Zero balances skipped',
+  skipped_not_enrolled: 'Not enrolled skipped',
+  blocked_dispute: 'Blocked by dispute',
+  already_carried_forward: 'Already carried forward',
+  error: 'Errors',
+};
+
+function academicYearTime(value?: string | null) {
+  if (!value) return 0;
+  const time = new Date(value).getTime();
+  return Number.isFinite(time) ? time : 0;
+}
+
 export default function FeeStructureConfig() {
   const { user } = useAuthContext();
   const navigate = useNavigate();
@@ -233,8 +285,24 @@ export default function FeeStructureConfig() {
   const [activeTab, setActiveTab] = useState<FeeTab>(() =>
     typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab') === 'config'
       ? 'config'
-      : 'collect',
+      : typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab') === 'proofs'
+        ? 'proofs'
+        : typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab') === 'carry-forward'
+          ? 'carry-forward'
+          : 'collect',
   );
+  const [paymentSubmissions, setPaymentSubmissions] = useState<FeePaymentSubmissionRecord[]>([]);
+  const [proofLoading, setProofLoading] = useState(false);
+  const [proofFilterStatus, setProofFilterStatus] = useState<'pending_rejected' | 'all'>('pending_rejected');
+  const [reviewReasons, setReviewReasons] = useState<Record<string, string>>({});
+  const [carryForwardForm, setCarryForwardForm] = useState({
+    sourceAcademicYearId: '',
+    targetAcademicYearId: '',
+    mode: 'student' as CarryForwardMode,
+    studentId: '',
+  });
+  const [carryForwardReport, setCarryForwardReport] = useState<FeeOpeningBalanceRunReport | null>(null);
+  const [carryForwardRunId, setCarryForwardRunId] = useState('');
 
   const [academicFeeForm, setAcademicFeeForm] = useState({
     name: '',
@@ -280,16 +348,28 @@ export default function FeeStructureConfig() {
   });
   const [feeRowsPage, setFeeRowsPage] = useState(1);
 
-  const canManageFees = ['principal', 'accountant', 'platform_admin'].includes(user?.role ?? '');
+  const canManageFees = ['principal', 'administrator', 'accountant'].includes(user?.role ?? '');
+  const canRunCarryForward = user?.role === 'principal';
 
   const selectTab = (tab: FeeTab) => {
+    if (tab === 'carry-forward' && !canRunCarryForward) return;
     setActiveTab(tab);
-    navigate(tab === 'config' ? '/fees/config?tab=config' : '/fees/config', { replace: true });
+    navigate(
+      tab === 'config'
+        ? '/fees/config?tab=config'
+        : tab === 'proofs'
+          ? '/fees/config?tab=proofs'
+          : tab === 'carry-forward'
+            ? '/fees/config?tab=carry-forward'
+            : '/fees/config',
+      { replace: true },
+    );
     setMessage('');
   };
 
   const loadData = useCallback(async (options?: { silent?: boolean }) => {
-    if (!user?.branchId) return null;
+    if (!user) return null;
+    if (!user.branchId) return null;
     if (!options?.silent) setLoading(true);
     try {
       const feeData = await getFeeManagementWorkspace(user.branchId);
@@ -318,7 +398,7 @@ export default function FeeStructureConfig() {
     } finally {
       if (!options?.silent) setLoading(false);
     }
-  }, [collectionAcademicYearId, user?.branchId]);
+  }, [collectionAcademicYearId, user]);
 
   useEffect(() => {
     void loadData();
@@ -367,6 +447,124 @@ export default function FeeStructureConfig() {
     () => (workspace?.classes ?? []).filter((schoolClass) => schoolClass.academicYearId === currentAcademicYearId),
     [currentAcademicYearId, workspace?.classes],
   );
+  const sortedAcademicYears = useMemo(
+    () => [...(workspace?.academicYears ?? [])].sort((left, right) =>
+      academicYearTime(left.startDate || left.endDate) - academicYearTime(right.startDate || right.endDate) ||
+      left.name.localeCompare(right.name),
+    ),
+    [workspace?.academicYears],
+  );
+  const selectedCarrySourceYear = useMemo(
+    () => sortedAcademicYears.find((year) => year.id === carryForwardForm.sourceAcademicYearId) ?? null,
+    [carryForwardForm.sourceAcademicYearId, sortedAcademicYears],
+  );
+  const carryForwardTargetYears = useMemo(
+    () => sortedAcademicYears.filter((year) => {
+      if (!selectedCarrySourceYear) return true;
+      if (year.id === selectedCarrySourceYear.id) return false;
+      const sourceEnd = academicYearTime(selectedCarrySourceYear.endDate || selectedCarrySourceYear.startDate);
+      const targetStart = academicYearTime(year.startDate || year.endDate);
+      return sourceEnd === 0 || targetStart === 0 || targetStart > sourceEnd;
+    }),
+    [selectedCarrySourceYear, sortedAcademicYears],
+  );
+  const carryForwardStudents = useMemo(
+    () => (workspace?.students ?? [])
+      .filter((student) => student.schoolClass.academicYearId === carryForwardForm.sourceAcademicYearId)
+      .sort((left, right) => left.name.localeCompare(right.name)),
+    [carryForwardForm.sourceAcademicYearId, workspace?.students],
+  );
+  const carryForwardReportCounts = useMemo(
+    () => CARRY_FORWARD_STATUSES.map((status) => ({
+      status,
+      label: CARRY_FORWARD_STATUS_LABELS[status],
+      count: carryForwardReport?.[status]?.length ?? 0,
+      amount: carryForwardTotal(carryForwardReport, status),
+    })),
+    [carryForwardReport],
+  );
+
+  useEffect(() => {
+    if (!user) return;
+    if (activeTab !== 'carry-forward' || canRunCarryForward) return;
+    selectTab('collect');
+  }, [activeTab, canRunCarryForward, user]);
+
+  useEffect(() => {
+    if (sortedAcademicYears.length === 0) return;
+    setCarryForwardForm((previous) => {
+      const sourceStillValid = sortedAcademicYears.some((year) => year.id === previous.sourceAcademicYearId);
+      const activeIndex = sortedAcademicYears.findIndex((year) => year.isActive);
+      const fallbackSource =
+        activeIndex > 0
+          ? sortedAcademicYears[activeIndex - 1]
+          : sortedAcademicYears.length > 1
+            ? sortedAcademicYears[0]
+            : sortedAcademicYears[0];
+      const sourceAcademicYearId = sourceStillValid ? previous.sourceAcademicYearId : fallbackSource.id;
+      const sourceYear = sortedAcademicYears.find((year) => year.id === sourceAcademicYearId) ?? fallbackSource;
+      const sourceEnd = academicYearTime(sourceYear.endDate || sourceYear.startDate);
+      const targetStillValid =
+        previous.targetAcademicYearId &&
+        sortedAcademicYears.some((year) => {
+          if (year.id !== previous.targetAcademicYearId || year.id === sourceAcademicYearId) return false;
+          const targetStart = academicYearTime(year.startDate || year.endDate);
+          return sourceEnd === 0 || targetStart === 0 || targetStart > sourceEnd;
+        });
+      const fallbackTarget =
+        sortedAcademicYears.find((year) => {
+          if (year.id === sourceAcademicYearId) return false;
+          const targetStart = academicYearTime(year.startDate || year.endDate);
+          return sourceEnd === 0 || targetStart === 0 || targetStart > sourceEnd;
+        }) ??
+        sortedAcademicYears.find((year) => year.id !== sourceAcademicYearId) ??
+        null;
+
+      return {
+        ...previous,
+        sourceAcademicYearId,
+        targetAcademicYearId: targetStillValid ? previous.targetAcademicYearId : fallbackTarget?.id ?? '',
+      };
+    });
+  }, [sortedAcademicYears]);
+
+  useEffect(() => {
+    if (carryForwardForm.mode !== 'student') return;
+    setCarryForwardForm((previous) => {
+      if (carryForwardStudents.some((student) => student.id === previous.studentId)) return previous;
+      return {
+        ...previous,
+        studentId: carryForwardStudents[0]?.id ?? '',
+      };
+    });
+  }, [carryForwardForm.mode, carryForwardStudents]);
+
+  const loadPaymentSubmissions = useCallback(async (options?: { silent?: boolean }) => {
+    if (!user) return;
+    if (!user.branchId) return;
+    if (!options?.silent) setProofLoading(true);
+    try {
+      const statuses: FeePaymentSubmissionStatus[] = proofFilterStatus === 'all'
+        ? ['pending', 'rejected', 'confirmed']
+        : ['pending', 'rejected'];
+      const result = await listFeePaymentSubmissions({
+        branchId: user.branchId,
+        academicYearId: currentAcademicYearId || undefined,
+        statuses,
+      });
+      setPaymentSubmissions(result.feePaymentSubmissions);
+    } catch (error) {
+      console.error(error);
+      setMessage('Could not load payment proof submissions.');
+    } finally {
+      if (!options?.silent) setProofLoading(false);
+    }
+  }, [currentAcademicYearId, proofFilterStatus, user]);
+
+  useEffect(() => {
+    if (!currentAcademicYearId) return;
+    void loadPaymentSubmissions({ silent: true });
+  }, [currentAcademicYearId, loadPaymentSubmissions]);
 
   const filteredStudents = useMemo(() => {
     const search = studentSearch.trim().toLowerCase();
@@ -497,6 +695,23 @@ export default function FeeStructureConfig() {
     [paymentForm.feeItemKey, pendingItemsForSelectedStudent],
   );
 
+  const studentNameById = useMemo(
+    () => new Map((workspace?.students ?? []).map((student) => [student.id, student.name])),
+    [workspace?.students],
+  );
+
+  const submissionDueLabel = useCallback((submission: FeePaymentSubmissionRecord) => {
+    if (submission.academicFeeEntryId) {
+      const entry = academicFeeEntries.find((item) => item.id === submission.academicFeeEntryId);
+      if (entry) return entry.name;
+    }
+    if (submission.nonAcademicFeeAssignmentId) {
+      const assignment = workspace?.nonAcademicFeeAssignments.find((item) => item.id === submission.nonAcademicFeeAssignmentId);
+      if (assignment) return assignment.nonAcademicFeeItem.title;
+    }
+    return submission.feeCategory === 'NON_ACADEMIC' ? 'Non-academic fee' : 'Academic fee';
+  }, [academicFeeEntries, workspace?.nonAcademicFeeAssignments]);
+
   useEffect(() => {
     if (!paymentForm.studentId) return;
     const nextSelectedItem = pendingItemsForSelectedStudent.find((item) => settledItemKey(item) === paymentForm.feeItemKey)
@@ -536,68 +751,6 @@ export default function FeeStructureConfig() {
     if (currentAcademicYearClasses.some((schoolClass) => schoolClass.id === selectedClassId)) return;
     setSelectedClassId('all');
   }, [currentAcademicYearClasses, selectedClassId]);
-
-  const syncStudentFeeStatuses = useCallback(
-    async (
-      studentId: string,
-      latestWorkspace: FeeManagementWorkspace,
-      latestAcademicFeeEntries: AcademicFeeEntryRecord[],
-      paymentDate: string,
-    ) => {
-      const refreshedItems = buildSettledFeeItems({
-        workspace: latestWorkspace,
-        academicFeeEntries: latestAcademicFeeEntries,
-        studentId,
-      });
-
-      await Promise.all(
-        refreshedItems.map(async (item) => {
-          const statusNote =
-            item.feeStatus === 'paid'
-              ? 'Fully settled after recorded collection. Reminder closed automatically.'
-              : item.feeStatus === 'partially_paid'
-                ? 'Partially settled after recorded collection. Reminder stays active.'
-                : 'Pending collection. Reminder stays active.';
-
-          if (item.kind === 'academic') {
-            const existing = latestAcademicFeeEntries.find((entry) => entry.id === item.id);
-            if (!existing) return;
-            if (
-              String(existing.status ?? '').toLowerCase() === item.feeStatus &&
-              Boolean(existing.paidDate) === (item.feeStatus === 'paid')
-            ) {
-              return;
-            }
-            await updateAcademicFeeEntryStatus({
-              academicFeeEntryId: item.id,
-              status: item.feeStatus,
-              paidDate: item.feeStatus === 'paid' ? paymentDate : null,
-              statusNote,
-              closedAt: null,
-            });
-            return;
-          }
-
-          const existing = latestWorkspace.nonAcademicFeeAssignments.find((assignment) => assignment.id === item.id);
-          if (!existing) return;
-          if (
-            String(existing.status ?? '').toLowerCase() === item.feeStatus &&
-            Boolean(existing.paidDate) === (item.feeStatus === 'paid')
-          ) {
-            return;
-          }
-          await updateNonAcademicFeeAssignmentStatus({
-            nonAcademicFeeAssignmentId: item.id,
-            status: item.feeStatus,
-            paidDate: item.feeStatus === 'paid' ? paymentDate : null,
-            statusNote,
-            closedAt: null,
-          });
-        }),
-      );
-    },
-    [],
-  );
 
   const updateAcademicRange = (id: string, field: keyof AcademicRangeForm, value: string) => {
     setAcademicFeeForm((previous) => ({
@@ -767,6 +920,7 @@ export default function FeeStructureConfig() {
             branchId,
             name: structureName,
             academicYearId,
+            feeCategory: 'ACADEMIC',
           })).feeStructure_insert.id;
 
       const optimisticStructure = existingStructure ?? {
@@ -775,6 +929,7 @@ export default function FeeStructureConfig() {
         branchId,
         name: structureName,
         academicYearId,
+        feeCategory: 'ACADEMIC',
         isActive: true,
         createdAt: new Date().toISOString(),
         ...(academicYearRecord
@@ -874,7 +1029,7 @@ export default function FeeStructureConfig() {
 
       await runInChunks(
         matchingStudents.map(({ student, range }) => async () => {
-          if (!existingAssignments.has(student.id)) {
+          if (configuredTerms.length === 0 && !existingAssignments.has(student.id)) {
             const createdAssignment = await createStudentFeeAssignment({
               studentId: student.id,
               feeStructureId,
@@ -938,6 +1093,9 @@ export default function FeeStructureConfig() {
                 createdBy,
                 createdAt: new Date().toISOString(),
                 updatedAt: new Date().toISOString(),
+                ledgerBalance: allocations[index],
+                ledgerChargedAmount: allocations[index],
+                ledgerPaidAmount: 0,
                 academicYear: academicYearRecord ? { id: academicYearRecord.id, name: academicYearRecord.name } : { id: academicYearId, name: '' },
                 student: {
                   id: student.id,
@@ -948,6 +1106,7 @@ export default function FeeStructureConfig() {
                     id: student.schoolClass.id,
                     grade: student.schoolClass.grade,
                     section: student.schoolClass.section,
+                    academicYearId: student.schoolClass.academicYearId,
                   },
                 },
                 creator: {
@@ -1091,6 +1250,7 @@ export default function FeeStructureConfig() {
         createNonAcademicFeeAssignment({
           studentId: student.id,
           nonAcademicFeeItemId: feeItemId,
+          academicYearId: currentAcademicYearId,
           totalAmount: amount,
           assignedDate: todayIso(),
           status: 'pending',
@@ -1150,15 +1310,15 @@ export default function FeeStructureConfig() {
     setMessage('');
     try {
       const student = workspace.students.find((entry) => entry.id === paymentForm.studentId) ?? null;
-      const parentUserId = student?.parent?.id ?? null;
       await recordFeePayment({
         studentId: paymentForm.studentId,
+        academicYearId: currentAcademicYearId,
         amountPaid: amount,
         paymentDate: paymentForm.paymentDate,
         paymentMode: paymentForm.paymentMode,
         reference: encodeFeePaymentReference(selectedItem, paymentForm.reference),
         feeTitle: selectedItem.title,
-        feeCategory: selectedItem.kind,
+        feeCategory: selectedItem.kind === 'non_academic' ? 'NON_ACADEMIC' : 'ACADEMIC',
         subtotalAmount: selectedItem.amount,
         discountAmount: Math.max(selectedItem.amount - selectedItem.balanceAmount - selectedItem.paidAmount, 0),
         balanceAfterPayment: roundCurrency(selectedItem.balanceAmount - amount),
@@ -1170,37 +1330,9 @@ export default function FeeStructureConfig() {
           admissionNumber: student?.admissionNumber ?? '',
           classLabel: student?.schoolClass ? `Grade ${student.schoolClass.grade}-${student.schoolClass.section}` : '',
         }),
-        gatewayProvider: paymentForm.paymentMode.toLowerCase() === 'upi' ? 'upi' : 'offline',
-        gatewayStatus: paymentForm.paymentMode.toLowerCase() === 'upi' ? 'pending' : 'not_applicable',
       });
-      if (parentUserId) {
-        await createNotification({
-          userId: parentUserId,
-          title: 'Fee receipt ready',
-          message: `Receipt for ${formatCurrency(amount)} paid towards ${selectedItem.title} is ready to download.`,
-          type: 'fee_receipt',
-          studentId: paymentForm.studentId,
-          clickAction: 'fee_receipts',
-          metadata: JSON.stringify({
-            itemId: selectedItem.id,
-            itemKind: selectedItem.kind,
-            amount,
-          }),
-        }).catch((error) => {
-          console.warn('Fee receipt notification skipped:', error);
-        });
-      }
-      const refreshed = await loadData({ silent: true });
-      if (refreshed) {
-        await syncStudentFeeStatuses(
-          paymentForm.studentId,
-          refreshed.workspace,
-          refreshed.academicFeeEntries,
-          paymentForm.paymentDate,
-        );
-        await loadData({ silent: true });
-      }
-      setMessage(`Recorded ${formatCurrency(amount)} against ${selectedItem.title}. Dashboard and reminder status are now refreshed.`);
+      await loadData({ silent: true });
+      setMessage(`Recorded ${formatCurrency(amount)} against ${selectedItem.title}. Dashboard and reminders are now refreshed from the fee ledger.`);
       setCollectionDialog({ open: false, studentId: '' });
       setPaymentForm({
         studentId: '',
@@ -1214,6 +1346,108 @@ export default function FeeStructureConfig() {
     } catch (error) {
       console.error(error);
       setMessage('Could not record payment.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleConfirmPaymentProof = async (submissionId: string) => {
+    setSaving(true);
+    setMessage('');
+    try {
+      const result = await confirmFeePaymentSubmission(submissionId);
+      await Promise.all([
+        loadData({ silent: true }),
+        loadPaymentSubmissions({ silent: true }),
+      ]);
+      setMessage(
+        result.status === 'already_confirmed'
+          ? 'This payment proof was already confirmed; no duplicate ledger entry was created.'
+          : `Payment proof confirmed. Ledger entry ${result.feeLedgerEntry?.id ?? 'created'} is now posted.`,
+      );
+    } catch (error) {
+      console.error(error);
+      setMessage(error instanceof Error ? error.message : 'Could not confirm payment proof.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleRejectPaymentProof = async (submissionId: string) => {
+    const reason = (reviewReasons[submissionId] ?? '').trim();
+    if (!reason) {
+      setMessage('Enter a rejection reason before rejecting the submission.');
+      return;
+    }
+    setSaving(true);
+    setMessage('');
+    try {
+      await rejectFeePaymentSubmission(submissionId, reason);
+      setReviewReasons((previous) => ({ ...previous, [submissionId]: '' }));
+      await loadPaymentSubmissions({ silent: true });
+      setMessage('Payment proof rejected. The parent can see the reason and submit a corrected proof.');
+    } catch (error) {
+      console.error(error);
+      setMessage(error instanceof Error ? error.message : 'Could not reject payment proof.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleOpenPaymentProofScreenshot = async (submissionId: string) => {
+    try {
+      const blob = await fetchFeePaymentSubmissionScreenshot(submissionId);
+      const url = URL.createObjectURL(blob);
+      window.open(url, '_blank', 'noopener,noreferrer');
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (error) {
+      console.error(error);
+      setMessage(error instanceof Error ? error.message : 'Could not open the payment screenshot.');
+    }
+  };
+
+  const handleGenerateOpeningBalances = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!canRunCarryForward) {
+      setMessage('Only the branch principal can generate opening balances.');
+      return;
+    }
+    if (!carryForwardForm.sourceAcademicYearId || !carryForwardForm.targetAcademicYearId) {
+      setMessage('Select both source and target academic years.');
+      return;
+    }
+    if (carryForwardForm.sourceAcademicYearId === carryForwardForm.targetAcademicYearId) {
+      setMessage('Source and target academic years must be different.');
+      return;
+    }
+    if (carryForwardForm.mode === 'student' && !carryForwardForm.studentId) {
+      setMessage('Select a student for single-student carry-forward.');
+      return;
+    }
+
+    setSaving(true);
+    setCarryForwardReport(null);
+    setCarryForwardRunId('');
+    setMessage('');
+    try {
+      const result = await generateFeeOpeningBalances({
+        sourceAcademicYearId: carryForwardForm.sourceAcademicYearId,
+        targetAcademicYearId: carryForwardForm.targetAcademicYearId,
+        mode: carryForwardForm.mode,
+        studentId: carryForwardForm.mode === 'student' ? carryForwardForm.studentId : null,
+      });
+      setCarryForwardRunId(result.feeCarryForwardRun_insert.id);
+      setCarryForwardReport(result.report);
+      await loadData({ silent: true });
+      const processed =
+        (result.report.processed_opening_balance?.length ?? 0) +
+        (result.report.processed_prior_credit?.length ?? 0);
+      setMessage(
+        `Carry-forward run completed. ${processed} opening ledger entr${processed === 1 ? 'y was' : 'ies were'} created or confirmed.`,
+      );
+    } catch (error) {
+      console.error(error);
+      setMessage(error instanceof Error ? error.message : 'Could not generate opening balances.');
     } finally {
       setSaving(false);
     }
@@ -1251,20 +1485,6 @@ export default function FeeStructureConfig() {
     try {
       downloadReceiptPdf(receipt);
       await markFeeReceiptDownloaded(receipt.id);
-      const parentUserId = workspace?.students.find((student) => student.id === receipt.studentId)?.parent?.id ?? null;
-      if (parentUserId) {
-        await createNotification({
-          userId: parentUserId,
-          title: 'Fee receipt downloaded',
-          message: `${receipt.receiptNumber} was downloaded from the school fee dashboard.`,
-          type: 'fee_receipt_downloaded',
-          studentId: receipt.studentId,
-          clickAction: 'fee_receipts',
-          metadata: JSON.stringify({ receiptId: receipt.id, receiptNumber: receipt.receiptNumber }),
-        }).catch((error) => {
-          console.warn('Receipt download notification skipped:', error);
-        });
-      }
       await loadData({ silent: true });
       setMessage(`Downloaded receipt ${receipt.receiptNumber}.`);
     } catch (error) {
@@ -1346,11 +1566,11 @@ export default function FeeStructureConfig() {
     }
   };
 
-  if (!canManageFees && user?.role !== 'parent') {
+  if (!canManageFees) {
     return (
       <section style={cardStyle}>
         <h1 style={{ color: '#f8fafc', marginTop: 0 }}>Fees</h1>
-        <p style={{ color: '#cbd5e1' }}>Fees are restricted to Principal and Accountant roles. Parents can view fee summaries in the parent app.</p>
+        <p style={{ color: '#cbd5e1' }}>Fees are restricted to Principal, Administrator, and Accountant roles.</p>
       </section>
     );
   }
@@ -1364,7 +1584,7 @@ export default function FeeStructureConfig() {
           <p style={{ margin: 0, color: '#60a5fa', fontSize: 12, fontWeight: 900, letterSpacing: 1, textTransform: 'uppercase' }}>Financial system</p>
           <h1 style={{ margin: '4px 0 0', color: '#1e293b', fontSize: 28, fontWeight: 900 }}>Fee Management</h1>
           <p style={{ margin: '8px 0 0', color: '#475569', fontSize: 13, fontWeight: 600, maxWidth: 760 }}>
-            Configure term-wise fee structures, collect against specific due items, and send reminders that stay in sync with live pending balances.
+            Configure term-wise fee structures, collect against specific due items, review parent payment proofs, and send reminders that stay in sync with live pending balances.
           </p>
         </div>
         {activeTab === 'config' && (
@@ -1377,7 +1597,11 @@ export default function FeeStructureConfig() {
       <section style={{ ...cardStyle, padding: 8, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         {[
           ['collect', 'Collect Fee', 'Live totals, term dues, payment history, reminders'] as const,
+          ['proofs', 'Payment Proofs', 'Review parent UPI screenshot submissions'] as const,
           ['config', 'Config Fee', 'Create grade-mapped term structures and assign them'] as const,
+          ...(canRunCarryForward
+            ? [['carry-forward', 'Carry Forward', 'Generate next-year opening balances'] as const]
+            : []),
         ].map(([tab, label, help]) => (
           <button
             key={tab}
@@ -1405,6 +1629,280 @@ export default function FeeStructureConfig() {
         <div ref={messageRef} style={{ ...cardStyle, borderColor: 'rgba(245, 158, 11, 0.42)', color: '#fde68a' }}>
           {message}
         </div>
+      )}
+
+      {activeTab === 'carry-forward' && (
+        <section style={{ display: 'grid', gap: 16 }}>
+          <section style={cardStyle}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 14, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+              <div>
+                <p style={{ margin: 0, color: '#60a5fa', fontSize: 12, fontWeight: 900, letterSpacing: 1, textTransform: 'uppercase' }}>Principal control</p>
+                <h2 style={{ margin: '4px 0 0', color: '#f8fafc', fontSize: 20 }}>Carry Forward Opening Balances</h2>
+                <p style={{ margin: '6px 0 0', color: '#94a3b8', fontSize: 13, maxWidth: 760 }}>
+                  Generate traceable opening-balance or prior-credit ledger entries for the next academic year without netting them against new charges.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {!canRunCarryForward ? (
+            <section style={{ ...cardStyle, color: '#cbd5e1' }}>
+              Only the branch principal can generate opening balances.
+            </section>
+          ) : (
+            <section style={{ ...cardStyle, display: 'grid', gap: 18 }}>
+              <form onSubmit={handleGenerateOpeningBalances} style={{ display: 'grid', gap: 16 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
+                  <div>
+                    <label style={labelStyle}>Source Academic Year</label>
+                    <select
+                      style={inputStyle}
+                      value={carryForwardForm.sourceAcademicYearId}
+                      onChange={(event) => setCarryForwardForm((previous) => ({
+                        ...previous,
+                        sourceAcademicYearId: event.target.value,
+                        studentId: '',
+                      }))}
+                      disabled={saving}
+                    >
+                      {sortedAcademicYears.length === 0 ? (
+                        <option value="">No academic years available</option>
+                      ) : (
+                        sortedAcademicYears.map((year) => (
+                          <option key={year.id} value={year.id}>
+                            {year.name}{year.isActive ? ' · Active' : ''}
+                          </option>
+                        ))
+                      )}
+                    </select>
+                  </div>
+                  <div>
+                    <label style={labelStyle}>Target Academic Year</label>
+                    <select
+                      style={inputStyle}
+                      value={carryForwardForm.targetAcademicYearId}
+                      onChange={(event) => setCarryForwardForm((previous) => ({ ...previous, targetAcademicYearId: event.target.value }))}
+                      disabled={saving}
+                    >
+                      {carryForwardTargetYears.length === 0 ? (
+                        <option value="">No later academic year available</option>
+                      ) : (
+                        carryForwardTargetYears.map((year) => (
+                          <option key={year.id} value={year.id}>
+                            {year.name}{year.isActive ? ' · Active' : ''}
+                          </option>
+                        ))
+                      )}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label style={labelStyle}>Mode</label>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    {[
+                      ['student', 'Single Student'] as const,
+                      ['bulk_branch', 'Bulk Branch'] as const,
+                    ].map(([mode, label]) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => setCarryForwardForm((previous) => ({ ...previous, mode, studentId: mode === 'bulk_branch' ? '' : previous.studentId }))}
+                        style={{
+                          ...secondaryButtonStyle,
+                          borderColor: carryForwardForm.mode === mode ? '#60a5fa' : 'rgba(148, 163, 184, 0.28)',
+                          background: carryForwardForm.mode === mode ? 'rgba(37, 99, 235, 0.28)' : secondaryButtonStyle.background,
+                        }}
+                        disabled={saving}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {carryForwardForm.mode === 'student' && (
+                  <div>
+                    <label style={labelStyle}>Student</label>
+                    <select
+                      style={inputStyle}
+                      value={carryForwardForm.studentId}
+                      onChange={(event) => setCarryForwardForm((previous) => ({ ...previous, studentId: event.target.value }))}
+                      disabled={saving || carryForwardStudents.length === 0}
+                    >
+                      {carryForwardStudents.length === 0 ? (
+                        <option value="">No students found in source year</option>
+                      ) : (
+                        carryForwardStudents.map((student) => (
+                          <option key={student.id} value={student.id}>
+                            {student.name} · {student.admissionNumber || 'No admission no.'}
+                          </option>
+                        ))
+                      )}
+                    </select>
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <p style={{ margin: 0, color: '#94a3b8', fontSize: 12, maxWidth: 720 }}>
+                    Students with unresolved disputes are reported separately. Transferred or passed-out students are skipped, and repeated runs reuse the existing carry-forward entry instead of duplicating ledger rows.
+                  </p>
+                  <button
+                    type="submit"
+                    style={{ ...primaryButtonStyle, opacity: saving ? 0.55 : 1 }}
+                    disabled={
+                      saving ||
+                      !carryForwardForm.sourceAcademicYearId ||
+                      !carryForwardForm.targetAcademicYearId ||
+                      (carryForwardForm.mode === 'student' && !carryForwardForm.studentId)
+                    }
+                  >
+                    {saving ? 'Running...' : 'Generate Opening Balances'}
+                  </button>
+                </div>
+              </form>
+
+              {carryForwardReport && (
+                <section style={{ display: 'grid', gap: 14 }}>
+                  <div>
+                    <h3 style={{ margin: 0, color: '#f8fafc', fontSize: 18 }}>Run Report</h3>
+                    <p style={{ margin: '6px 0 0', color: '#94a3b8', fontSize: 12 }}>
+                      Run ID: {carryForwardRunId || 'Not recorded'}
+                    </p>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12 }}>
+                    {carryForwardReportCounts.map((item) => (
+                      <div key={item.status} style={{ padding: 14, borderRadius: 14, background: 'rgba(2, 6, 23, 0.42)', border: '1px solid rgba(148, 163, 184, 0.18)' }}>
+                        <div style={{ color: '#94a3b8', fontSize: 12, fontWeight: 800 }}>{item.label}</div>
+                        <div style={{ color: item.status === 'error' || item.status === 'blocked_dispute' ? '#fca5a5' : '#f8fafc', fontSize: 24, fontWeight: 900, marginTop: 5 }}>
+                          {item.count}
+                        </div>
+                        {item.amount !== null && <div style={{ color: '#cbd5e1', marginTop: 4, fontWeight: 700 }}>
+                          Total: {Math.abs(item.amount).toLocaleString('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 0, maximumFractionDigits: 2 })}{item.status === 'processed_prior_credit' ? ' credit' : ''}
+                        </div>}
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </section>
+          )}
+        </section>
+      )}
+
+      {activeTab === 'proofs' && (
+        <section style={{ display: 'grid', gap: 16 }}>
+          <section style={cardStyle}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 14, alignItems: 'end', flexWrap: 'wrap' }}>
+              <div>
+                <p style={{ margin: 0, color: '#60a5fa', fontSize: 12, fontWeight: 900, letterSpacing: 1, textTransform: 'uppercase' }}>Staff verification</p>
+                <h2 style={{ margin: '4px 0 0', color: '#f8fafc', fontSize: 20 }}>Payment Proof Review Queue</h2>
+                <p style={{ margin: '6px 0 0', color: '#94a3b8', fontSize: 13, maxWidth: 760 }}>
+                  Confirming posts the actual payment ledger entry. Rejected submissions stay visible to parents with your reason in the mobile app.
+                </p>
+              </div>
+              <div style={{ display: 'flex', gap: 10, alignItems: 'end', flexWrap: 'wrap' }}>
+                <div>
+                  <label style={labelStyle}>Queue</label>
+                  <select
+                    style={{ ...inputStyle, width: 190 }}
+                    value={proofFilterStatus}
+                    onChange={(event) => setProofFilterStatus(event.target.value as 'pending_rejected' | 'all')}
+                  >
+                    <option value="pending_rejected">Pending + rejected</option>
+                    <option value="all">All submissions</option>
+                  </select>
+                </div>
+                <button type="button" onClick={() => { void loadPaymentSubmissions(); }} style={secondaryButtonStyle} disabled={proofLoading}>
+                  {proofLoading ? 'Refreshing...' : 'Refresh Queue'}
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section style={{ display: 'grid', gap: 12 }}>
+            {paymentSubmissions.length === 0 ? (
+              <div style={{ ...cardStyle, color: '#cbd5e1' }}>
+                No payment proof submissions match this queue.
+              </div>
+            ) : (
+              paymentSubmissions.map((submission) => (
+                <article
+                  key={submission.id}
+                  style={{
+                    ...cardStyle,
+                    display: 'grid',
+                    gap: 14,
+                    borderColor: submission.status === 'pending'
+                      ? 'rgba(250, 204, 21, 0.38)'
+                      : submission.status === 'rejected'
+                        ? 'rgba(248, 113, 113, 0.38)'
+                        : 'rgba(74, 222, 128, 0.32)',
+                  }}
+                >
+                  <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.3fr) repeat(3, minmax(130px, 0.6fr))', gap: 12, alignItems: 'start' }}>
+                    <div>
+                      <div style={{ color: '#f8fafc', fontSize: 16, fontWeight: 900 }}>
+                        {studentNameById.get(submission.studentId) ?? 'Student'} · {submissionDueLabel(submission)}
+                      </div>
+                      <div style={{ color: '#94a3b8', fontSize: 12, marginTop: 5 }}>
+                        Submitted {formatDateTime(submission.submittedAt)} · UTR {submission.upiTransactionId}
+                      </div>
+                    </div>
+                    <div>
+                      <div style={{ color: '#94a3b8', fontSize: 12, fontWeight: 800 }}>Amount Claimed</div>
+                      <div style={{ color: '#f8fafc', fontWeight: 900, marginTop: 4 }}>{formatCurrency(submission.amountClaimed)}</div>
+                    </div>
+                    <div>
+                      <div style={{ color: '#94a3b8', fontSize: 12, fontWeight: 800 }}>Status</div>
+                      <div style={{ color: statusColor(submission.status), fontWeight: 900, textTransform: 'uppercase', marginTop: 4 }}>
+                        {submission.status}
+                      </div>
+                    </div>
+                    <div>
+                      <div style={{ color: '#94a3b8', fontSize: 12, fontWeight: 800 }}>Reviewed</div>
+                      <div style={{ color: '#e2e8f0', fontWeight: 700, marginTop: 4 }}>{formatDateTime(submission.reviewedAt)}</div>
+                    </div>
+                  </div>
+
+                  {submission.status === 'rejected' && (
+                    <div style={{ padding: 12, borderRadius: 12, background: 'rgba(127, 29, 29, 0.28)', color: '#fecaca', fontSize: 13 }}>
+                      Rejection reason: {submission.rejectionReason || 'No reason recorded'}
+                    </div>
+                  )}
+
+                  <div style={{ display: 'flex', gap: 10, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      onClick={() => { void handleOpenPaymentProofScreenshot(submission.id); }}
+                      style={secondaryButtonStyle}
+                    >
+                      View Screenshot
+                    </button>
+
+                    {canManageFees && submission.status === 'pending' && (
+                      <div style={{ display: 'flex', gap: 10, alignItems: 'center', flex: '1 1 520px', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+                        <input
+                          style={{ ...inputStyle, maxWidth: 360 }}
+                          value={reviewReasons[submission.id] ?? ''}
+                          onChange={(event) => setReviewReasons((previous) => ({ ...previous, [submission.id]: event.target.value }))}
+                          placeholder="Reason required when rejecting"
+                          disabled={saving}
+                        />
+                        <button type="button" onClick={() => { void handleRejectPaymentProof(submission.id); }} style={secondaryButtonStyle} disabled={saving}>
+                          Reject
+                        </button>
+                        <button type="button" onClick={() => { void handleConfirmPaymentProof(submission.id); }} style={primaryButtonStyle} disabled={saving}>
+                          Confirm
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </article>
+              ))
+            )}
+          </section>
+        </section>
       )}
 
       {activeTab === 'collect' && (

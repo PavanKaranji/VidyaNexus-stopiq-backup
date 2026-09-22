@@ -16,14 +16,13 @@ import {
   getPrincipalSetup,
   assignTeacherSubject,
   removeTeacherSubject,
+  requestStaffPasswordSetup,
   type StaffRecord,
-} from '../services/dataconnect';
+} from '../services/schoolApi';
 import { notifySetupChanged, useSetupRefresh } from '../hooks/useSetupRefresh';
 import {
-  createFirebaseStaffAccount,
   defaultDesignationForRole,
   normalizeIndianPhone,
-  temporaryPassword,
 } from '../features/staff/staffAccountUtils';
 
 // ── Design tokens ──
@@ -78,7 +77,7 @@ type DisplayStaffRecord = {
     email: string; 
     phone?: string | null; 
     role: string;
-    teacherSubjectAssignments_on_teacher?: TeacherSubjectAssignmentView[];
+    teacherSubjectAssignments?: TeacherSubjectAssignmentView[];
   };
 };
 
@@ -210,8 +209,8 @@ export default function StaffManagement() {
 
   const [staff, setStaff] = useState<StaffRecord[]>([]);
   const [allUsers, setAllUsers] = useState<Array<{
-    id: string; firebaseUid: string; name: string; email: string; phone?: string | null; role: string; branchId?: string;
-    teacherSubjectAssignments_on_teacher?: TeacherSubjectAssignmentView[];
+    id: string; firebaseUid?: string | null; name: string; email: string; phone?: string | null; role: string; branchId?: string | null;
+    teacherSubjectAssignments?: TeacherSubjectAssignmentView[];
   }>>([]);
   const [subjects, setSubjects] = useState<Array<{id: string; name: string}>>([]);
   const [loading, setLoading] = useState(true);
@@ -252,8 +251,8 @@ export default function StaffManagement() {
         getBranchSubjects(branchId),
         getPrincipalSetup(branchId)
       ]);
-      setStaff(staffData.staff ?? []);
-      setAllUsers((staffData as any).users ?? []);
+      setStaff(staffData.staffMembers ?? []);
+      setAllUsers(staffData.users ?? []);
       
       const activeYearId = setupData.academicYears.find(y => y.isActive)?.id;
 
@@ -321,7 +320,7 @@ export default function StaffManagement() {
           email: entry.email, 
           phone: entry.phone, 
           role: entry.role,
-          teacherSubjectAssignments_on_teacher: dedupeTeacherSubjectAssignments(entry.teacherSubjectAssignments_on_teacher)
+          teacherSubjectAssignments: dedupeTeacherSubjectAssignments(entry.teacherSubjectAssignments)
         },
       }));
 
@@ -335,7 +334,7 @@ export default function StaffManagement() {
         isClassTeacher: entry.isClassTeacher,
         user: {
           ...entry.user,
-          teacherSubjectAssignments_on_teacher: dedupeTeacherSubjectAssignments(fullUser?.teacherSubjectAssignments_on_teacher),
+          teacherSubjectAssignments: dedupeTeacherSubjectAssignments(fullUser?.teacherSubjectAssignments),
         } as any,
       };
     });
@@ -479,10 +478,7 @@ export default function StaffManagement() {
       }
 
       for (const row of preparedRows) {
-        const password = temporaryPassword(row.phone);
-        const firebaseUid = await createFirebaseStaffAccount(row.email, password);
         const createdUser = await createUser({
-          firebaseUid,
           organizationId: user.organizationId,
           branchId: user.branchId,
           name: row.name,
@@ -492,6 +488,7 @@ export default function StaffManagement() {
         });
         await createStaffRecord(createdUser.user_insert.id, row.designation, false);
         await markUserPasswordSetupRequired(createdUser.user_insert.id);
+        await requestStaffPasswordSetup(row.email);
       }
 
       if (errors.length > 0) {
@@ -502,7 +499,7 @@ export default function StaffManagement() {
       } else {
         setBulkUploadMessageType('success');
         setBulkUploadMessage(
-          `Uploaded ${preparedRows.length} staff records. Temporary passwords follow the same rule as single staff creation: Vidya@ + last 4 phone digits.`,
+          `Uploaded ${preparedRows.length} staff records. Password setup links were generated through the Neon auth setup flow.`,
         );
       }
       notifySetupChanged();
@@ -590,12 +587,12 @@ export default function StaffManagement() {
         }
       }
 
-      let updatedSubjects = dedupeTeacherSubjectAssignments(editTarget.user.teacherSubjectAssignments_on_teacher);
+      let updatedSubjects = dedupeTeacherSubjectAssignments(editTarget.user.teacherSubjectAssignments);
 
       // Remove subjects that were marked for removal
       if (editForm.removedSubjectIds.length > 0) {
         for (const subjectId of editForm.removedSubjectIds) {
-          const assignments = (editTarget.user.teacherSubjectAssignments_on_teacher || []).filter(ts => ts.subjectId === subjectId);
+          const assignments = (editTarget.user.teacherSubjectAssignments || []).filter(ts => ts.subjectId === subjectId);
           for (const assignment of assignments) {
             if (!assignment.id) continue;
             try {
@@ -664,7 +661,7 @@ export default function StaffManagement() {
       setAllUsers((current) =>
         current.map((entry) =>
           entry.id === editTarget.userId
-            ? { ...entry, name: nextName, phone: nextPhone, role: nextRole, teacherSubjectAssignments_on_teacher: finalSubjects }
+            ? { ...entry, name: nextName, phone: nextPhone, role: nextRole, teacherSubjectAssignments: finalSubjects }
             : entry,
         ),
       );
@@ -680,7 +677,7 @@ export default function StaffManagement() {
                   name: nextName,
                   phone: nextPhone,
                   role: nextRole,
-                  teacherSubjectAssignments_on_teacher: finalSubjects,
+                  teacherSubjectAssignments: finalSubjects,
                 },
               }
             : entry,
@@ -920,8 +917,8 @@ export default function StaffManagement() {
                     </td>
                     <td style={{ padding: '12px 16px', color: T.textMuted, fontSize: 13 }}>{s.designation || '—'}</td>
                     <td style={{ padding: '12px 16px', color: T.textMuted, fontSize: 13 }}>
-                      {s.user.teacherSubjectAssignments_on_teacher && s.user.teacherSubjectAssignments_on_teacher.length > 0
-                        ? Array.from(new Set(s.user.teacherSubjectAssignments_on_teacher.map(ts => ts.subject.name))).join(', ')
+                      {s.user.teacherSubjectAssignments && s.user.teacherSubjectAssignments.length > 0
+                        ? Array.from(new Set(s.user.teacherSubjectAssignments.map(ts => ts.subject.name))).join(', ')
                         : (s.user.role === 'teacher' ? 'NA' : '—')}
                     </td>
                     <td style={{
@@ -1040,7 +1037,7 @@ export default function StaffManagement() {
                   <>
                     {/* Currently assigned subjects */}
                     {(() => {
-                      const currentSubjects = dedupeTeacherSubjectAssignments(editTarget.user.teacherSubjectAssignments_on_teacher)
+                      const currentSubjects = dedupeTeacherSubjectAssignments(editTarget.user.teacherSubjectAssignments)
                         .filter(ts => !editForm.removedSubjectIds.includes(ts.subjectId));
                       return currentSubjects.length > 0 ? (
                         <div style={{ ...labelStyle, gridColumn: '1 / -1' }}>
@@ -1077,7 +1074,7 @@ export default function StaffManagement() {
                       >
                         <option value="">-- Select Subject --</option>
                         {subjects.filter(s => {
-                          const currentAssigned = dedupeTeacherSubjectAssignments(editTarget.user.teacherSubjectAssignments_on_teacher);
+                          const currentAssigned = dedupeTeacherSubjectAssignments(editTarget.user.teacherSubjectAssignments);
                           const stillAssigned = currentAssigned.filter(ts => !editForm.removedSubjectIds.includes(ts.subjectId));
                           return !stillAssigned.some(ts =>
                             ts.subjectId === s.id ||

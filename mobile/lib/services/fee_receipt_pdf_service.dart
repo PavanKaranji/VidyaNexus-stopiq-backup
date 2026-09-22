@@ -1,41 +1,36 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:intl/intl.dart';
-import 'package:path_provider/path_provider.dart';
+import 'file_download.dart';
 
-import '../dataconnect-sdk/schoolerp.dart';
 
 class FeeReceiptPdfService {
   static final _dateFormat = DateFormat('dd MMM yyyy');
 
-  static Future<File> saveReceipt(GetParentWorkspaceFeeReceipts receipt) async {
-    final directory = await getApplicationDocumentsDirectory();
-    final file = File('${directory.path}/${receipt.receiptNumber}.pdf');
-    await file.writeAsBytes(_buildPdf(receipt), flush: true);
-    return file;
+  static Future<void> saveReceipt(Map<String,dynamic> receipt) async {
+    await saveDownloadedFile('${receipt['receiptNumber']}.pdf',_buildPdf(receipt),mimeType:'application/pdf');
   }
 
-  static Uint8List _buildPdf(GetParentWorkspaceFeeReceipts receipt) {
-    final student = receipt.student;
-    final schoolClass = student.schoolClass;
+  static Uint8List _buildPdf(Map<String,dynamic> receipt) {
+    final student = receipt['student'] as Map;
+    final schoolClass = student['schoolClass'] as Map;
     final rows = <List<String>>[
-      ['Receipt No.', receipt.receiptNumber],
-      ['Student', '${student.name} (${student.admissionNumber ?? 'No admission no.'})'],
-      ['Class', 'Grade ${schoolClass.grade}-${schoolClass.section}'],
-      ['Fee', '${receipt.feeTitle} - ${receipt.feeCategory}'],
-      ['Payment Date', _dateFormat.format(receipt.feePayment.paymentDate)],
-      ['Payment Mode', receipt.paymentMode],
-      ['Reference', receipt.paymentReference ?? receipt.feePayment.reference ?? 'Not provided'],
-      ['Issued On', _dateFormat.format(receipt.issuedAt.toDateTime())],
-      ['Issued By', receipt.issuer.name],
+      ['Receipt No.', receipt['receiptNumber']],
+      ['Student', '${student['name']} (${student['admissionNumber'] ?? 'No admission no.'})'],
+      ['Class', 'Grade ${schoolClass['grade']}-${schoolClass['section']}'],
+      ['Fee', '${receipt['feeTitle']} - ${receipt['feeCategory']}'],
+      ['Payment Date', _dateFormat.format(DateTime.parse(receipt['feePayment']?['paymentDate']??receipt['issuedAt']))],
+      ['Payment Mode', receipt['paymentMode']],
+      ['Reference', receipt['paymentReference'] ?? receipt['feePayment']?['reference'] ?? 'Not provided'],
+      ['Issued On', _dateFormat.format(DateTime.parse(receipt['issuedAt']))],
+      ['Issued By', receipt['issuer']?['name']??'School office'],
     ];
     final moneyRows = <List<String>>[
-      ['Subtotal', _money(receipt.subtotalAmount)],
-      ['Discount', _money(receipt.discountAmount)],
-      ['Paid', _money(receipt.paidAmount)],
-      ['Balance After Payment', _money(receipt.balanceAfterPayment)],
+      ['Subtotal', _money(receipt['subtotalAmount'])],
+      ['Discount', _money(receipt['discountAmount'])],
+      ['Paid', _money(receipt['paidAmount'])],
+      ['Balance After Payment', _money(receipt['balanceAfterPayment'])],
     ];
 
     final content = <String>[
@@ -54,7 +49,7 @@ class FeeReceiptPdfService {
           11,
           i == 2 ? 'F2' : 'F1',
         ),
-      _line('Status: ${receipt.status.toUpperCase()}', 64, 342, 11, 'F2'),
+      _line('Status: ${receipt['status'].toString().toUpperCase()}', 64, 342, 11, 'F2'),
       _line('For finance queries, contact the school office with the receipt number.', 52, 96, 9),
     ].join('\n');
 
@@ -90,8 +85,8 @@ class FeeReceiptPdfService {
     return Uint8List.fromList(ascii.encode(buffer.toString()));
   }
 
-  static String _money(double amount) =>
-      'INR ${NumberFormat.decimalPattern('en_IN').format(amount.round())}';
+  static String _money(num amount) =>
+      NumberFormat.currency(locale:'en_IN',symbol:'INR ',decimalDigits:2).format(amount);
 
   static String _line(String text, int x, int y, int size, [String font = 'F1']) {
     final clean = text

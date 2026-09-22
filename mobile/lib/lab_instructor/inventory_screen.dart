@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../models/inventory_item.dart';
 import '../core/theme/colors.dart';
-import '../widgets/glassmorphic_card.dart';
 import '../widgets/neomorphic_button.dart';
 
 class LabInventoryScreen extends StatefulWidget {
@@ -41,7 +40,6 @@ class _LabInventoryScreenState extends State<LabInventoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -102,7 +100,7 @@ class _LabInventoryScreenState extends State<LabInventoryScreen> {
                         Icon(
                           Icons.inventory_2_rounded,
                           size: 64,
-                          color: AppColors.mutedText.withOpacity(0.5),
+                          color: AppColors.mutedText.withValues(alpha: 0.5),
                         ),
                         const SizedBox(height: 16),
                         Text(
@@ -165,7 +163,7 @@ class _LabInventoryScreenState extends State<LabInventoryScreen> {
                   width: 48,
                   height: 48,
                   decoration: BoxDecoration(
-                    color: _colorForCategory(item.category).withOpacity(0.15),
+                    color: _colorForCategory(item.category).withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Icon(
@@ -201,7 +199,7 @@ class _LabInventoryScreenState extends State<LabInventoryScreen> {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: statusColor.withOpacity(0.15),
+                    color: statusColor.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(

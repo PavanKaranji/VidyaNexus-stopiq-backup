@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuthContext } from '../auth/AuthProvider';
-import { getPrincipalSetup, type FeeConfigRecord } from '../services/dataconnect';
+import { getFeeManagementWorkspace, type FeeConfigRecord } from '../services/feeApi';
 import { useSetupRefresh } from '../hooks/useSetupRefresh';
 
 export default function InvoiceManagement() {
@@ -16,7 +16,7 @@ export default function InvoiceManagement() {
     }
     setLoading(true);
     try {
-      const data = await getPrincipalSetup(user.branchId);
+      const data = await getFeeManagementWorkspace(user.branchId);
       setFeeConfigs(data.feeConfigs);
     } catch (e) { console.error(e); }
     finally { setLoading(false); }

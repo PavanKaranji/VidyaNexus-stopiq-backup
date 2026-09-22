@@ -1,9 +1,10 @@
 import type { Role } from '../auth/roles';
-import type { SetupProgressData } from './dataconnect';
+import type { SetupProgressData } from './schoolApi';
 
 const ALL_SETUP_STEPS = [
   { id: 'academic-year', label: 'Academic Year', path: '/academic-year' },
   { id: 'attendance-config', label: 'Attendance Mode', path: '/attendance-config' },
+  { id: 'working-calendar', label: 'Working Calendar', path: '/working-calendar' },
   { id: 'classes', label: 'Classes & Sections', path: '/classes' },
   { id: 'syllabus', label: 'Select Syllabus', path: '/syllabus' },
   { id: 'subjects', label: 'Subject Configuration', path: '/syllabus' },
@@ -22,10 +23,11 @@ export type ComputedSetupStep = (typeof ALL_SETUP_STEPS)[number] & {
 };
 
 function stepsForRole(role?: Role | null) {
+  if (role === 'principal') return ALL_SETUP_STEPS;
   if (role === 'accountant') {
     return ALL_SETUP_STEPS.filter((step) => step.id !== 'school-calendar');
   }
-  if (role === 'administrator' || role === 'principal' || role === 'platform_admin') {
+  if (role === 'administrator' || role === 'platform_admin') {
     return ALL_SETUP_STEPS.filter((step) => step.id !== 'holidays');
   }
   return ALL_SETUP_STEPS.filter((step) => step.id !== 'holidays');
@@ -53,6 +55,7 @@ export function computeSetupProgress(data: SetupProgressData | null, role?: Role
   const completedById: Record<SetupStepId, boolean> = {
     'academic-year': activeAcademicYear,
     'attendance-config': hasAttendanceConfig,
+    'working-calendar': yearsForSetup.length > 0 && yearsForSetup.every((year) => data?.workingCalendars?.some((calendar) => calendar.academicYearId === year.id)),
     classes: hasClasses,
     syllabus: hasSyllabus,
     subjects: hasSubjects,
@@ -68,6 +71,7 @@ export function computeSetupProgress(data: SetupProgressData | null, role?: Role
   const helpById: Record<SetupStepId, string> = {
     'academic-year': 'Create one active April-March academic year.',
     'attendance-config': 'Choose Per Day or Per Period attendance mode for this academic year.',
+    'working-calendar': 'Required: configure working weekdays, holidays and half-days for each active academic year.',
     classes: 'Generate Grade 1-10 and section combinations for the active year.',
     syllabus: 'Select ICSE, CBSE, IGCSE, or Karnataka State for this academic year.',
     subjects: 'Save default or custom subjects for every configured class.',
@@ -79,7 +83,7 @@ export function computeSetupProgress(data: SetupProgressData | null, role?: Role
 
   let previousCompleted = true;
   return setupSteps.map((step) => {
-    const unlocked = previousCompleted;
+    const unlocked = role === 'principal' || previousCompleted;
     const completed = completedById[step.id];
     previousCompleted = previousCompleted && completed;
     return {

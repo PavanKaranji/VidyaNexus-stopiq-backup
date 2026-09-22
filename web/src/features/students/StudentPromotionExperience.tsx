@@ -18,7 +18,7 @@ import {
   type AcademicYearRecord,
   type ClassRecord,
   type PromotionStudentRecord,
-} from '../../services/dataconnect';
+} from '../../services/schoolApi';
 import { notifySetupChanged } from '../../hooks/useSetupRefresh';
 import {
   StudentBadge,
@@ -79,7 +79,7 @@ function suggestNextAcademicYearId(
   currentAcademicYearId: string,
 ) {
   const ordered = [...academicYears].sort(
-    (left, right) => new Date(left.startDate).getTime() - new Date(right.startDate).getTime(),
+    (left, right) => new Date(left.startDate ?? 0).getTime() - new Date(right.startDate ?? 0).getTime(),
   );
   const currentIndex = ordered.findIndex((item) => item.id === currentAcademicYearId);
   return ordered[currentIndex + 1]?.id ?? '';
@@ -131,7 +131,7 @@ export default function StudentPromotionExperience() {
   const [success, setSuccess] = useState('');
   const [prefillApplied, setPrefillApplied] = useState(false);
 
-  const canManageStudentProgression = user?.role === 'principal' || user?.role === 'accountant';
+  const canManageStudentProgression = ['principal', 'administrator', 'accountant'].includes(user?.role ?? '');
 
   useEffect(() => {
     const branchId = user?.branchId;
@@ -145,7 +145,7 @@ export default function StudentPromotionExperience() {
         const setup = await getPrincipalSetup(branchId);
         if (!isMounted) return;
         const orderedYears = [...setup.academicYears].sort(
-          (left, right) => new Date(left.startDate).getTime() - new Date(right.startDate).getTime(),
+          (left, right) => new Date(left.startDate ?? 0).getTime() - new Date(right.startDate ?? 0).getTime(),
         );
         const activeYear = orderedYears.find((year) => year.isActive) ?? orderedYears[orderedYears.length - 1];
         setAcademicYears(orderedYears);
@@ -263,8 +263,14 @@ export default function StudentPromotionExperience() {
   const selectedStudents = students.filter((student) => selectedStudentIds.includes(student.id));
   const promotableStudents = selectedStudents.filter((student) => (student.class?.grade ?? 0) < 10);
   const passoutStudents = selectedStudents.filter((student) => (student.class?.grade ?? 0) >= 10);
+  const promotionBlockedStudents = students.filter((student) => (student.outstandingAcademicBalance ?? 0) > 0 && (student.class?.grade ?? 0) < 10);
 
   function toggleStudent(studentId: string) {
+    const student = students.find((candidate) => candidate.id === studentId);
+    if (student && (student.outstandingAcademicBalance ?? 0) > 0 && (student.class?.grade ?? 0) < 10) {
+      setError(student.promotionBlockedReason || 'Outstanding Academic fees must be cleared before promotion.');
+      return;
+    }
     setSelectedStudentIds((current) =>
       current.includes(studentId)
         ? current.filter((item) => item !== studentId)
@@ -273,7 +279,9 @@ export default function StudentPromotionExperience() {
   }
 
   function toggleVisibleSelection() {
-    const visibleIds = filteredStudents.map((student) => student.id);
+    const visibleIds = filteredStudents
+      .filter((student) => !((student.outstandingAcademicBalance ?? 0) > 0 && (student.class?.grade ?? 0) < 10))
+      .map((student) => student.id);
     const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((studentId) => selectedStudentIds.includes(studentId));
     setSelectedStudentIds((current) => {
       if (allVisibleSelected) return current.filter((studentId) => !visibleIds.includes(studentId));
@@ -297,6 +305,10 @@ export default function StudentPromotionExperience() {
       if (missingTarget) {
         return `Choose the new class for ${missingTarget.name}.`;
       }
+    }
+    const blocked = promotableStudents.find((student) => (student.outstandingAcademicBalance ?? 0) > 0);
+    if (blocked) {
+      return blocked.promotionBlockedReason || `${blocked.name} has outstanding Academic fees.`;
     }
     return '';
   }
@@ -398,7 +410,7 @@ export default function StudentPromotionExperience() {
         <StudentPageHero
           eyebrow="Progression"
           title="Student progression"
-          description="This workflow is available only to Principal and Accountant roles."
+          description="This workflow is available only to Principal, Administrator, and Accountant roles."
           actions={<StudentButton tone="ghost" onClick={() => navigate('/students')}><ArrowLeft className="h-4 w-4" />Back to students</StudentButton>}
         />
         <StudentEmptyState
@@ -467,6 +479,7 @@ export default function StudentPromotionExperience() {
             <StudentMetricCard label="Promotable" value={String(promotableStudents.length)} hint="Grades below 10" />
             <StudentMetricCard label="Passout" value={String(passoutStudents.length)} hint="Grade 10 students" />
             <StudentMetricCard label="Target classes" value={String(targetClasses.length)} hint="Available in the selected target year" tone="success" />
+            <StudentMetricCard label="Fee blocked" value={String(promotionBlockedStudents.length)} hint="Academic dues must be cleared first" />
           </div>
 
           <StudentCard>
@@ -541,12 +554,13 @@ export default function StudentPromotionExperience() {
                     <div className="grid gap-3">
                       {filteredStudents.map((student) => {
                         const selected = selectedStudentIds.includes(student.id);
+                        const feeBlocked = (student.outstandingAcademicBalance ?? 0) > 0 && (student.class?.grade ?? 0) < 10;
                         return (
                           <button
                             key={student.id}
                             type="button"
                             onClick={() => toggleStudent(student.id)}
-                            className={`flex items-center justify-between gap-4 rounded-3xl border px-5 py-4 text-left transition-all ${selected ? 'border-[rgba(37,99,235,0.2)] bg-[rgba(37,99,235,0.06)] shadow-[0_10px_24px_rgba(37,99,235,0.12)]' : 'border-[rgba(226,232,240,0.9)] bg-white hover:border-[rgba(37,99,235,0.12)]'}`}
+                            className={`flex items-center justify-between gap-4 rounded-3xl border px-5 py-4 text-left transition-all ${selected ? 'border-[rgba(37,99,235,0.2)] bg-[rgba(37,99,235,0.06)] shadow-[0_10px_24px_rgba(37,99,235,0.12)]' : feeBlocked ? 'cursor-not-allowed border-[rgba(217,119,6,0.22)] bg-[rgba(217,119,6,0.06)]' : 'border-[rgba(226,232,240,0.9)] bg-white hover:border-[rgba(37,99,235,0.12)]'}`}
                           >
                             <div className="flex items-center gap-4">
                               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[rgba(37,99,235,0.08)] text-sm font-semibold text-[var(--vn-color-primary-700)]">
@@ -559,6 +573,9 @@ export default function StudentPromotionExperience() {
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
                               <StudentBadge>{classLabel(student.class)}</StudentBadge>
+                              {feeBlocked ? (
+                                <StudentBadge tone="warning">Fees due: ₹{Math.round(student.outstandingAcademicBalance).toLocaleString('en-IN')}</StudentBadge>
+                              ) : null}
                               <StudentBadge tone={(student.class?.grade ?? 0) >= 10 ? 'warning' : 'success'}>
                                 {(student.class?.grade ?? 0) >= 10 ? 'Passout lane' : 'Promotable'}
                               </StudentBadge>

@@ -28,16 +28,7 @@ export const RolePermissions = {
   platform_admin: [
     'manageOrgs',
     'manageBranches',
-    'manageUsers',
-    'manageAcademicYear',
-    'manageClasses',
-    'manageFees',
-    'manageEvents',
-    'manageStaff',
-    'manageStudents',
-    'manageTimetable',
-    'manageHolidays',
-    'viewReports',
+    'manageSubscriptions',
   ] as const,
   administrator: [
     'manageAcademicYear',
@@ -67,23 +58,32 @@ export const RolePermissions = {
 
 export type Permission = (typeof RolePermissions)[Role][number];
 
-export const OPERATIONAL_ROLES: Role[] = [
+export const PLATFORM_ROLES: Role[] = [
   'platform_admin',
+];
+
+export const SCHOOL_APP_ROLES: Role[] = [
+  'administrator',
+  'principal',
+  'accountant',
+];
+
+export const OPERATIONAL_ROLES: Role[] = [
   'administrator',
   'principal',
   'accountant',
 ];
 
 export const FEE_ROLES: Role[] = [
-  'platform_admin',
+  'administrator',
   'principal',
   'accountant',
 ];
 
 export const SCHOOL_CALENDAR_ROLES: Role[] = [
-  'platform_admin',
   'administrator',
   'principal',
+  'accountant',
 ];
 
 /**
@@ -96,7 +96,6 @@ export function mapApiRole(role: string): Role {
   }
   // Fallback mappings
   switch (normalized) {
-    case 'admin':
     case 'super_admin':
       return 'platform_admin';
     default:

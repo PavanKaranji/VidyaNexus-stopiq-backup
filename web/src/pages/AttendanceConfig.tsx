@@ -4,10 +4,11 @@ import { useAuthContext } from '../auth/AuthProvider';
 import LoadingOverlay from '../components/LoadingOverlay';
 import {
   getAttendanceModeStatus,
-  getPrincipalSetup,
+  getAcademicYears,
   setAttendanceMode,
   type AttendanceModeStatus,
-} from '../services/dataconnect';
+  type AcademicYearRecord,
+} from '../services/schoolApi';
 import { notifySetupChanged, useSetupRefresh } from '../hooks/useSetupRefresh';
 
 const cardStyle: React.CSSProperties = {
@@ -21,19 +22,12 @@ const cardStyle: React.CSSProperties = {
 
 type AttendanceModeValue = 'per_day' | 'per_period';
 
-interface AcademicYearWithMode {
-  id: string;
-  name: string;
-  startDate: string;
-  endDate: string;
-  isActive: boolean;
-  attendanceMode?: string | null;
-}
-
 export default function AttendanceConfig() {
   const { user } = useAuthContext();
   const navigate = useNavigate();
-  const [years, setYears] = useState<AcademicYearWithMode[]>([]);
+  const [years, setYears] = useState<AcademicYearRecord[]>([]);
+  const [loadError, setLoadError] = useState('');
+  const canManage = ['principal', 'administrator'].includes(user?.role ?? '');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -48,33 +42,36 @@ export default function AttendanceConfig() {
   const hasSavedMode = Boolean(currentMode);
   const isDirty = currentMode ? selectedMode !== currentMode : false;
   const canContinue = Boolean(activeYear && hasSavedMode && (!isDirty || isLocked));
-  const primaryActionDisabled = saving || !activeYear || (isLocked && !hasSavedMode);
+  const primaryActionDisabled = !canManage || loading || Boolean(loadError) || saving || !activeYear || (isLocked && !hasSavedMode);
   const primaryActionLabel = saving
     ? 'Saving…'
     : canContinue
-      ? 'Continue to Classes'
+      ? 'Continue to Working Calendar'
       : `${currentMode ? 'Update' : 'Set'} Attendance Mode to "${selectedMode === 'per_day' ? 'Per Day' : 'Per Period'}"`;
 
   const loadData = useCallback(async () => {
     if (!user?.branchId) { setLoading(false); return; }
     setLoading(true);
-    await getPrincipalSetup(user.branchId).then(async (data) => {
-      const ay = (data.academicYears ?? []) as AcademicYearWithMode[];
+    try {
+      const data = await getAcademicYears(user.branchId);
+      const ay = data.years;
       setYears(ay);
       const active = ay.find((y) => y.isActive);
       if (active?.attendanceMode) {
         setSelectedMode(active.attendanceMode as AttendanceModeValue);
       }
       if (active) {
-        try {
-          const status = await getAttendanceModeStatus(active.id);
+          const status = await getAttendanceModeStatus(user.branchId, active.id);
           setActiveYearStatus(status);
           if (status.attendanceMode) {
             setSelectedMode(status.attendanceMode);
           }
-        } catch { /* ignore */ }
-      }
-    }).catch(console.error).finally(() => setLoading(false));
+      } else setActiveYearStatus(null);
+      setLoadError('');
+    } catch (error) {
+      setActiveYearStatus(null);
+      setLoadError(error instanceof Error ? error.message : 'Could not load attendance configuration.');
+    } finally { setLoading(false); }
   }, [user?.branchId]);
 
   useEffect(() => {
@@ -86,7 +83,7 @@ export default function AttendanceConfig() {
   });
 
   const handleSave = async () => {
-    if (!activeYear) return;
+    if (!activeYear || !canManage || loadError || loading) return;
     if (isLocked) {
       setMessage('Attendance mode is locked for the current academic year. You can change this only when creating a new academic year.');
       setMessageType('warning');
@@ -106,7 +103,7 @@ export default function AttendanceConfig() {
       );
       setMessageType('success');
       notifySetupChanged();
-      setTimeout(() => navigate('/classes'), 1200);
+      setTimeout(() => navigate('/working-calendar'), 1200);
     } catch (e: any) {
       console.error(e);
       setMessage(e?.message ?? e?.details ?? 'Failed to set attendance mode.');
@@ -118,7 +115,7 @@ export default function AttendanceConfig() {
 
   const handlePrimaryAction = () => {
     if (canContinue) {
-      navigate('/classes');
+      navigate('/working-calendar');
       return;
     }
     void handleSave();
@@ -144,7 +141,9 @@ export default function AttendanceConfig() {
         </div>
       )}
 
-      {!activeYear ? (
+      {loadError && <div role="alert">{loadError} <button onClick={() => void loadData()}>Retry</button></div>}
+      {!canManage && <p>Only Principal and Administrator can change attendance configuration.</p>}
+      {loading || loadError ? null : !activeYear ? (
         <div style={cardStyle}>
           <p style={{ color: '#fde68a', margin: 0 }}>No active academic year found. Please create an academic year first.</p>
         </div>
@@ -154,7 +153,7 @@ export default function AttendanceConfig() {
             <div>
               <span style={{ color: '#f1f5f9', fontSize: 16, fontWeight: 600 }}>{activeYear.name}</span>
               <span style={{ color: '#94a3b8', fontSize: 12, marginLeft: 12 }}>
-                {new Date(activeYear.startDate).toLocaleDateString('en-IN')} – {new Date(activeYear.endDate).toLocaleDateString('en-IN')}
+                {activeYear.startDate ? new Date(activeYear.startDate).toLocaleDateString('en-IN', {timeZone: 'UTC'}) : 'Not set'} – {activeYear.endDate ? new Date(activeYear.endDate).toLocaleDateString('en-IN', {timeZone: 'UTC'}) : 'Not set'}
               </span>
             </div>
             {currentMode && (
@@ -193,7 +192,7 @@ export default function AttendanceConfig() {
               )}
             </div>
             <p style={{ margin: 0, color: '#cbd5e1', fontSize: 12, lineHeight: 1.5 }}>
-              {activeYearStatus?.message ??
+              {
                 'Select the attendance mode for this academic year before teachers begin recording attendance.'}
             </p>
           </div>
@@ -202,7 +201,7 @@ export default function AttendanceConfig() {
             {/* Per Day Option */}
             <button
               type="button"
-              disabled={isLocked}
+              disabled={isLocked || !canManage || Boolean(loadError)}
               onClick={() => setSelectedMode('per_day')}
               style={{
                 ...cardStyle,
@@ -233,7 +232,7 @@ export default function AttendanceConfig() {
             {/* Per Period Option */}
             <button
               type="button"
-              disabled={isLocked}
+              disabled={isLocked || !canManage || Boolean(loadError)}
               onClick={() => setSelectedMode('per_period')}
               style={{
                 ...cardStyle,

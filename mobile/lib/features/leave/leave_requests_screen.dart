@@ -1,738 +1,95 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-
-import '../../dataconnect-sdk/schoolerp.dart';
-import '../../models/user_role.dart';
 import '../../providers/auth_controller.dart';
-import '../../providers/parent_workspace_controller.dart';
-import '../../providers/teacher_workspace_controller.dart';
-import '../../widgets/app_toast.dart';
-import '../../widgets/mobile_workspace_widgets.dart';
+import '../../models/user_role.dart';
+import '../../services/neon_api.dart';
+import '../../widgets/text_fields_dialog.dart';
 
-class LeaveRequestsScreen extends StatelessWidget {
+class LeaveRequestsScreen extends StatefulWidget {
   const LeaveRequestsScreen({super.key});
-
   @override
-  Widget build(BuildContext context) {
-    final role =
-        context.select<AuthController, UserRole?>(
-          (auth) => auth.currentUser?.role,
-        ) ??
-        UserRole.parent;
-    final isParent = role == UserRole.parent;
-
-    return Scaffold(
-      appBar: AppBar(title: Text(isParent ? 'Apply Leave' : 'Leave Requests')),
-      body: isParent ? const _ParentLeaveView() : const _TeacherLeaveView(),
-    );
-  }
+  State<LeaveRequestsScreen> createState()=>_LeaveRequestsScreenState();
 }
-
-class _ParentLeaveView extends StatefulWidget {
-  const _ParentLeaveView();
-
+class _LeaveRequestsScreenState extends State<LeaveRequestsScreen> {
+  Map<String,dynamic>? _data;
+  bool _busy=false;
+  String? _error,_message;
+  String _student='',_year='';
+  DateTime _from=DateTime.now(),_to=DateTime.now();
+  final _reason=TextEditingController();
+  List<Map<String,dynamic>> rows(String key)=>((_data?[key] as List?)??[]).cast<Map<String,dynamic>>();
+  String date(DateTime d)=>'${d.year}-${d.month.toString().padLeft(2,'0')}-${d.day.toString().padLeft(2,'0')}';
   @override
-  State<_ParentLeaveView> createState() => _ParentLeaveViewState();
-}
-
-class _ParentLeaveViewState extends State<_ParentLeaveView> {
-  final TextEditingController _reasonController = TextEditingController();
-  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  DateTime _fromDate = DateTime.now();
-  DateTime _toDate = DateTime.now();
-
+  void initState(){super.initState();_load();}
   @override
-  void dispose() {
-    _reasonController.dispose();
-    super.dispose();
+  void dispose(){_reason.dispose();super.dispose();}
+  Future<void> _load() async {
+    setState((){_busy=true;_error=null;});
+    try {final data=await NeonApi.instance.request('/api/leave/workspace');if(mounted)setState(()=>_data=data);}
+    catch(e){if(mounted)setState((){_data=null;_error=e.toString();});}
+    finally{if(mounted)setState(()=>_busy=false);}
   }
-
+  Future<void> _submit(bool parent) async {
+    if(parent&&_student.isEmpty){setState(()=>_error='Select a child.');return;}
+    setState((){_busy=true;_error=null;_message=null;});
+    try{await NeonApi.instance.request('/api/leave/requests',body:{'studentId':_student,'academicYearId':_year,'leaveType':_student.isEmpty?'staff':'student','fromDate':date(_from),'toDate':date(_to),'reason':_reason.text});
+      _reason.clear();await _load();if(mounted)setState(()=>_message='Leave request submitted.');}
+    catch(e){if(mounted)setState(()=>_error=e.toString());}
+    finally{if(mounted)setState(()=>_busy=false);}
+  }
+  Future<void> _decide(Map<String,dynamic> r,String action) async {
+    String comment='';
+    if(action=='rejected'){
+      final values=await showDialog<Map<String,String>>(context:context,builder:(_)=>const TextFieldsDialog(title:'Reject leave',labels:{'reason':'Reason'},action:'Reject'));
+      if(values==null||!mounted)return;
+      comment=values['reason']??'';
+      if(comment.isEmpty){setState(()=>_error='A rejection reason is required.');return;}
+    }
+    if(!mounted)return;
+    setState((){_busy=true;_error=null;_message=null;});
+    try{await NeonApi.instance.request('/api/leave/requests/${r['id']}/${action=='finalize'?'finalize-attendance':'decision'}',body:{'status':action,'expectedVersion':r['version'],'comment':comment});
+      await _load();if(mounted)setState(()=>_message=action=='finalize'?'Attendance effects refreshed.':'Leave $action.');}
+    catch(e){if(mounted)setState(()=>_error=e.toString());}
+    finally{if(mounted)setState(()=>_busy=false);}
+  }
+  String effectLabel(String state)=>const {'pending_manager':'Awaiting Principal/Administrator','waiting_periods':'Waiting for confirmed periods','waiting_calendar':'Working calendar not configured','deferred_date':'Waiting for leave date','applied':'Attendance applied','non_working_day':'Non-working day','not_applicable':'No student attendance effect'}[state]??state;
   @override
-  Widget build(BuildContext context) {
-    return Consumer<ParentWorkspaceController>(
-      builder: (context, controller, _) {
-        final child = controller.selectedChild;
-        final requests = controller.selectedSubmittedLeaveRequests;
-
-        if (controller.isLoading) {
-          return const WorkspaceShimmer();
-        }
-
-        return RefreshIndicator(
-          onRefresh: controller.refresh,
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              WorkspaceSection(
-                title: 'Leave Request',
-                subtitle:
-                    'Apply leave for your child and track approval status from the class teacher or principal.',
-              ),
-              const SizedBox(height: 16),
-              if (child == null)
-                const WorkspaceEmptyCard(
-                  title: 'No child linked',
-                  message:
-                      'Leave requests will be available once this parent account is linked to a student.',
-                  icon: Icons.family_restroom_rounded,
-                )
-              else
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Form(
-                      key: _formKey,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          DropdownButtonFormField<String>(
-                            initialValue:
-                                controller.selectedChildId ?? child.id,
-                            decoration: const InputDecoration(
-                              labelText: 'Student',
-                              border: OutlineInputBorder(),
-                            ),
-                            items:
-                                controller.children
-                                    .map(
-                                      (item) => DropdownMenuItem<String>(
-                                        value: item.id,
-                                        child: Text(
-                                          '${item.name} • ${item.schoolClass.grade}-${item.schoolClass.section.toUpperCase()}',
-                                        ),
-                                      ),
-                                    )
-                                    .toList(),
-                            onChanged: (value) {
-                              if (value == null) {
-                                return;
-                              }
-                              controller.selectChild(value);
-                            },
-                          ),
-                          const SizedBox(height: 12),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _DateField(
-                                  label: 'From',
-                                  value: _fromDate,
-                                  onTap:
-                                      () => _pickDate(
-                                        context,
-                                        initialDate: _fromDate,
-                                        onPicked:
-                                            (value) => setState(() {
-                                              _fromDate = value;
-                                              if (_toDate.isBefore(_fromDate)) {
-                                                _toDate = _fromDate;
-                                              }
-                                            }),
-                                      ),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: _DateField(
-                                  label: 'To',
-                                  value: _toDate,
-                                  onTap:
-                                      () => _pickDate(
-                                        context,
-                                        initialDate: _toDate,
-                                        firstDate: _fromDate,
-                                        onPicked:
-                                            (value) =>
-                                                setState(() => _toDate = value),
-                                      ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          TextFormField(
-                            controller: _reasonController,
-                            minLines: 3,
-                            maxLines: 5,
-                            decoration: const InputDecoration(
-                              labelText: 'Reason',
-                              hintText: 'Enter leave reason',
-                              border: OutlineInputBorder(),
-                            ),
-                            validator: (value) {
-                              final clean = (value ?? '').trim();
-                              if (clean.isEmpty) {
-                                return 'Reason is required.';
-                              }
-                              if (clean.length < 3) {
-                                return 'Enter a valid reason.';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 16),
-                          SizedBox(
-                            width: double.infinity,
-                            child: FilledButton(
-                              onPressed:
-                                  controller.isBusy
-                                      ? null
-                                      : () => _submit(context, controller),
-                              child:
-                                  controller.isBusy
-                                      ? const SizedBox(
-                                        width: 18,
-                                        height: 18,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          color: Colors.white,
-                                        ),
-                                      )
-                                      : const Text('Submit Leave Request'),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              const SizedBox(height: 24),
-              WorkspaceSection(
-                title: 'Request History',
-                subtitle: 'Pending, approved, and rejected leave requests.',
-              ),
-              const SizedBox(height: 12),
-              if (requests.isEmpty)
-                const WorkspaceEmptyCard(
-                  title: 'No leave requests yet',
-                  message:
-                      'Once you submit leave for this child, the request status will appear here.',
-                  icon: Icons.event_note_rounded,
-                )
-              else
-                ...requests.map(_buildParentRequestCard),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildParentRequestCard(GetParentWorkspaceLeaveRequests request) {
-    final status = request.status.toLowerCase();
-    final tone = _statusTone(status);
-    final approverName = request.approver?.name.trim() ?? '';
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '${DateFormat('dd MMM yyyy').format(request.fromDate)} - ${DateFormat('dd MMM yyyy').format(request.toDate)}',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16,
-                      ),
-                    ),
-                  ),
-                  StatusPill(label: status.toUpperCase(), color: tone),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(request.reason, style: const TextStyle(height: 1.4)),
-              if (approverName.isNotEmpty ||
-                  (request.approverComment ?? '').trim().isNotEmpty) ...[
-                const SizedBox(height: 10),
-                Text(
-                  approverName.isEmpty
-                      ? 'School response'
-                      : 'Updated by $approverName',
-                  style: TextStyle(
-                    color: Colors.grey.shade700,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                if ((request.approverComment ?? '').trim().isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    request.approverComment!.trim(),
-                    style: TextStyle(color: Colors.grey.shade800),
-                  ),
-                ],
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _pickDate(
-    BuildContext context, {
-    required DateTime initialDate,
-    DateTime? firstDate,
-    required ValueChanged<DateTime> onPicked,
-  }) async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: initialDate,
-      firstDate:
-          firstDate ?? DateTime.now().subtract(const Duration(days: 365)),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
-    );
-    if (picked != null) {
-      onPicked(DateTime(picked.year, picked.month, picked.day));
-    }
-  }
-
-  Future<void> _submit(
-    BuildContext context,
-    ParentWorkspaceController controller,
-  ) async {
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
-    final child = controller.selectedChild;
-    if (child == null) {
-      AppToast.error('Select a child before applying leave.');
-      return;
-    }
-    try {
-      await controller.submitLeaveRequest(
-        studentId: child.id,
-        fromDate: _fromDate,
-        toDate: _toDate,
-        reason: _reasonController.text,
-      );
-      _reasonController.clear();
-      if (!mounted) {
-        return;
-      }
-      AppToast.success('Leave request submitted.');
-    } catch (error) {
-      AppToast.error(error.toString().replaceFirst('Exception: ', ''));
-    }
-  }
-}
-
-class _TeacherLeaveView extends StatefulWidget {
-  const _TeacherLeaveView();
-
-  @override
-  State<_TeacherLeaveView> createState() => _TeacherLeaveViewState();
-}
-
-class _TeacherLeaveViewState extends State<_TeacherLeaveView> {
-  String _classFilter = 'all';
-  String _statusFilter = 'all';
-  String? _activeActionId;
-
-  @override
-  Widget build(BuildContext context) {
-    return Consumer<TeacherWorkspaceController>(
-      builder: (context, controller, _) {
-        final requests =
-            controller.visibleLeaveRequests.where((request) {
-              if (_classFilter != 'all' && request.classId != _classFilter) {
-                return false;
-              }
-              if (_statusFilter != 'all' &&
-                  request.status.toLowerCase() != _statusFilter) {
-                return false;
-              }
-              return true;
-            }).toList();
-
-        if (controller.isLoading) {
-          return const WorkspaceShimmer();
-        }
-
-        return RefreshIndicator(
-          onRefresh: controller.refresh,
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              WorkspaceSection(
-                title: 'Leave Approval Queue',
-                subtitle:
-                    'Class teachers see only their class requests. Principals can review every class.',
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: DropdownButtonFormField<String>(
-                      initialValue: _classFilter,
-                      decoration: const InputDecoration(
-                        labelText: 'Class',
-                        border: OutlineInputBorder(),
-                      ),
-                      items: [
-                        const DropdownMenuItem<String>(
-                          value: 'all',
-                          child: Text('All classes'),
-                        ),
-                        ...controller.leaveClassOptions.map(
-                          (item) => DropdownMenuItem<String>(
-                            value: item.classId,
-                            child: Text(item.classLabel),
-                          ),
-                        ),
-                      ],
-                      onChanged: (value) {
-                        if (value == null) {
-                          return;
-                        }
-                        setState(() => _classFilter = value);
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: DropdownButtonFormField<String>(
-                      initialValue: _statusFilter,
-                      decoration: const InputDecoration(
-                        labelText: 'Status',
-                        border: OutlineInputBorder(),
-                      ),
-                      items: const [
-                        DropdownMenuItem<String>(
-                          value: 'all',
-                          child: Text('All statuses'),
-                        ),
-                        DropdownMenuItem<String>(
-                          value: 'pending',
-                          child: Text('Pending'),
-                        ),
-                        DropdownMenuItem<String>(
-                          value: 'approved',
-                          child: Text('Approved'),
-                        ),
-                        DropdownMenuItem<String>(
-                          value: 'rejected',
-                          child: Text('Rejected'),
-                        ),
-                      ],
-                      onChanged: (value) {
-                        if (value == null) {
-                          return;
-                        }
-                        setState(() => _statusFilter = value);
-                      },
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              if (requests.isEmpty)
-                const WorkspaceEmptyCard(
-                  title: 'No leave requests',
-                  message:
-                      'New parent leave requests will appear here as soon as they are submitted.',
-                  icon: Icons.inbox_rounded,
-                )
-              else
-                ...requests.map(
-                  (request) => _TeacherLeaveRequestCard(
-                    request: request,
-                    canApprove: controller.canApproveLeaveRequest(request),
-                    isLoading:
-                        controller.isBusy && _activeActionId == request.id,
-                    onApprove:
-                        () => _handleDecision(
-                          context,
-                          controller,
-                          request,
-                          status: 'approved',
-                        ),
-                    onReject:
-                        () => _handleDecision(
-                          context,
-                          controller,
-                          request,
-                          status: 'rejected',
-                        ),
-                  ),
-                ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Future<void> _handleDecision(
-    BuildContext context,
-    TeacherWorkspaceController controller,
-    GetLeaveWorkspaceLeaveRequests request, {
-    required String status,
-  }) async {
-    final response = await _showDecisionDialog(
-      context,
-      status: status,
-      studentName: request.student?.name ?? 'Student',
-    );
-    if (response == null) {
-      return;
-    }
-
-    setState(() => _activeActionId = request.id);
-    try {
-      if (status == 'approved') {
-        await controller.approveLeaveRequest(
-          request,
-          comment: response.trim().isEmpty ? null : response.trim(),
-        );
-        AppToast.success('Leave request approved.');
-      } else {
-        await controller.rejectLeaveRequest(request, reason: response);
-        AppToast.success('Leave request rejected.');
-      }
-    } catch (error) {
-      AppToast.error(error.toString().replaceFirst('Exception: ', ''));
-    } finally {
-      if (mounted) {
-        setState(() => _activeActionId = null);
-      }
-    }
-  }
-
-  Future<String?> _showDecisionDialog(
-    BuildContext context, {
-    required String status,
-    required String studentName,
-  }) async {
-    final isReject = status == 'rejected';
-    final controller = TextEditingController();
-    final formKey = GlobalKey<FormState>();
-    try {
-      return await showDialog<String>(
-        context: context,
-        builder: (dialogContext) {
-          return AlertDialog(
-            title: Text(isReject ? 'Reject Leave' : 'Approve Leave'),
-            content: Form(
-              key: formKey,
-              child: TextFormField(
-                controller: controller,
-                minLines: 3,
-                maxLines: 5,
-                decoration: InputDecoration(
-                  labelText: isReject ? 'Reject reason' : 'Comment (optional)',
-                  hintText:
-                      isReject
-                          ? 'Tell the parent why this leave is rejected'
-                          : 'Add an optional note for $studentName',
-                  border: const OutlineInputBorder(),
-                ),
-                validator:
-                    isReject
-                        ? (value) {
-                          if ((value ?? '').trim().isEmpty) {
-                            return 'Reject reason is required.';
-                          }
-                          return null;
-                        }
-                        : null,
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: const Text('Cancel'),
-              ),
-              FilledButton(
-                onPressed: () {
-                  if (isReject && !formKey.currentState!.validate()) {
-                    return;
-                  }
-                  Navigator.of(dialogContext).pop(controller.text);
-                },
-                child: Text(isReject ? 'Reject' : 'Approve'),
-              ),
-            ],
-          );
-        },
-      );
-    } finally {
-      controller.dispose();
-    }
-  }
-}
-
-class _TeacherLeaveRequestCard extends StatelessWidget {
-  const _TeacherLeaveRequestCard({
-    required this.request,
-    required this.canApprove,
-    required this.isLoading,
-    required this.onApprove,
-    required this.onReject,
-  });
-
-  final GetLeaveWorkspaceLeaveRequests request;
-  final bool canApprove;
-  final bool isLoading;
-  final VoidCallback onApprove;
-  final VoidCallback onReject;
-
-  @override
-  Widget build(BuildContext context) {
-    final status = request.status.toLowerCase();
-    final tone = _statusTone(status);
-    final schoolClass = request.student?.schoolClass;
-    final classLabel =
-        schoolClass == null
-            ? 'Unassigned class'
-            : '${schoolClass.grade}-${schoolClass.section.toUpperCase()}';
-    final approverName = request.approver?.name.trim() ?? '';
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          request.student?.name ?? 'Student',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 16,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '$classLabel • ${DateFormat('dd MMM yyyy').format(request.fromDate)} - ${DateFormat('dd MMM yyyy').format(request.toDate)}',
-                          style: TextStyle(color: Colors.grey.shade700),
-                        ),
-                      ],
-                    ),
-                  ),
-                  StatusPill(label: status.toUpperCase(), color: tone),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(request.reason, style: const TextStyle(height: 1.4)),
-              if (approverName.isNotEmpty ||
-                  (request.approverComment ?? '').trim().isNotEmpty) ...[
-                const SizedBox(height: 10),
-                Text(
-                  approverName.isEmpty
-                      ? 'School response'
-                      : 'Updated by $approverName',
-                  style: TextStyle(
-                    color: Colors.grey.shade700,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                if ((request.approverComment ?? '').trim().isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    request.approverComment!.trim(),
-                    style: TextStyle(color: Colors.grey.shade800),
-                  ),
-                ],
-              ],
-              if (canApprove) ...[
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: isLoading ? null : onReject,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.red.shade700,
-                        ),
-                        child:
-                            isLoading
-                                ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                                : const Text('Reject'),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: FilledButton(
-                        onPressed: isLoading ? null : onApprove,
-                        child:
-                            isLoading
-                                ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                                : const Text('Approve'),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DateField extends StatelessWidget {
-  const _DateField({
-    required this.label,
-    required this.value,
-    required this.onTap,
-  });
-
-  final String label;
-  final DateTime value;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: InputDecorator(
-        decoration: InputDecoration(
-          labelText: label,
-          border: const OutlineInputBorder(),
-          suffixIcon: const Icon(Icons.calendar_today_rounded),
-        ),
-        child: Text(DateFormat('dd MMM yyyy').format(value)),
-      ),
-    );
-  }
-}
-
-Color _statusTone(String status) {
-  switch (status) {
-    case 'approved':
-      return Colors.green.shade700;
-    case 'rejected':
-      return Colors.red.shade700;
-    default:
-      return Colors.amber.shade800;
+  Widget build(BuildContext context){
+    final parent=context.watch<AuthController>().currentUser?.role==UserRole.parent;
+    return Scaffold(appBar:AppBar(title:const Text('Leave Requests')),body:RefreshIndicator(onRefresh:_load,child:ListView(padding:const EdgeInsets.all(16),children:[
+      if(_busy)const LinearProgressIndicator(),
+      if(_error!=null)...[Text(_error!,style:const TextStyle(color:Colors.red)),TextButton(onPressed:_busy?null:_load,child:const Text('Retry'))],
+      if(_message!=null)Text(_message!),
+      DropdownButtonFormField<String>(key:ValueKey('student-$_student'),initialValue:_student.isEmpty?null:_student,decoration:const InputDecoration(labelText:'Student'),
+        items:[if(!parent)const DropdownMenuItem(value:'',child:Text('My staff leave')),...rows('students').map((s)=>DropdownMenuItem(value:s['id'] as String,child:Text(s['name'] as String)))],
+        onChanged:_busy?null:(v)=>setState(()=>_student=v??'')),
+      if(_student.isEmpty&&!parent)DropdownButtonFormField<String>(key:ValueKey('year-$_year'),initialValue:_year.isEmpty?null:_year,decoration:const InputDecoration(labelText:'Academic year'),
+        items:rows('years').map((y)=>DropdownMenuItem(value:y['id'] as String,child:Text(y['name'] as String))).toList(),onChanged:_busy?null:(v)=>setState(()=>_year=v??'')),
+      for(final start in [true,false])TextButton.icon(icon:const Icon(Icons.calendar_today),label:Text('${start?'From':'To'}: ${date(start?_from:_to)}'),onPressed:_busy?null:()async{
+        final value=await showDatePicker(context:context,initialDate:start?_from:_to,firstDate:DateTime(2020),lastDate:DateTime(2100));
+        if(value!=null&&mounted)setState((){if(start){_from=value;if(_to.isBefore(value))_to=value;}else{_to=value;}});
+      }),
+      TextField(controller:_reason,enabled:!_busy,decoration:const InputDecoration(labelText:'Reason'),maxLength:2000),
+      FilledButton(onPressed:_busy?null:()=>_submit(parent),child:const Text('Submit leave request')),
+      const SizedBox(height:24),
+      ...rows('requests').map((r){
+        final effects=((r['effects'] as List?)??[]).cast<Map<String,dynamic>>();
+        return Padding(padding:const EdgeInsets.symmetric(vertical:12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text(r['studentName'] as String? ?? r['requesterName'] as String,style:Theme.of(context).textTheme.titleMedium),
+          Text("${r['fromDate']} to ${r['toDate']} | ${r['status']}"),Text(r['reason'] as String),
+          if((r['comment'] as String? ?? '').trim().isNotEmpty)Text("School response: ${r['comment']}"),
+          if(r['canDecide']==true&&r['status']=='pending')Row(children:[
+            TextButton(onPressed:_busy?null:()=>_decide(r,'approved'),child:const Text('Approve')),
+            TextButton(onPressed:_busy?null:()=>_decide(r,'rejected'),child:const Text('Reject')),
+          ]),
+          ...effects.map((e)=>Text("${e['date']}: ${effectLabel(e['state'] as String)}")),
+          ...effects.expand((e)=>((e['details'] as List?)??[]).map((d)=>Text("${d['periodNumber']==null?'Daily':'Period ${d['periodNumber']}'}: ${effectLabel(d['state'] as String)}"))),
+          if(_data?['canFinalize']==true&&r['status']=='approved'&&effects.any((e)=>!['applied','non_working_day','not_applicable'].contains(e['state'])))
+            TextButton(onPressed:_busy?null:()=>_decide(r,'finalize'),child:const Text('Finalize attendance')),
+          const Divider(),
+        ]));
+      }),
+      if(_data!=null&&rows('requests').isEmpty)const Text('No leave requests.'),
+    ])));
   }
 }

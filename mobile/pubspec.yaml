@@ -1,5 +1,5 @@
 name: vidya_nexus_mobile
-description: "Vidya Nexus mobile application powered by Firebase and Data Connect."
+description: "Vidya Nexus mobile application powered by the Neon API."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: "none" # Remove this line if you wish to publish to pub.dev
@@ -50,14 +50,11 @@ dependencies:
   hive_flutter: ^1.1.0
   shared_preferences: ^2.5.5
   http: ^1.2.0
+  http_parser: ^4.1.2
   firebase_core: ^4.6.0
-  firebase_auth: ^6.3.0
   firebase_messaging: ^16.1.3
-  cloud_functions: ^6.0.3
-  firebase_app_check: ^0.4.2
-  firebase_data_connect: ^0.2.4
-  firebase_storage: ^13.0.2
   file_picker: ^8.0.7
+  cross_file: ^0.3.5
   path_provider: ^2.1.5
   provider: ^6.1.2
 

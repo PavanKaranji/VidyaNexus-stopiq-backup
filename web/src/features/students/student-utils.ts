@@ -2,7 +2,7 @@ import type {
   AcademicYearRecord,
   ClassRecord,
   StudentRecord,
-} from '../../services/dataconnect';
+} from '../../services/schoolApi';
 
 export type StudentAdmissionStepId =
   | 'basic'

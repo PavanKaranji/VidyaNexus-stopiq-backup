@@ -2,7 +2,7 @@ enum UserRole {
   teacher,
   parent,
   maintenance,
-  admin,
+  administrator,
   principal,
   labInstructor,
   librarian,
@@ -18,7 +18,7 @@ extension UserRoleX on UserRole {
         return 'Parent';
       case UserRole.maintenance:
         return 'Non-Teaching';
-      case UserRole.admin:
+      case UserRole.administrator:
         return 'Administrator';
       case UserRole.principal:
         return 'Principal';
@@ -39,8 +39,8 @@ extension UserRoleX on UserRole {
         return 'PARENT';
       case UserRole.maintenance:
         return 'MAINTENANCE';
-      case UserRole.admin:
-        return 'SUPER_ADMIN';
+      case UserRole.administrator:
+        return 'ADMINISTRATOR';
       case UserRole.principal:
         return 'PRINCIPAL';
       case UserRole.labInstructor:
@@ -66,7 +66,7 @@ extension UserRoleX on UserRole {
         return '/libraryDashboard';
       case UserRole.accountant:
         return '/accountantDashboard';
-      case UserRole.admin:
+      case UserRole.administrator:
       case UserRole.maintenance:
         return '/dashboard';
     }
@@ -85,9 +85,8 @@ extension UserRoleX on UserRole {
       case 'maintenance':
       case 'nonteaching':
         return UserRole.maintenance;
-      case 'admin':
-      case 'superadmin':
-        return UserRole.admin;
+      case 'administrator':
+        return UserRole.administrator;
       case 'principal':
         return UserRole.principal;
       case 'labinstructor':

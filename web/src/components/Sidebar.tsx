@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { OPERATIONAL_ROLES, ROLE_LABELS, SCHOOL_CALENDAR_ROLES, type Role } from '../auth/roles';
 import { useAuthContext } from '../auth/AuthProvider';
-import { getSchoolSetupProgress } from '../services/dataconnect';
+import { getSchoolSetupProgress } from '../services/schoolApi';
 import { isSetupComplete } from '../services/setupProgress';
 import { SETUP_REFRESH_EVENT } from '../hooks/useSetupRefresh';
 
@@ -83,11 +83,12 @@ export default function Sidebar({
 
   const navItems: NavItem[] = [
     { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard', visible: true },
+    { icon: ListChecks, label: 'Attendance', path: '/attendance', visible: ['principal', 'administrator'].includes(userRole) },
     {
       icon: ListChecks,
       label: 'School Setup',
       path: '/setup',
-      visible: OPERATIONAL_ROLES.includes(userRole) && !setupComplete,
+      visible: OPERATIONAL_ROLES.includes(userRole) && (userRole === 'principal' || !setupComplete),
     },
     {
       icon: BarChart,
@@ -153,22 +154,23 @@ export default function Sidebar({
       icon: IndianRupee,
       label: 'Fees',
       path: '/fees/config',
-      visible: ['platform_admin', 'principal', 'accountant'].includes(userRole),
+      visible: ['administrator', 'principal', 'accountant'].includes(userRole),
     },
     {
       icon: Bell,
       label: 'Fee Reminders',
       path: '/fee-reminders',
-      visible: ['platform_admin', 'principal', 'accountant'].includes(userRole),
+      visible: ['administrator', 'principal', 'accountant'].includes(userRole),
     },
     {
       icon: ListChecks,
       label: 'Leave',
       path: '/leave',
-      visible: ['principal', 'teacher', 'parent'].includes(userRole),
+      visible: ['administrator', 'principal'].includes(userRole),
     },
-    { icon: CalendarDays, label: 'Timetable', path: '/timetable', visible: ['platform_admin', 'administrator', 'principal', 'teacher', 'accountant'].includes(userRole) },
-    { icon: CalendarDays, label: 'Calendar Setup', path: '/holidays', visible: ['platform_admin', 'administrator', 'principal', 'accountant'].includes(userRole) },
+    { icon: CalendarDays, label: 'Timetable', path: '/timetable', visible: ['administrator', 'principal', 'accountant'].includes(userRole) },
+    { icon: CalendarDays, label: 'Bulk Upload', path: '/bulk-upload', visible: ['administrator', 'principal', 'accountant'].includes(userRole) },
+    { icon: CalendarDays, label: 'Calendar Setup', path: '/holidays', visible: ['administrator', 'principal', 'accountant'].includes(userRole) },
   ];
 
   const handleNavigation = (path: string) => {

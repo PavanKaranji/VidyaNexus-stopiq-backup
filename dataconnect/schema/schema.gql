@@ -401,22 +401,26 @@ type Staff
 
 type FeeConfig
   @table(name: "fee_configs", singular: "feeConfig", plural: "feeConfigs")
-  @unique(fields: ["branchId", "name", "frequency"])
-  @index(fields: ["organizationId", "branchId", "isActive"]) {
+  @unique(fields: ["branchId", "academicYearId", "name", "frequency", "feeCategory"])
+  @index(fields: ["organizationId", "branchId", "academicYearId", "isActive"]) {
   id: UUID! @default(expr: "uuidV4()")
   organizationId: UUID! @col(name: "organization_id")
   organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
   branchId: UUID! @col(name: "branch_id")
   branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  academicYearId: UUID! @col(name: "academic_year_id")
+  academicYear: AcademicYear! @ref(fields: ["academicYearId"], references: ["id"])
   name: String!
   amount: Float!
   frequency: String! @col(dataType: "varchar(16)")
+  feeCategory: String! @default(value: "ACADEMIC") @col(name: "fee_category", dataType: "varchar(32)")
   isActive: Boolean! @default(value: true) @col(name: "is_active")
+  createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
 }
 
 type FeeStructure
   @table(name: "fee_structures", singular: "feeStructure", plural: "feeStructures")
-  @index(fields: ["organizationId", "branchId", "isActive"])
+  @index(fields: ["organizationId", "branchId", "academicYearId", "isActive"])
   @index(fields: ["academicYearId"]) {
   id: UUID! @default(expr: "uuidV4()")
   organizationId: UUID! @col(name: "organization_id")
@@ -424,8 +428,9 @@ type FeeStructure
   branchId: UUID! @col(name: "branch_id")
   branch: Branch! @ref(fields: ["branchId"], references: ["id"])
   name: String!
-  academicYearId: UUID @col(name: "academic_year_id")
-  academicYear: AcademicYear @ref(fields: ["academicYearId"], references: ["id"])
+  academicYearId: UUID! @col(name: "academic_year_id")
+  academicYear: AcademicYear! @ref(fields: ["academicYearId"], references: ["id"])
+  feeCategory: String! @default(value: "ACADEMIC") @col(name: "fee_category", dataType: "varchar(32)")
   isActive: Boolean! @default(value: true) @col(name: "is_active")
   createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
 }
@@ -552,10 +557,13 @@ type NonAcademicFeeAssignment
 
 type FeePayment
   @table(name: "fee_payments", singular: "feePayment", plural: "feePayments")
-  @index(fields: ["studentId", "paymentDate"]) {
+  @index(fields: ["studentId", "academicYearId", "paymentDate"]) {
   id: UUID! @default(expr: "uuidV4()")
   studentId: UUID! @col(name: "student_id")
   student: Student! @ref(fields: ["studentId"], references: ["id"])
+  academicYearId: UUID! @col(name: "academic_year_id")
+  academicYear: AcademicYear! @ref(fields: ["academicYearId"], references: ["id"])
+  feeCategory: String! @default(value: "ACADEMIC") @col(name: "fee_category", dataType: "varchar(32)")
   amountPaid: Float! @col(name: "amount_paid")
   paymentDate: Date! @col(name: "payment_date")
   paymentMode: String! @col(name: "payment_mode", dataType: "varchar(32)")
@@ -576,6 +584,8 @@ type FeeReceipt
   branch: Branch! @ref(fields: ["branchId"], references: ["id"])
   studentId: UUID! @col(name: "student_id")
   student: Student! @ref(fields: ["studentId"], references: ["id"])
+  academicYearId: UUID! @col(name: "academic_year_id")
+  academicYear: AcademicYear! @ref(fields: ["academicYearId"], references: ["id"])
   feePaymentId: UUID! @col(name: "fee_payment_id")
   feePayment: FeePayment! @ref(fields: ["feePaymentId"], references: ["id"])
   receiptNumber: String! @col(name: "receipt_number", dataType: "varchar(64)")
@@ -597,33 +607,164 @@ type FeeReceipt
   updatedAt: Timestamp! @default(expr: "request.time") @col(name: "updated_at")
 }
 
-type PaymentGatewayReconciliation
-  @table(name: "payment_gateway_reconciliations", singular: "paymentGatewayReconciliation", plural: "paymentGatewayReconciliations")
-  @unique(fields: ["feePaymentId"])
-  @index(fields: ["organizationId", "branchId", "status"])
-  @index(fields: ["provider", "providerPaymentId"]) {
+type FeeReceiptSequence
+  @table(name: "fee_receipt_sequences", singular: "feeReceiptSequence", plural: "feeReceiptSequences")
+  @unique(fields: ["branchId", "academicYearId"])
+  @index(fields: ["organizationId", "branchId"]) {
   id: UUID! @default(expr: "uuidV4()")
   organizationId: UUID! @col(name: "organization_id")
   organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
   branchId: UUID! @col(name: "branch_id")
   branch: Branch! @ref(fields: ["branchId"], references: ["id"])
-  feePaymentId: UUID! @col(name: "fee_payment_id")
-  feePayment: FeePayment! @ref(fields: ["feePaymentId"], references: ["id"])
-  provider: String! @col(dataType: "varchar(32)")
-  providerOrderId: String @col(name: "provider_order_id")
-  providerPaymentId: String @col(name: "provider_payment_id")
-  providerSignature: String @col(name: "provider_signature")
-  externalReference: String @col(name: "external_reference")
-  expectedAmount: Float! @col(name: "expected_amount")
-  receivedAmount: Float @col(name: "received_amount")
-  currency: String! @default(value: "INR") @col(dataType: "varchar(8)")
-  status: String! @default(value: "pending") @col(dataType: "varchar(24)")
-  rawPayload: String @col(name: "raw_payload")
-  reconciledBy: UUID @col(name: "reconciled_by")
-  reconciler: User @ref(fields: ["reconciledBy"], references: ["id"])
-  reconciledAt: Timestamp @col(name: "reconciled_at")
+  academicYearId: UUID! @col(name: "academic_year_id")
+  academicYear: AcademicYear! @ref(fields: ["academicYearId"], references: ["id"])
+  nextNumber: Int! @default(value: 1) @col(name: "next_number")
   createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
   updatedAt: Timestamp! @default(expr: "request.time") @col(name: "updated_at")
+}
+
+type FeePaymentSubmission
+  @table(name: "fee_payment_submissions", singular: "feePaymentSubmission", plural: "feePaymentSubmissions")
+  @unique(fields: ["organizationId", "branchId", "upiTransactionId"], indexName: "fee_payment_submission_utr_uidx")
+  @unique(fields: ["organizationId", "branchId", "screenshotSha256"], indexName: "fee_payment_submission_hash_uidx")
+  @unique(fields: ["screenshotStoragePath"], indexName: "fee_payment_submission_path_uidx")
+  @index(fields: ["organizationId", "branchId", "academicYearId", "status"])
+  @index(fields: ["studentId", "academicYearId", "status"])
+  @index(fields: ["submittedBy", "submittedAt"])
+  @index(fields: ["reviewedBy", "reviewedAt"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  academicYearId: UUID! @col(name: "academic_year_id")
+  academicYear: AcademicYear! @ref(fields: ["academicYearId"], references: ["id"])
+  studentId: UUID! @col(name: "student_id")
+  student: Student! @ref(fields: ["studentId"], references: ["id"])
+  feeCategory: String! @col(name: "fee_category", dataType: "varchar(32)")
+  academicFeeEntryId: UUID @col(name: "academic_fee_entry_id")
+  academicFeeEntry: AcademicFeeEntry @ref(fields: ["academicFeeEntryId"], references: ["id"], constraintName: "fee_payment_submissions_academic_fee_entry_fkey")
+  nonAcademicFeeAssignmentId: UUID @col(name: "non_academic_fee_assignment_id")
+  nonAcademicFeeAssignment: NonAcademicFeeAssignment @ref(fields: ["nonAcademicFeeAssignmentId"], references: ["id"], constraintName: "fee_payment_submissions_non_academic_assignment_fkey")
+  amountClaimed: Float! @col(name: "amount_claimed")
+  upiTransactionId: String! @col(name: "upi_transaction_id", dataType: "varchar(64)")
+  screenshotStoragePath: String! @col(name: "screenshot_storage_path")
+  screenshotSha256: String! @col(name: "screenshot_sha256", dataType: "varchar(64)")
+  submittedBy: UUID! @col(name: "submitted_by")
+  submitter: User! @ref(fields: ["submittedBy"], references: ["id"], constraintName: "fee_payment_submissions_submitter_fkey")
+  status: String! @default(value: "pending") @col(dataType: "varchar(24)")
+  rejectionReason: String @col(name: "rejection_reason")
+  reviewedBy: UUID @col(name: "reviewed_by")
+  reviewer: User @ref(fields: ["reviewedBy"], references: ["id"], constraintName: "fee_payment_submissions_reviewer_fkey")
+  reviewedAt: Timestamp @col(name: "reviewed_at")
+  confirmedFeePaymentId: UUID @col(name: "confirmed_fee_payment_id")
+  confirmedFeePayment: FeePayment @ref(fields: ["confirmedFeePaymentId"], references: ["id"], constraintName: "fee_payment_submissions_payment_fkey")
+  confirmedLedgerEntryId: UUID @col(name: "confirmed_ledger_entry_id")
+  confirmedLedgerEntry: FeeLedgerEntry @ref(fields: ["confirmedLedgerEntryId"], references: ["id"], constraintName: "fee_payment_submissions_ledger_fkey")
+  submittedAt: Timestamp! @default(expr: "request.time") @col(name: "submitted_at")
+  updatedAt: Timestamp! @default(expr: "request.time") @col(name: "updated_at")
+}
+
+type FeeLedgerEntry
+  @table(name: "fee_ledger_entries", singular: "feeLedgerEntry", plural: "feeLedgerEntries")
+  @index(fields: ["organizationId", "branchId", "academicYearId", "studentId"])
+  @index(fields: ["sourceTable", "sourceId"])
+  @index(fields: ["createdAt"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  academicYearId: UUID! @col(name: "academic_year_id")
+  academicYear: AcademicYear! @ref(fields: ["academicYearId"], references: ["id"])
+  studentId: UUID! @col(name: "student_id")
+  student: Student! @ref(fields: ["studentId"], references: ["id"])
+  entryType: String! @col(name: "entry_type", dataType: "varchar(32)")
+  feeCategory: String! @col(name: "fee_category", dataType: "varchar(32)")
+  sourceTable: String! @col(name: "source_table", dataType: "varchar(64)")
+  sourceId: UUID @col(name: "source_id")
+  amountDelta: Float! @default(value: 0) @col(name: "amount_delta")
+  occurredAt: Timestamp! @default(expr: "request.time") @col(name: "occurred_at")
+  memo: String
+  metadata: String
+  createdBy: UUID! @col(name: "created_by")
+  creator: User! @ref(fields: ["createdBy"], references: ["id"])
+  createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
+}
+
+type FeeDispute
+  @table(name: "fee_disputes", singular: "feeDispute", plural: "feeDisputes")
+  @index(fields: ["organizationId", "branchId", "academicYearId", "status"])
+  @index(fields: ["studentId", "academicYearId", "status"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  studentId: UUID! @col(name: "student_id")
+  student: Student! @ref(fields: ["studentId"], references: ["id"])
+  academicYearId: UUID! @col(name: "academic_year_id")
+  academicYear: AcademicYear! @ref(fields: ["academicYearId"], references: ["id"])
+  feeCategory: String @col(name: "fee_category", dataType: "varchar(32)")
+  status: String! @default(value: "open") @col(dataType: "varchar(24)")
+  reason: String!
+  openedBy: UUID! @col(name: "opened_by")
+  opener: User! @ref(fields: ["openedBy"], references: ["id"])
+  resolvedBy: UUID @col(name: "resolved_by")
+  resolver: User @ref(fields: ["resolvedBy"], references: ["id"])
+  resolutionNote: String @col(name: "resolution_note")
+  createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
+  updatedAt: Timestamp! @default(expr: "request.time") @col(name: "updated_at")
+  resolvedAt: Timestamp @col(name: "resolved_at")
+}
+
+type FeeCarryForwardRun
+  @table(name: "fee_carry_forward_runs", singular: "feeCarryForwardRun", plural: "feeCarryForwardRuns")
+  @index(fields: ["organizationId", "branchId", "sourceAcademicYearId", "targetAcademicYearId"])
+  @index(fields: ["requestedBy", "createdAt"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  sourceAcademicYearId: UUID! @col(name: "source_academic_year_id")
+  sourceAcademicYear: AcademicYear! @ref(fields: ["sourceAcademicYearId"], references: ["id"], constraintName: "fee_cf_runs_source_ay_fkey")
+  targetAcademicYearId: UUID! @col(name: "target_academic_year_id")
+  targetAcademicYear: AcademicYear! @ref(fields: ["targetAcademicYearId"], references: ["id"], constraintName: "fee_cf_runs_target_ay_fkey")
+  mode: String! @col(dataType: "varchar(24)")
+  status: String! @default(value: "completed") @col(dataType: "varchar(24)")
+  reportMetadata: String @col(name: "report_metadata")
+  requestedBy: UUID! @col(name: "requested_by")
+  requester: User! @ref(fields: ["requestedBy"], references: ["id"])
+  createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
+}
+
+type FeeCarryForwardEntry
+  @table(name: "fee_carry_forward_entries", singular: "feeCarryForwardEntry", plural: "feeCarryForwardEntries")
+  @unique(fields: ["studentId", "sourceAcademicYearId", "targetAcademicYearId", "feeCategory"], indexName: "fee_carry_forward_entry_uidx")
+  @index(fields: ["runId"])
+  @index(fields: ["ledgerEntryId"])
+  @index(fields: ["status"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  runId: UUID! @col(name: "run_id")
+  run: FeeCarryForwardRun! @ref(fields: ["runId"], references: ["id"], constraintName: "fee_cf_entries_run_fkey")
+  organizationId: UUID! @col(name: "organization_id")
+  organization: Organization! @ref(fields: ["organizationId"], references: ["id"])
+  branchId: UUID! @col(name: "branch_id")
+  branch: Branch! @ref(fields: ["branchId"], references: ["id"])
+  studentId: UUID! @col(name: "student_id")
+  student: Student! @ref(fields: ["studentId"], references: ["id"])
+  sourceAcademicYearId: UUID! @col(name: "source_academic_year_id")
+  sourceAcademicYear: AcademicYear! @ref(fields: ["sourceAcademicYearId"], references: ["id"], constraintName: "fee_cf_entries_source_ay_fkey")
+  targetAcademicYearId: UUID! @col(name: "target_academic_year_id")
+  targetAcademicYear: AcademicYear! @ref(fields: ["targetAcademicYearId"], references: ["id"], constraintName: "fee_cf_entries_target_ay_fkey")
+  feeCategory: String! @col(name: "fee_category", dataType: "varchar(32)")
+  entryType: String! @col(name: "entry_type", dataType: "varchar(32)")
+  amountDelta: Float! @col(name: "amount_delta")
+  ledgerEntryId: UUID @col(name: "ledger_entry_id")
+  ledgerEntry: FeeLedgerEntry @ref(fields: ["ledgerEntryId"], references: ["id"], constraintName: "fee_cf_entries_ledger_fkey")
+  status: String! @default(value: "processed") @col(dataType: "varchar(32)")
+  createdAt: Timestamp! @default(expr: "request.time") @col(name: "created_at")
 }
 
 type FeeReminder

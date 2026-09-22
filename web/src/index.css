@@ -214,6 +214,36 @@
     color: var(--vn-color-error-600);
   }
 
+  .platform-console-shell {
+    display: grid;
+    grid-template-columns: 1fr;
+    min-height: calc(100vh - 73px);
+  }
+
+  .platform-console-sidebar {
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+  }
+
+  @media (min-width: 768px) {
+    .platform-console-shell {
+      grid-template-columns: 220px minmax(0, 1fr);
+    }
+
+    .platform-console-sidebar {
+      position: sticky;
+      top: 24px;
+      min-height: calc(100vh - 121px);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .platform-console-shell {
+      grid-template-columns: 240px minmax(0, 1fr);
+    }
+  }
+
   /* ── Divider ── */
   .vn-divider {
     height: 1px;

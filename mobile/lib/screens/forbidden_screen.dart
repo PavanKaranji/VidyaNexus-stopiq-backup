@@ -66,7 +66,7 @@ class ForbiddenScreen extends StatelessWidget {
         return '/libraryDashboard';
       case UserRole.accountant:
         return '/dashboard';
-      case UserRole.admin:
+      case UserRole.administrator:
       case null:
         return '/login';
     }

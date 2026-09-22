@@ -12,19 +12,18 @@ import {
 } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuthContext } from '../../auth/AuthProvider';
+import StudentAttendance from './StudentAttendance';
+import { getFeeManagementWorkspace, type FeeManagementWorkspace } from '../../services/feeApi';
 import {
   getBranchStudents,
-  getClassAttendanceByDate,
-  getFeeManagementWorkspace,
   getPrincipalSetup,
   getStudentExitRecords,
   getStudentPromotionWorkspace,
   transferStudent,
   type ClassRecord,
   type ClassSubjectRecord,
-  type FeeManagementWorkspace,
   type StudentRecord,
-} from '../../services/dataconnect';
+} from '../../services/schoolApi';
 import { notifySetupChanged, useSetupRefresh } from '../../hooks/useSetupRefresh';
 import {
   StudentBadge,
@@ -44,7 +43,7 @@ import {
   formatClassLabel,
   formatDate,
   getInitials,
-  getLastNDates,
+
   parseStudentMetadata,
 } from './student-utils';
 
@@ -71,11 +70,7 @@ type FeeState = {
   workspace: FeeManagementWorkspace | null;
 };
 
-type AttendanceState = {
-  loading: boolean;
-  loaded: boolean;
-  records: Array<{ date: string; status: string }>;
-};
+
 
 function getStatusTone(status: string): 'neutral' | 'primary' | 'success' | 'warning' | 'danger' {
   const normalized = status.toLowerCase();
@@ -126,16 +121,13 @@ export default function StudentProfileExperience() {
     loaded: false,
     workspace: null,
   });
-  const [attendanceState, setAttendanceState] = useState<AttendanceState>({
-    loading: false,
-    loaded: false,
-    records: [],
-  });
+
   const [error, setError] = useState('');
   const [transferOpen, setTransferOpen] = useState(false);
   const [transferDate, setTransferDate] = useState(today());
   const [transferReason, setTransferReason] = useState('');
   const [transferSaving, setTransferSaving] = useState(false);
+  const canManageStudentProgression = ['principal', 'administrator', 'accountant'].includes(user?.role ?? '');
 
   const loadProfileData = useCallback(async (options?: { silent?: boolean }) => {
     const branchId = user?.branchId;
@@ -297,47 +289,7 @@ export default function StudentProfileExperience() {
     };
   }, [activeTab, feeState.loaded, student, user?.branchId]);
 
-  useEffect(() => {
-    if (!student || activeTab !== 'attendance' || attendanceState.loaded) return;
-    let isMounted = true;
 
-    (async () => {
-      setAttendanceState((current) => ({ ...current, loading: true }));
-      try {
-        const dates = getLastNDates(7);
-        const responses = await Promise.all(
-          dates.map((date) =>
-            getClassAttendanceByDate(student.classId, date).catch(() => ({ attendance: [] })),
-          ),
-        );
-        if (!isMounted) return;
-        const records = responses
-          .flatMap((response, index) =>
-            response.attendance
-              .filter((entry) => entry.studentId === student.id)
-              .map((entry) => ({ date: dates[index], status: entry.status })),
-          )
-          .sort((left, right) => right.date.localeCompare(left.date));
-
-        setAttendanceState({
-          loading: false,
-          loaded: true,
-          records,
-        });
-      } catch {
-        if (!isMounted) return;
-        setAttendanceState({
-          loading: false,
-          loaded: true,
-          records: [],
-        });
-      }
-    })();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [activeTab, attendanceState.loaded, student]);
 
   const feeAssignments = useMemo(
     () =>
@@ -376,8 +328,8 @@ export default function StudentProfileExperience() {
   const totalPaid = feePayments.reduce((sum, payment) => sum + payment.amountPaid, 0);
   const balance = Math.max(totalAssigned - totalDiscounts - totalPaid, 0);
 
-  const attendancePresent = attendanceState.records.filter((record) => record.status.toLowerCase() === 'present').length;
-  const attendanceAbsent = attendanceState.records.filter((record) => record.status.toLowerCase() === 'absent').length;
+
+
 
   async function refreshStudent() {
     const branchId = user?.branchId;
@@ -427,7 +379,7 @@ export default function StudentProfileExperience() {
         <StudentPageHero
           eyebrow="Students"
           title="Loading student profile"
-          description="Pulling the student directory, class placement, and workspace details from Firebase Data Connect."
+          description="Pulling the student directory, class placement, and workspace details from school records."
         />
         <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
           <StudentCard className="h-[480px] animate-pulse bg-[var(--vn-surface-muted)]" />
@@ -467,7 +419,7 @@ export default function StudentProfileExperience() {
               <ArrowLeft className="h-4 w-4" />
               Back
             </StudentButton>
-            {false && (
+            {canManageStudentProgression && (
               <>
                 <StudentButton tone="secondary" onClick={() => setTransferOpen(true)}>
                   <MoveRight className="h-4 w-4" />
@@ -537,7 +489,7 @@ export default function StudentProfileExperience() {
                 <SquarePen className="h-4 w-4" />
                 Edit details
               </StudentButton>
-              {false && (
+              {canManageStudentProgression && (
                 <>
                   <StudentButton tone="secondary" onClick={() => setTransferOpen(true)}>
                     <MoveRight className="h-4 w-4" />
@@ -788,40 +740,7 @@ export default function StudentProfileExperience() {
           ) : null}
 
           {activeTab === 'attendance' ? (
-            <div className="grid gap-6">
-              <div className="grid gap-4 md:grid-cols-3">
-                <StudentMetricCard label="Present" value={String(attendancePresent)} hint="Last 7 captured days" tone="success" />
-                <StudentMetricCard label="Absent" value={String(attendanceAbsent)} hint="Last 7 captured days" />
-                <StudentMetricCard label="Records" value={String(attendanceState.records.length)} hint="Entries available for this class" tone="accent" />
-              </div>
-
-              {attendanceState.loading ? (
-                <StudentCard className="p-6">
-                  <div className="grid gap-3">
-                    <div className="h-14 animate-pulse rounded-2xl bg-[var(--vn-surface-muted)]" />
-                    <div className="h-14 animate-pulse rounded-2xl bg-[var(--vn-surface-muted)]" />
-                  </div>
-                </StudentCard>
-              ) : (
-                <StudentCard>
-                  <StudentCardHeader title="Recent attendance" description="Pulled on demand from class attendance records for a lightweight profile page." />
-                  <div className="grid gap-3 px-5 py-5 lg:px-6">
-                    {attendanceState.records.length === 0 ? (
-                      <div className="rounded-2xl border border-dashed border-[rgba(148,163,184,0.2)] px-4 py-5 text-sm text-[var(--vn-text-muted)]">
-                        No attendance records were found for the last seven days.
-                      </div>
-                    ) : (
-                      attendanceState.records.map((record) => (
-                        <div key={`${record.date}-${record.status}`} className="flex items-center justify-between gap-3 rounded-2xl border border-[rgba(226,232,240,0.9)] px-4 py-4">
-                          <div className="text-sm font-medium text-[var(--vn-text-default)]">{formatDate(record.date)}</div>
-                          <StudentBadge tone={getStatusTone(record.status)}>{record.status}</StudentBadge>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </StudentCard>
-              )}
-            </div>
+            <StudentAttendance studentId={student.id} years={academicYears} initialYearId={currentClass?.academicYearId} />
           ) : null}
         </div>
       </div>

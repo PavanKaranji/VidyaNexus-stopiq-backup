@@ -5,6 +5,7 @@
     "lib": ["ES2020", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "skipLibCheck": true,
+    "types": ["vite/client"],
 
     /* Bundler mode */
     "moduleResolution": "bundler",
@@ -19,11 +20,7 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
-    "baseUrl": ".",
-    "paths": {
-      "react-router-dom": ["./src/router/index.tsx"],
-      "@vidyanexus/dataconnect": ["./src/dataconnect-sdk"]
-    }
+    "baseUrl": "."
   },
   "include": ["src"]
 }

@@ -36,9 +36,9 @@ class _NeomorphicButtonState extends State<NeomorphicButton> {
     final baseColor =
         widget.color ?? (isDark ? AppColors.surfaceDark : AppColors.surface);
 
-    final lightShadow = isDark ? Colors.white.withOpacity(0.05) : Colors.white;
+    final lightShadow = isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white;
     final darkShadow =
-        isDark ? Colors.black.withOpacity(0.4) : Colors.black.withOpacity(0.12);
+        isDark ? Colors.black.withValues(alpha: 0.4) : Colors.black.withValues(alpha: 0.12);
 
     return GestureDetector(
       onTapDown:
@@ -63,8 +63,8 @@ class _NeomorphicButtonState extends State<NeomorphicButton> {
           border: Border.all(
             color:
                 isDark
-                    ? Colors.white.withOpacity(0.08)
-                    : Colors.white.withOpacity(0.6),
+                    ? Colors.white.withValues(alpha: 0.08)
+                    : Colors.white.withValues(alpha: 0.6),
             width: 1,
           ),
           boxShadow:
@@ -153,14 +153,14 @@ class _NeonGradientButtonState extends State<NeonGradientButton> {
               _isPressed
                   ? [
                     BoxShadow(
-                      color: colors.first.withOpacity(0.3),
+                      color: colors.first.withValues(alpha: 0.3),
                       blurRadius: 8,
                       offset: const Offset(0, 2),
                     ),
                   ]
                   : [
                     BoxShadow(
-                      color: colors.first.withOpacity(0.5),
+                      color: colors.first.withValues(alpha: 0.5),
                       blurRadius: 16,
                       offset: const Offset(0, 6),
                     ),
@@ -258,10 +258,10 @@ class NeomorphicToggleButton extends StatelessWidget {
           border: Border.all(
             color:
                 isSelected
-                    ? activeColor.withOpacity(0.5)
+                    ? activeColor.withValues(alpha: 0.5)
                     : (isDark
-                        ? Colors.white.withOpacity(0.08)
-                        : Colors.black.withOpacity(0.06)),
+                        ? Colors.white.withValues(alpha: 0.08)
+                        : Colors.black.withValues(alpha: 0.06)),
             width: 1,
           ),
           boxShadow:
@@ -269,7 +269,7 @@ class NeomorphicToggleButton extends StatelessWidget {
                   ? [
                     if (selectedGlow)
                       BoxShadow(
-                        color: activeColor.withOpacity(0.5),
+                        color: activeColor.withValues(alpha: 0.5),
                         offset: const Offset(0, 4),
                         blurRadius: 14,
                       ),
@@ -278,7 +278,7 @@ class NeomorphicToggleButton extends StatelessWidget {
                     BoxShadow(
                       color:
                           isDark
-                              ? Colors.white.withOpacity(0.05)
+                              ? Colors.white.withValues(alpha: 0.05)
                               : Colors.white,
                       offset: const Offset(-4, -4),
                       blurRadius: 8,
@@ -286,8 +286,8 @@ class NeomorphicToggleButton extends StatelessWidget {
                     BoxShadow(
                       color:
                           isDark
-                              ? Colors.black.withOpacity(0.4)
-                              : Colors.black.withOpacity(0.08),
+                              ? Colors.black.withValues(alpha: 0.4)
+                              : Colors.black.withValues(alpha: 0.08),
                       offset: const Offset(4, 4),
                       blurRadius: 8,
                     ),
@@ -352,7 +352,7 @@ class AttendanceStatusButton extends StatelessWidget {
           border: Border.all(
             color:
                 isSelected
-                    ? selectedColor.withOpacity(0.6)
+                    ? selectedColor.withValues(alpha: 0.6)
                     : (isDark ? AppColors.borderDark : AppColors.dividerLight),
             width: 1.2,
           ),
@@ -360,7 +360,7 @@ class AttendanceStatusButton extends StatelessWidget {
               isSelected
                   ? [
                     BoxShadow(
-                      color: selectedColor.withOpacity(0.5),
+                      color: selectedColor.withValues(alpha: 0.5),
                       offset: const Offset(0, 4),
                       blurRadius: 12,
                     ),
@@ -369,7 +369,7 @@ class AttendanceStatusButton extends StatelessWidget {
                     BoxShadow(
                       color:
                           isDark
-                              ? Colors.white.withOpacity(0.03)
+                              ? Colors.white.withValues(alpha: 0.03)
                               : Colors.white,
                       offset: const Offset(-3, -3),
                       blurRadius: 6,
@@ -377,8 +377,8 @@ class AttendanceStatusButton extends StatelessWidget {
                     BoxShadow(
                       color:
                           isDark
-                              ? Colors.black.withOpacity(0.3)
-                              : Colors.black.withOpacity(0.08),
+                              ? Colors.black.withValues(alpha: 0.3)
+                              : Colors.black.withValues(alpha: 0.08),
                       offset: const Offset(3, 3),
                       blurRadius: 6,
                     ),

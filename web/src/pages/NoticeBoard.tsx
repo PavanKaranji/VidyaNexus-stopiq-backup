@@ -1,14 +1,15 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Bell, Megaphone, Radio, Send } from 'lucide-react';
 
 import { useAuthContext } from '../auth/AuthProvider';
 import LoadingOverlay from '../components/LoadingOverlay';
+import {neonApi} from '../services/neonApi';
+
 import {
-  createNotification,
   getBranchStudents,
   getPrincipalSetup,
   type StudentRecord,
-} from '../services/dataconnect';
+} from '../services/schoolApi';
 
 type NoticeTab = 'memo' | 'activity' | 'school_feed';
 
@@ -69,8 +70,12 @@ export default function NoticeBoard() {
   >([]);
   const [students, setStudents] = useState<StudentRecord[]>([]);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [saving,setSaving]=useState(false);
+  const [history,setHistory]=useState<Array<{id:string;payload:{title:string};inboxCount:number;readCount:number;pushAcceptedCount:number;pushPendingCount:number}>>([]);
+  const pending=useRef<{payload:string;key:string}|null>(null);
+  const refreshHistory=async()=>{const data=await neonApi<{dispatches:typeof history}>('/api/notices');setHistory(data.dispatches);};
+  useEffect(()=>{void refreshHistory().catch(e=>setMessage(e instanceof Error?e.message:'Notice history failed.'));},[]);
 
   useEffect(() => {
     let cancelled = false;
@@ -204,78 +209,15 @@ export default function NoticeBoard() {
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!user?.branchId) {
-      setMessage('Missing branch context for this account.');
-      return;
-    }
-
-    const title = form.title.trim();
-    const body = form.message.trim();
-    const socialUrl = form.socialUrl.trim();
-
-    if (!title || !body) {
-      setMessage('Add both a title and a message before sending.');
-      return;
-    }
-    if (targetClassIds.length === 0) {
-      setMessage('Choose all classes, a section, or at least one class.');
-      return;
-    }
-    if (activeTab === 'school_feed') {
-      let isValidUrl = false;
-      try {
-        const parsed = new URL(socialUrl);
-        isValidUrl = ['http:', 'https:'].includes(parsed.protocol);
-      } catch {
-        isValidUrl = false;
-      }
-      if (!socialUrl || !isValidUrl) {
-        setMessage('Add a valid social media URL for school feed notices.');
-        return;
-      }
-    }
-    if (audienceTargets.length === 0) {
-      setMessage('No active parents were found for the selected audience.');
-      return;
-    }
-
-    setSaving(true);
-    setMessage(null);
-
-    try {
-      const notificationType =
-        activeTab === 'activity' ? 'activity' : activeTab === 'school_feed' ? 'school_feed' : 'memo';
-      const metadata = JSON.stringify({
-        kind: notificationType,
-        targetClassIds,
-        url: activeTab === 'school_feed' ? socialUrl : null,
-        createdAt: new Date().toISOString(),
-      });
-
-      await Promise.allSettled(
-        audienceTargets.map((target) =>
-          createNotification({
-            userId: target.userId,
-            title,
-            message:
-              activeTab === 'school_feed'
-                ? `${target.classLabel} • ${body}\nOpen: ${socialUrl}`
-                : `${target.classLabel} • ${body}`,
-            type: notificationType,
-            classId: target.classId,
-            clickAction: activeTab === 'school_feed' ? socialUrl : null,
-            metadata,
-          }),
-        ),
-      );
-
-      setForm({ title: '', message: '', socialUrl: '' });
-      setMessage(`${tabCopy[activeTab].label} sent to ${audienceTargets.length} parent targets.`);
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Could not send the notice.');
-    } finally {
-      setSaving(false);
-    }
+    if(saving)return;
+    const input={title:form.title,message:form.message,socialUrl:form.socialUrl,type:activeTab,classIds:targetClassIds};
+    const payload=JSON.stringify(input);if(pending.current?.payload!==payload)pending.current={payload,key:crypto.randomUUID()};
+    setSaving(true);setMessage(null);
+    try{
+      const result=await neonApi<{inboxCount:number;replayed:boolean}>('/api/notices',{method:'POST',body:JSON.stringify({...input,requestKey:pending.current!.key})});
+      pending.current=null;setMessage(`Stored in ${result.inboxCount} parent inboxes${result.replayed?' (previous request confirmed)':''}. Push acceptance and read counts are shown in history.`);
+      try{await refreshHistory();}catch(e){setMessage(`Notice stored successfully. History refresh failed: ${e instanceof Error?e.message:'Please reload.'}`);}
+    }catch(e){setMessage(e instanceof Error?e.message:'Notice submission failed.');}finally{setSaving(false);}
   };
 
   return (
@@ -298,7 +240,7 @@ export default function NoticeBoard() {
       </section>
 
       {message && (
-        <div className="rounded-2xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+        <div role="status" className="rounded-2xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-900">
           {message}
         </div>
       )}
@@ -371,11 +313,11 @@ export default function NoticeBoard() {
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <button
               type="submit"
-              disabled={loading || saving}
+              disabled={saving||loading||targetClassIds.length===0}
               className="inline-flex items-center gap-2 rounded-2xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300"
             >
               <Send className="h-4 w-4" />
-              {saving ? 'Sending...' : `Send ${tabCopy[activeTab].label}`}
+              {saving?'Sending...':`Send ${tabCopy[activeTab].label}`}
             </button>
             <button
               type="button"
@@ -522,6 +464,9 @@ export default function NoticeBoard() {
           </section>
         </aside>
       </div>
+      <section><h2>Notice History</h2><button type="button" onClick={()=>void refreshHistory().catch(e=>setMessage(String(e)))}>Refresh history</button>
+        {history.map(d=><div key={d.id}><strong>{d.payload.title}</strong><p>Inboxes: {d.inboxCount} · Read: {d.readCount} · Push accepted: {d.pushAcceptedCount} · Push pending: {d.pushPendingCount}</p></div>)}
+      </section>
     </div>
   );
 }

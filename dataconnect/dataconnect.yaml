@@ -1,13 +1,13 @@
 specVersion: "v1beta"
-serviceId: vidya-nexus-dev-2-service
+serviceId: vidya-nexus-dev-3-service
 location: us-east4
 schema:
   source: ./schema
   datasource:
     postgresql:
-      database: vidya-nexus-dev-2-database
+      database: vidya-nexus-dev-3-database
       cloudSql:
-        instanceId: vidya-nexus-dev-2-instance
+        instanceId: vidya-nexus-dev-3-instance
 connectorDirs:
   - ./schoolerp
   - ./mobileauth

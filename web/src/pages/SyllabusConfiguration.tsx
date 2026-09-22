@@ -4,7 +4,7 @@ import Toast, { type ToastType } from '../components/Toast';
 import { useAuthContext } from '../auth/AuthProvider';
 import LoadingOverlay from '../components/LoadingOverlay';
 import {
-  getPrincipalSetup,
+  getAcademicSetup,
   saveSubjectConfiguration,
   type AcademicYearRecord,
   type ClassRecord,
@@ -12,9 +12,9 @@ import {
   type GradeLanguageRuleOptionRecord,
   type GradeLanguageRuleRecord,
   type LanguageOptionRecord,
-  type SchoolSyllabusConfigRecord,
-} from '../services/dataconnect';
-import { useSetupRefresh } from '../hooks/useSetupRefresh';
+  type AcademicSetupWorkspace,
+} from '../services/schoolApi';
+import { notifySetupChanged, useSetupRefresh } from '../hooks/useSetupRefresh';
 import {
   applyBoardPolicyToRule,
   optionsForRuleSlot,
@@ -340,7 +340,7 @@ export default function SyllabusConfiguration() {
   const [selectedAcademicYearId, setSelectedAcademicYearId] = useState('');
   const [allClasses, setAllClasses] = useState<ClassRecord[]>([]);
   const [allClassSubjects, setAllClassSubjects] = useState<ClassSubjectRecord[]>([]);
-  const [schoolSyllabusConfigs, setSchoolSyllabusConfigs] = useState<SchoolSyllabusConfigRecord[]>([]);
+  const [schoolSyllabusConfigs, setSchoolSyllabusConfigs] = useState<AcademicSetupWorkspace['syllabusConfigurations']>([]);
   const [classes, setClasses] = useState<ClassRecord[]>([]);
   const [languageOptions, setLanguageOptions] = useState<LanguageOptionRecord[]>([]);
   const [gradeLanguageRules, setGradeLanguageRules] = useState<GradeLanguageRuleRecord[]>([]);
@@ -355,13 +355,10 @@ export default function SyllabusConfiguration() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
+  const [loadError, setLoadError] = useState('');
   const [toast, setToast] = useState<{ message: string; type: ToastType } | null>(null);
 
-  const userCanManage =
-    user?.role === 'principal' ||
-    user?.role === 'accountant' ||
-    user?.role === 'platform_admin' ||
-    user?.role === 'administrator';
+  const userCanManage = user?.role === 'principal';
 
   const activeYear = useMemo(
     () => academicYears.find((year) => year.isActive) ?? academicYears[0] ?? null,
@@ -388,24 +385,23 @@ export default function SyllabusConfiguration() {
     setStatusMessage('');
 
     try {
-      const setupData = await getPrincipalSetup(user.branchId);
-      setAcademicYears(setupData.academicYears);
+      const setupData = await getAcademicSetup(user.branchId);
+      setAcademicYears(setupData.years);
       setAllClasses(setupData.classes);
       setAllClassSubjects(setupData.classSubjects);
-      setSchoolSyllabusConfigs(setupData.schoolSyllabusConfigs);
+      setSchoolSyllabusConfigs(setupData.syllabusConfigurations);
       setLanguageOptions(setupData.languageOptions);
-      setGradeLanguageRules(setupData.gradeLanguageRules);
-      setGradeLanguageRuleOptions(setupData.gradeLanguageRuleOptions);
+      setGradeLanguageRules(setupData.languageRules);
+      setGradeLanguageRuleOptions(setupData.languageRuleOptions);
+      setLoadError('');
       setSelectedAcademicYearId((currentYearId) => {
-        if (currentYearId && setupData.academicYears.some((year) => year.id === currentYearId)) {
+        if (currentYearId && setupData.years.some(year => year.id === currentYearId)) {
           return currentYearId;
         }
-        return setupData.academicYears.find((year) => year.isActive)?.id ?? setupData.academicYears[0]?.id ?? '';
+        return setupData.years.find(year => year.isActive)?.id ?? setupData.years[0]?.id ?? '';
       });
     } catch (error) {
-      console.error(error);
-      setStatusMessage('Could not load subject configuration.');
-      setToast({ message: 'Could not load the latest saved subjects.', type: 'error' });
+      setLoadError(error instanceof Error ? error.message : 'Could not load subject configuration.');
     } finally {
       setLoading(false);
     }
@@ -493,11 +489,11 @@ export default function SyllabusConfiguration() {
     selectedAcademicYear,
   ]);
 
-  const lockedMessage = !selectedAcademicYear
+  const lockedMessage = loadError || (loading ? 'Loading subject configuration...' : '') || (!selectedAcademicYear
     ? 'Create an active academic year before selecting syllabus.'
     : classes.length === 0
       ? 'Create Classes & Sections before customizing class subjects.'
-      : '';
+      : '');
 
   const savedSignature = useMemo(
     () => buildSubjectConfigSignature(savedBoardId, classes, savedSubjectsByClass),
@@ -576,7 +572,7 @@ export default function SyllabusConfiguration() {
   };
 
   const saveSyllabusConfiguration = async () => {
-    if (!selectedBoardId || !selectedAcademicYear || !user?.branchId || !userCanManage) return;
+    if (!selectedBoardId || !selectedAcademicYear || !user?.branchId || !userCanManage || loading || loadError) return;
     if (classes.length === 0) {
       setToast({ message: 'Create Classes & Sections before customizing class subjects.', type: 'warning' });
       return;
@@ -604,9 +600,8 @@ export default function SyllabusConfiguration() {
         syllabusId: selectedBoardId,
         classSubjectsByClass: sanitizedSubjectsByClass,
       });
-      setSavedBoardId(selectedBoardId);
-      setSavedSubjectsByClass(sanitizedSubjectsByClass);
-      setDraftSubjectsByClass(sanitizedSubjectsByClass);
+      await loadData();
+      notifySetupChanged();
       setToast({
         message: `Subjects saved successfully for ${result.savedClassCount} classes. ${result.insertedSubjectCount} added, ${result.updatedSubjectCount} updated, ${result.removedSubjectCount} removed.`,
         type: 'success',
@@ -641,7 +636,7 @@ export default function SyllabusConfiguration() {
         </div>
         <div style={cardStyle}>
           <p style={{ color: '#fde68a', margin: 0 }}>
-            Only Principal, Administrator, and Accountant roles can manage subject configuration.
+            Only the branch Principal can manage subject configuration.
           </p>
         </div>
       </div>
@@ -660,7 +655,8 @@ export default function SyllabusConfiguration() {
         </p>
       </div>
 
-      {statusMessage && (
+      {loadError && <div role="alert">{loadError} <button onClick={() => void loadData()}>Retry</button></div>}
+      {!loadError && statusMessage && (
         <div style={{ ...cardStyle, color: '#bfdbfe' }}>{statusMessage}</div>
       )}
 

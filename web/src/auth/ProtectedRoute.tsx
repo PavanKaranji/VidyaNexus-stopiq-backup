@@ -1,6 +1,6 @@
 import { Navigate } from 'react-router-dom';
 import { useAuthContext } from './AuthProvider';
-import type { Role } from './roles';
+import { PLATFORM_ROLES, type Role } from './roles';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -21,6 +21,9 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) 
   }
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {
+    if (PLATFORM_ROLES.includes(user.role)) {
+      return <Navigate to="/platform" replace />;
+    }
     return <Navigate to="/unauthorized" replace />;
   }
 

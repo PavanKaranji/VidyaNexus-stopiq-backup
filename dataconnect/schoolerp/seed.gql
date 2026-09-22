@@ -1,0 +1,405 @@
+# ============================================================
+# Vidya Nexus – Complete Demo Seed Data (Sequential Batches)
+# Service: vidya-nexus-dev-3-service (us-east4)
+# Generated: 2026-07-27 (Monday)
+#
+# Teacher phone for OTP login: +91 98844 44451 (+919884444451)
+# Parent phone for OTP login:  +91 88923 59611 (+918892359611)
+# ============================================================
+
+# Step 1: Core Hierarchy & Users
+mutation SeedStep1_Core @auth(level: PUBLIC, insecureReason: "Demo seed step 1") @transaction {
+  org_1: organization_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000101"
+    name: "Vidya Public School Group"
+    createdAt: "2026-07-27T00:00:00Z"
+  })
+
+  branch_1: branch_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000201"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    name: "Vidya Public School - Shivamogga"
+    address: "Sagara Road, Shivamogga, Karnataka 577201"
+  })
+
+  user_admin: user_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000301"
+    firebaseUid: "seed-platform-admin-uid"
+    name: "Platform Admin"
+    email: "admin@vidyanexus.com"
+    role: "platform_admin"
+    isActive: true
+    createdAt: "2026-07-27T00:00:00Z"
+    updatedAt: "2026-07-27T00:00:00Z"
+  })
+
+  user_principal: user_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000302"
+    firebaseUid: "seed-principal-uid"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    name: "Ananya Rao"
+    email: "principal@vidyapublicschool.edu.in"
+    phone: "+919880000001"
+    role: "principal"
+    isActive: true
+    createdAt: "2026-07-27T00:00:00Z"
+    updatedAt: "2026-07-27T00:00:00Z"
+  })
+
+  user_accountant: user_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000303"
+    firebaseUid: "seed-accountant-uid"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    name: "Kiran Shetty"
+    email: "accounts@vidyapublicschool.edu.in"
+    phone: "+919880000002"
+    role: "accountant"
+    isActive: true
+    createdAt: "2026-07-27T00:00:00Z"
+    updatedAt: "2026-07-27T00:00:00Z"
+  })
+
+  user_teacher1: user_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000304"
+    firebaseUid: "seed-teacher-demo-uid"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    name: "Meera Hegde"
+    email: "meera.hegde@vidyapublicschool.edu.in"
+    phone: "+919884444451"
+    role: "teacher"
+    isActive: true
+    createdAt: "2026-07-27T00:00:00Z"
+    updatedAt: "2026-07-27T00:00:00Z"
+  })
+
+  user_teacher2: user_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000305"
+    firebaseUid: "seed-teacher-2-uid"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    name: "Naveen Kumar"
+    email: "naveen.kumar@vidyapublicschool.edu.in"
+    phone: "+919880000003"
+    role: "teacher"
+    isActive: true
+    createdAt: "2026-07-27T00:00:00Z"
+    updatedAt: "2026-07-27T00:00:00Z"
+  })
+
+  user_parent1: user_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000306"
+    firebaseUid: "seed-parent-1-uid"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    name: "Rajesh Sharma"
+    email: "rajesh.sharma@gmail.com"
+    phone: "+918892359611"
+    role: "parent"
+    isActive: true
+    createdAt: "2026-07-27T00:00:00Z"
+    updatedAt: "2026-07-27T00:00:00Z"
+  })
+
+  tp_1: teacherProfile_upsert(data: {
+    id: "00000000-0000-0000-0000-000000001101"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    userId: "00000000-0000-0000-0000-000000000304"
+    name: "Meera Hegde"
+    phone: "+919884444451"
+    email: "meera.hegde@vidyapublicschool.edu.in"
+    createdBy: "00000000-0000-0000-0000-000000000302"
+    createdAt: "2026-07-27T00:00:00Z"
+    updatedAt: "2026-07-27T00:00:00Z"
+  })
+
+  tp_2: teacherProfile_upsert(data: {
+    id: "00000000-0000-0000-0000-000000001102"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    userId: "00000000-0000-0000-0000-000000000305"
+    name: "Naveen Kumar"
+    phone: "+919880000003"
+    email: "naveen.kumar@vidyapublicschool.edu.in"
+    createdBy: "00000000-0000-0000-0000-000000000302"
+    createdAt: "2026-07-27T00:00:00Z"
+    updatedAt: "2026-07-27T00:00:00Z"
+  })
+
+  pp_1: parentProfile_upsert(data: {
+    id: "00000000-0000-0000-0000-000000001201"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    userId: "00000000-0000-0000-0000-000000000306"
+    name: "Rajesh Sharma"
+    phone: "+918892359611"
+    email: "rajesh.sharma@gmail.com"
+    createdBy: "00000000-0000-0000-0000-000000000302"
+    createdAt: "2026-07-27T00:00:00Z"
+    updatedAt: "2026-07-27T00:00:00Z"
+  })
+
+  ay_1: academicYear_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000401"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    name: "2025-2026"
+    startDate: "2025-06-01"
+    endDate: "2026-04-30"
+    isActive: true
+    attendanceMode: "daily"
+  })
+}
+
+# Step 2: Classes, Subjects & Staff Assignments
+mutation SeedStep2_Structure @auth(level: PUBLIC, insecureReason: "Demo seed step 2") @transaction {
+  c_5a: class_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000501"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    academicYearId: "00000000-0000-0000-0000-000000000401"
+    grade: 5
+    section: "A"
+    classTeacherId: "00000000-0000-0000-0000-000000000304"
+  })
+
+  c_5b: class_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000502"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    academicYearId: "00000000-0000-0000-0000-000000000401"
+    grade: 5
+    section: "B"
+  })
+
+  c_6a: class_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000503"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    academicYearId: "00000000-0000-0000-0000-000000000401"
+    grade: 6
+    section: "A"
+    classTeacherId: "00000000-0000-0000-0000-000000000305"
+  })
+
+  c_6b: class_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000504"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    academicYearId: "00000000-0000-0000-0000-000000000401"
+    grade: 6
+    section: "B"
+  })
+
+  sub_math: subject_upsert(data: { id: "00000000-0000-0000-0000-000000000601", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", name: "Mathematics", isActive: true })
+  sub_sci: subject_upsert(data: { id: "00000000-0000-0000-0000-000000000602", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", name: "Science", isActive: true })
+  sub_eng: subject_upsert(data: { id: "00000000-0000-0000-0000-000000000603", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", name: "English", isActive: true })
+  sub_hin: subject_upsert(data: { id: "00000000-0000-0000-0000-000000000604", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", name: "Hindi", isActive: true })
+  sub_sst: subject_upsert(data: { id: "00000000-0000-0000-0000-000000000605", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", name: "Social Studies", isActive: true })
+  sub_cs: subject_upsert(data: { id: "00000000-0000-0000-0000-000000000606", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", name: "Computer Science", isActive: true })
+
+  cs_5a_math: classSubject_upsert(data: { id: "00000000-0000-0000-0000-000000000701", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", subjectName: "Mathematics", teacherId: "00000000-0000-0000-0000-000000000304", isActive: true })
+  cs_5a_sci: classSubject_upsert(data: { id: "00000000-0000-0000-0000-000000000702", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", subjectName: "Science", teacherId: "00000000-0000-0000-0000-000000000304", isActive: true })
+  cs_5a_eng: classSubject_upsert(data: { id: "00000000-0000-0000-0000-000000000703", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", subjectName: "English", teacherId: "00000000-0000-0000-0000-000000000304", isActive: true })
+  cs_5a_hin: classSubject_upsert(data: { id: "00000000-0000-0000-0000-000000000704", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", subjectName: "Hindi", teacherId: "00000000-0000-0000-0000-000000000305", isActive: true })
+  cs_5a_sst: classSubject_upsert(data: { id: "00000000-0000-0000-0000-000000000705", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", subjectName: "Social Studies", teacherId: "00000000-0000-0000-0000-000000000305", isActive: true })
+  cs_5a_cs: classSubject_upsert(data: { id: "00000000-0000-0000-0000-000000000706", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", subjectName: "Computer Science", teacherId: "00000000-0000-0000-0000-000000000305", isActive: true })
+
+  cs_6a_math: classSubject_upsert(data: { id: "00000000-0000-0000-0000-000000000707", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000503", subjectName: "Mathematics", teacherId: "00000000-0000-0000-0000-000000000304", isActive: true })
+  cs_6a_sci: classSubject_upsert(data: { id: "00000000-0000-0000-0000-000000000708", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000503", subjectName: "Science", teacherId: "00000000-0000-0000-0000-000000000304", isActive: true })
+  cs_6a_eng: classSubject_upsert(data: { id: "00000000-0000-0000-0000-000000000709", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000503", subjectName: "English", teacherId: "00000000-0000-0000-0000-000000000305", isActive: true })
+  cs_6a_hin: classSubject_upsert(data: { id: "00000000-0000-0000-0000-000000000710", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000503", subjectName: "Hindi", teacherId: "00000000-0000-0000-0000-000000000305", isActive: true })
+  cs_6a_sst: classSubject_upsert(data: { id: "00000000-0000-0000-0000-000000000711", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000503", subjectName: "Social Studies", teacherId: "00000000-0000-0000-0000-000000000305", isActive: true })
+  cs_6a_cs: classSubject_upsert(data: { id: "00000000-0000-0000-0000-000000000712", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000503", subjectName: "Computer Science", teacherId: "00000000-0000-0000-0000-000000000305", isActive: true })
+
+  tca_1: teacherClassAssignment_upsert(data: { id: "00000000-0000-0000-0000-000000000801", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", teacherId: "00000000-0000-0000-0000-000000000304", classId: "00000000-0000-0000-0000-000000000501", createdAt: "2026-07-27T00:00:00Z" })
+  tca_2: teacherClassAssignment_upsert(data: { id: "00000000-0000-0000-0000-000000000802", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", teacherId: "00000000-0000-0000-0000-000000000304", classId: "00000000-0000-0000-0000-000000000503", createdAt: "2026-07-27T00:00:00Z" })
+  tca_3: teacherClassAssignment_upsert(data: { id: "00000000-0000-0000-0000-000000000803", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", teacherId: "00000000-0000-0000-0000-000000000305", classId: "00000000-0000-0000-0000-000000000503", createdAt: "2026-07-27T00:00:00Z" })
+  tca_4: teacherClassAssignment_upsert(data: { id: "00000000-0000-0000-0000-000000000804", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", teacherId: "00000000-0000-0000-0000-000000000305", classId: "00000000-0000-0000-0000-000000000501", createdAt: "2026-07-27T00:00:00Z" })
+
+  tsa_1: teacherSubjectAssignment_upsert(data: { id: "00000000-0000-0000-0000-000000000901", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", teacherId: "00000000-0000-0000-0000-000000000304", subjectId: "00000000-0000-0000-0000-000000000601", createdAt: "2026-07-27T00:00:00Z" })
+  tsa_2: teacherSubjectAssignment_upsert(data: { id: "00000000-0000-0000-0000-000000000902", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", teacherId: "00000000-0000-0000-0000-000000000304", subjectId: "00000000-0000-0000-0000-000000000602", createdAt: "2026-07-27T00:00:00Z" })
+  tsa_3: teacherSubjectAssignment_upsert(data: { id: "00000000-0000-0000-0000-000000000903", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", teacherId: "00000000-0000-0000-0000-000000000304", subjectId: "00000000-0000-0000-0000-000000000603", createdAt: "2026-07-27T00:00:00Z" })
+  tsa_4: teacherSubjectAssignment_upsert(data: { id: "00000000-0000-0000-0000-000000000904", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", teacherId: "00000000-0000-0000-0000-000000000305", subjectId: "00000000-0000-0000-0000-000000000604", createdAt: "2026-07-27T00:00:00Z" })
+  tsa_5: teacherSubjectAssignment_upsert(data: { id: "00000000-0000-0000-0000-000000000905", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", teacherId: "00000000-0000-0000-0000-000000000305", subjectId: "00000000-0000-0000-0000-000000000605", createdAt: "2026-07-27T00:00:00Z" })
+  tsa_6: teacherSubjectAssignment_upsert(data: { id: "00000000-0000-0000-0000-000000000906", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", teacherId: "00000000-0000-0000-0000-000000000305", subjectId: "00000000-0000-0000-0000-000000000606", createdAt: "2026-07-27T00:00:00Z" })
+
+  staff_1: staffMember_upsert(data: { id: "00000000-0000-0000-0000-000000001001", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", userId: "00000000-0000-0000-0000-000000000304", designation: "Senior Teacher", isClassTeacher: true })
+  staff_2: staffMember_upsert(data: { id: "00000000-0000-0000-0000-000000001002", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", userId: "00000000-0000-0000-0000-000000000305", designation: "Teacher", isClassTeacher: true })
+}
+
+# Step 3: All 10 Students
+mutation SeedStep3_Students @auth(level: PUBLIC, insecureReason: "Demo seed step 3") @transaction {
+  s_1: student_upsert(data: { id: "00000000-0000-0000-0000-000000000A01", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", name: "Aarav Sharma", dob: "2015-03-15", gender: "Male", admissionNumber: "VPS-2025-001", fatherName: "Rajesh Sharma", motherName: "Priya Sharma", parentPhone: "+918892359611", parentEmail: "rajesh.sharma@gmail.com", parentId: "00000000-0000-0000-0000-000000000306", status: "active" })
+  s_2: student_upsert(data: { id: "00000000-0000-0000-0000-000000000A02", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", name: "Diya Patil", dob: "2015-07-22", gender: "Female", admissionNumber: "VPS-2025-002", fatherName: "Suresh Patil", motherName: "Lakshmi Patil", parentPhone: "+919880000010", status: "active" })
+  s_3: student_upsert(data: { id: "00000000-0000-0000-0000-000000000A03", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", name: "Arjun Gowda", dob: "2015-01-10", gender: "Male", admissionNumber: "VPS-2025-003", fatherName: "Mahesh Gowda", motherName: "Savitri Gowda", parentPhone: "+919880000011", status: "active" })
+  s_4: student_upsert(data: { id: "00000000-0000-0000-0000-000000000A04", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", name: "Ananya Nair", dob: "2015-11-05", gender: "Female", admissionNumber: "VPS-2025-004", fatherName: "Vikram Nair", motherName: "Deepa Nair", parentPhone: "+919880000012", status: "active" })
+  s_5: student_upsert(data: { id: "00000000-0000-0000-0000-000000000A05", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", name: "Vivaan Reddy", dob: "2015-05-28", gender: "Male", admissionNumber: "VPS-2025-005", fatherName: "Ramesh Reddy", motherName: "Sunita Reddy", parentPhone: "+919880000013", status: "active" })
+  s_6: student_upsert(data: { id: "00000000-0000-0000-0000-000000000A06", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000503", name: "Ishaan Joshi", dob: "2014-04-12", gender: "Male", admissionNumber: "VPS-2025-006", fatherName: "Anil Joshi", motherName: "Meena Joshi", parentPhone: "+919880000014", status: "active" })
+  s_7: student_upsert(data: { id: "00000000-0000-0000-0000-000000000A07", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000503", name: "Kavya Bhat", dob: "2014-09-18", gender: "Female", admissionNumber: "VPS-2025-007", fatherName: "Prasad Bhat", motherName: "Shanti Bhat", parentPhone: "+919880000015", status: "active" })
+  s_8: student_upsert(data: { id: "00000000-0000-0000-0000-000000000A08", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000503", name: "Rohan Hegde", dob: "2014-02-25", gender: "Male", admissionNumber: "VPS-2025-008", fatherName: "Ganesh Hegde", motherName: "Suma Hegde", parentPhone: "+919880000016", status: "active" })
+  s_9: student_upsert(data: { id: "00000000-0000-0000-0000-000000000A09", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000503", name: "Sneha Kulkarni", dob: "2014-06-30", gender: "Female", admissionNumber: "VPS-2025-009", fatherName: "Mohan Kulkarni", motherName: "Vidya Kulkarni", parentPhone: "+919880000017", status: "active" })
+  s_10: student_upsert(data: { id: "00000000-0000-0000-0000-000000000A10", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000503", name: "Aditya Rao", dob: "2014-12-08", gender: "Male", admissionNumber: "VPS-2025-010", fatherName: "Krishna Rao", motherName: "Gayathri Rao", parentPhone: "+919880000018", status: "active" })
+}
+
+# Step 4: Full Weekly Timetable, Attendance, Homework, Memos & Activities
+mutation SeedStep4_ERPData @auth(level: PUBLIC, insecureReason: "Demo seed step 4") @transaction {
+  att_1: attendanceRecord_upsert(data: { id: "00000000-0000-0000-0000-000000000B01", studentId: "00000000-0000-0000-0000-000000000A01", classId: "00000000-0000-0000-0000-000000000501", date: "2026-07-27", status: "present" })
+  att_2: attendanceRecord_upsert(data: { id: "00000000-0000-0000-0000-000000000B02", studentId: "00000000-0000-0000-0000-000000000A02", classId: "00000000-0000-0000-0000-000000000501", date: "2026-07-27", status: "present" })
+  att_3: attendanceRecord_upsert(data: { id: "00000000-0000-0000-0000-000000000B03", studentId: "00000000-0000-0000-0000-000000000A03", classId: "00000000-0000-0000-0000-000000000501", date: "2026-07-27", status: "absent" })
+  att_4: attendanceRecord_upsert(data: { id: "00000000-0000-0000-0000-000000000B04", studentId: "00000000-0000-0000-0000-000000000A04", classId: "00000000-0000-0000-0000-000000000501", date: "2026-07-27", status: "present" })
+  att_5: attendanceRecord_upsert(data: { id: "00000000-0000-0000-0000-000000000B05", studentId: "00000000-0000-0000-0000-000000000A05", classId: "00000000-0000-0000-0000-000000000501", date: "2026-07-27", status: "late" })
+
+  att_6: attendanceRecord_upsert(data: { id: "00000000-0000-0000-0000-000000000B06", studentId: "00000000-0000-0000-0000-000000000A06", classId: "00000000-0000-0000-0000-000000000503", date: "2026-07-27", status: "present" })
+  att_7: attendanceRecord_upsert(data: { id: "00000000-0000-0000-0000-000000000B07", studentId: "00000000-0000-0000-0000-000000000A07", classId: "00000000-0000-0000-0000-000000000503", date: "2026-07-27", status: "present" })
+  att_8: attendanceRecord_upsert(data: { id: "00000000-0000-0000-0000-000000000B08", studentId: "00000000-0000-0000-0000-000000000A08", classId: "00000000-0000-0000-0000-000000000503", date: "2026-07-27", status: "present" })
+  att_9: attendanceRecord_upsert(data: { id: "00000000-0000-0000-0000-000000000B09", studentId: "00000000-0000-0000-0000-000000000A09", classId: "00000000-0000-0000-0000-000000000503", date: "2026-07-27", status: "absent" })
+  att_10: attendanceRecord_upsert(data: { id: "00000000-0000-0000-0000-000000000B10", studentId: "00000000-0000-0000-0000-000000000A10", classId: "00000000-0000-0000-0000-000000000503", date: "2026-07-27", status: "present" })
+
+  asgn_1: assignment_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000C01"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    classId: "00000000-0000-0000-0000-000000000501"
+    classSubjectId: "00000000-0000-0000-0000-000000000701"
+    subjectId: "00000000-0000-0000-0000-000000000601"
+    title: "Chapter 5: Fractions – Practice Problems"
+    description: "Complete exercises 5.1 to 5.4 from the textbook. Show all working steps clearly."
+    dueDate: "2026-07-29"
+    createdBy: "00000000-0000-0000-0000-000000000304"
+    createdAt: "2026-07-27T00:00:00Z"
+    updatedAt: "2026-07-27T00:00:00Z"
+  })
+
+  asgn_2: assignment_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000C02"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    classId: "00000000-0000-0000-0000-000000000501"
+    classSubjectId: "00000000-0000-0000-0000-000000000702"
+    subjectId: "00000000-0000-0000-0000-000000000602"
+    title: "Human Body Systems – Diagram Labeling"
+    description: "Draw and label the human digestive system. Use colored pencils for different organs."
+    dueDate: "2026-07-30"
+    createdBy: "00000000-0000-0000-0000-000000000304"
+    createdAt: "2026-07-27T00:00:00Z"
+    updatedAt: "2026-07-27T00:00:00Z"
+  })
+
+  asgn_3: assignment_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000C03"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    classId: "00000000-0000-0000-0000-000000000501"
+    classSubjectId: "00000000-0000-0000-0000-000000000703"
+    subjectId: "00000000-0000-0000-0000-000000000603"
+    title: "Essay: My Favourite Festival"
+    description: "Write a 200-word essay on your favourite Indian festival. Include its significance and how you celebrate."
+    dueDate: "2026-07-31"
+    createdBy: "00000000-0000-0000-0000-000000000304"
+    createdAt: "2026-07-27T00:00:00Z"
+    updatedAt: "2026-07-27T00:00:00Z"
+  })
+
+  asgn_4: assignment_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000C04"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    classId: "00000000-0000-0000-0000-000000000503"
+    classSubjectId: "00000000-0000-0000-0000-000000000707"
+    subjectId: "00000000-0000-0000-0000-000000000601"
+    title: "Algebra Basics – Worksheet 3"
+    description: "Solve all problems from Worksheet 3 on linear equations. Due next Wednesday."
+    dueDate: "2026-07-29"
+    createdBy: "00000000-0000-0000-0000-000000000304"
+    createdAt: "2026-07-27T00:00:00Z"
+    updatedAt: "2026-07-27T00:00:00Z"
+  })
+
+  tt_mon_1: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D01", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 1, periodNumber: 1, classSubjectId: "00000000-0000-0000-0000-000000000701", subjectId: "00000000-0000-0000-0000-000000000601", subject: "Mathematics", teacherId: "00000000-0000-0000-0000-000000000304", topic: "Fractions - Addition" })
+  tt_mon_2: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D02", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 1, periodNumber: 2, classSubjectId: "00000000-0000-0000-0000-000000000703", subjectId: "00000000-0000-0000-0000-000000000603", subject: "English", teacherId: "00000000-0000-0000-0000-000000000304", topic: "Grammar - Tenses" })
+  tt_mon_3: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D03", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 1, periodNumber: 3, classSubjectId: "00000000-0000-0000-0000-000000000704", subjectId: "00000000-0000-0000-0000-000000000604", subject: "Hindi", teacherId: "00000000-0000-0000-0000-000000000305" })
+  tt_mon_4: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D04", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 1, periodNumber: 4, classSubjectId: "00000000-0000-0000-0000-000000000702", subjectId: "00000000-0000-0000-0000-000000000602", subject: "Science", teacherId: "00000000-0000-0000-0000-000000000304", topic: "Human Digestive System" })
+  tt_mon_5: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D05", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 1, periodNumber: 5, classSubjectId: "00000000-0000-0000-0000-000000000705", subjectId: "00000000-0000-0000-0000-000000000605", subject: "Social Studies", teacherId: "00000000-0000-0000-0000-000000000305" })
+  tt_mon_6: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D06", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 1, periodNumber: 6, classSubjectId: "00000000-0000-0000-0000-000000000706", subjectId: "00000000-0000-0000-0000-000000000606", subject: "Computer Science", teacherId: "00000000-0000-0000-0000-000000000305" })
+
+  tt_tue_1: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D07", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 2, periodNumber: 1, classSubjectId: "00000000-0000-0000-0000-000000000702", subjectId: "00000000-0000-0000-0000-000000000602", subject: "Science", teacherId: "00000000-0000-0000-0000-000000000304", topic: "Circulatory System" })
+  tt_tue_2: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D08", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 2, periodNumber: 2, classSubjectId: "00000000-0000-0000-0000-000000000701", subjectId: "00000000-0000-0000-0000-000000000601", subject: "Mathematics", teacherId: "00000000-0000-0000-0000-000000000304", topic: "Fractions - Subtraction" })
+  tt_tue_3: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D09", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 2, periodNumber: 3, classSubjectId: "00000000-0000-0000-0000-000000000703", subjectId: "00000000-0000-0000-0000-000000000603", subject: "English", teacherId: "00000000-0000-0000-0000-000000000304", topic: "Reading Comprehension" })
+  tt_tue_4: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D10", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 2, periodNumber: 4, classSubjectId: "00000000-0000-0000-0000-000000000705", subjectId: "00000000-0000-0000-0000-000000000605", subject: "Social Studies", teacherId: "00000000-0000-0000-0000-000000000305" })
+  tt_tue_5: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D11", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 2, periodNumber: 5, classSubjectId: "00000000-0000-0000-0000-000000000704", subjectId: "00000000-0000-0000-0000-000000000604", subject: "Hindi", teacherId: "00000000-0000-0000-0000-000000000305" })
+  tt_tue_6: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D12", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 2, periodNumber: 6, classSubjectId: "00000000-0000-0000-0000-000000000701", subjectId: "00000000-0000-0000-0000-000000000601", subject: "Mathematics", teacherId: "00000000-0000-0000-0000-000000000304" })
+
+  tt_wed_1: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D13", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 3, periodNumber: 1, classSubjectId: "00000000-0000-0000-0000-000000000703", subjectId: "00000000-0000-0000-0000-000000000603", subject: "English", teacherId: "00000000-0000-0000-0000-000000000304", topic: "Creative Writing" })
+  tt_wed_2: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D14", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 3, periodNumber: 2, classSubjectId: "00000000-0000-0000-0000-000000000702", subjectId: "00000000-0000-0000-0000-000000000602", subject: "Science", teacherId: "00000000-0000-0000-0000-000000000304" })
+  tt_wed_3: timetableEntry_upsert(data: { id: "00000000-0000-0000-0000-000000000D15", organizationId: "00000000-0000-0000-0000-000000000101", branchId: "00000000-0000-0000-0000-000000000201", classId: "00000000-0000-0000-0000-000000000501", dayOfWeek: 3, periodNumber: 3, classSubjectId: "00000000-0000-0000-0000-000000000701", subjectId: "00000000-0000-0000-0000-000000000601", subject: "Mathematics", teacherId: "00000000-0000-0000-0000-000000000304" })
+
+  memo_1: memo_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000E01"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    title: "Independence Day Celebrations"
+    message: "Independence Day celebrations will be held on August 15th. All students must attend in white uniform. Cultural programs will begin at 8:30 AM."
+    createdBy: "00000000-0000-0000-0000-000000000302"
+    createdAt: "2026-07-27T00:00:00Z"
+    updatedAt: "2026-07-27T00:00:00Z"
+  })
+
+  memo_2: memo_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000E02"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    classId: "00000000-0000-0000-0000-000000000501"
+    title: "Parent-Teacher Meeting – Class 5-A"
+    message: "PTM for Class 5-A is scheduled for August 2nd, Saturday from 10:00 AM to 1:00 PM. Parents are requested to attend without fail."
+    createdBy: "00000000-0000-0000-0000-000000000304"
+    createdAt: "2026-07-27T00:00:00Z"
+    updatedAt: "2026-07-27T00:00:00Z"
+  })
+
+  act_1: activity_upsert(data: {
+    id: "00000000-0000-0000-0000-000000000F01"
+    organizationId: "00000000-0000-0000-0000-000000000101"
+    branchId: "00000000-0000-0000-0000-000000000201"
+    title: "Morning Assembly"
+    message: "Special assembly conducted by Class 5-A on the topic of Water Conservation. Students performed a skit and presented charts."
+    activityDate: "2026-07-27"
+    createdBy: "00000000-0000-0000-0000-000000000304"
+    createdAt: "2026-07-27T00:00:00Z"
+    updatedAt: "2026-07-27T00:00:00Z"
+  })
+}
+
+# Step 5: Fresh School Flow – Dasharathi Global Academy
+mutation SeedDasharathiSchool($firebaseUid: String!) @auth(level: PUBLIC, insecureReason: "Seed Dasharathi Global Academy fresh school flow") @transaction {
+  dasharathi_org: organization_upsert(data: {
+    id: "d0000000-0000-0000-0000-000000000001"
+    name: "Dasharathi Global Academy"
+    createdAt: "2026-07-28T00:00:00Z"
+  })
+
+  dasharathi_branch: branch_upsert(data: {
+    id: "d0000000-0000-0000-0000-000000000002"
+    organizationId: "d0000000-0000-0000-0000-000000000001"
+    name: "Dasharathi Global Academy - Main Branch"
+    address: "Main Campus, Bangalore, Karnataka"
+  })
+
+  dasharathi_principal_user: user_upsert(data: {
+    id: "d0000000-0000-0000-0000-000000000003"
+    firebaseUid: $firebaseUid
+    organizationId: "d0000000-0000-0000-0000-000000000001"
+    branchId: "d0000000-0000-0000-0000-000000000002"
+    name: "Principal"
+    email: "principal@dasharathi.com"
+    role: "principal"
+    requiresPasswordSetup: false
+    isActive: true
+    createdAt: "2026-07-28T00:00:00Z"
+    updatedAt: "2026-07-28T00:00:00Z"
+  })
+}
+

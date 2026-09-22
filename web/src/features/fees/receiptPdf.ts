@@ -1,4 +1,4 @@
-import type { FeeReceiptRecord } from '../../services/dataconnect';
+import type { FeeReceiptRecord } from '../../services/feeApi';
 
 function formatCurrency(amount: number | null | undefined) {
   return `INR ${(amount ?? 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;

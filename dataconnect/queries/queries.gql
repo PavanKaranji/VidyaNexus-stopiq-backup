@@ -899,10 +899,13 @@ query GetPrincipalSetup($branchId: UUID!, $limit: Int! = 300, $offset: Int! = 0)
     limit: 20
   ) {
     id
+    academicYearId
     name
     amount
     frequency
+    feeCategory
     isActive
+    createdAt
   }
   feeStructures(
     where: { branchId: { eq: $branchId }, isActive: { eq: true } }
@@ -912,6 +915,7 @@ query GetPrincipalSetup($branchId: UUID!, $limit: Int! = 300, $offset: Int! = 0)
     id
     name
     academicYearId
+    feeCategory
     isActive
   }
   branchFeeSettings(
@@ -999,6 +1003,7 @@ query GetFeeManagementWorkspace($branchId: UUID!, $limit: Int! = 300, $offset: I
     branchId
     name
     academicYearId
+    feeCategory
     isActive
     createdAt
     academicYear { id name }
@@ -1121,6 +1126,8 @@ query GetFeeManagementWorkspace($branchId: UUID!, $limit: Int! = 300, $offset: I
   ) {
     id
     studentId
+    academicYearId
+    feeCategory
     amountPaid
     paymentDate
     paymentMode
@@ -1136,6 +1143,7 @@ query GetFeeManagementWorkspace($branchId: UUID!, $limit: Int! = 300, $offset: I
     organizationId
     branchId
     studentId
+    academicYearId
     feePaymentId
     receiptNumber
     status
@@ -1155,27 +1163,56 @@ query GetFeeManagementWorkspace($branchId: UUID!, $limit: Int! = 300, $offset: I
     feePayment { id amountPaid paymentDate paymentMode reference }
     issuer { id name }
   }
-  paymentGatewayReconciliations(
-    where: { feePayment: { student: { branchId: { eq: $branchId } } } }
-    orderBy: [{ updatedAt: DESC }]
+  feeLedgerEntries(
+    where: { branchId: { eq: $branchId } }
+    orderBy: [{ createdAt: DESC }]
+    limit: 2000
+  ) {
+    id
+    organizationId
+    branchId
+    academicYearId
+    studentId
+    entryType
+    feeCategory
+    sourceTable
+    sourceId
+    amountDelta
+    occurredAt
+    memo
+    metadata
+    createdBy
+    createdAt
+  }
+  feePaymentSubmissions(
+    where: { branchId: { eq: $branchId } }
+    orderBy: [{ submittedAt: DESC }]
     limit: 1000
   ) {
     id
     organizationId
     branchId
-    feePaymentId
-    provider
-    providerOrderId
-    providerPaymentId
-    externalReference
-    expectedAmount
-    receivedAmount
-    currency
+    academicYearId
+    studentId
+    feeCategory
+    academicFeeEntryId
+    nonAcademicFeeAssignmentId
+    amountClaimed
+    upiTransactionId
+    screenshotStoragePath
+    screenshotSha256
+    submittedBy
     status
-    reconciledBy
-    reconciledAt
-    createdAt
+    rejectionReason
+    reviewedBy
+    reviewedAt
+    confirmedFeePaymentId
+    confirmedLedgerEntryId
+    submittedAt
     updatedAt
+    student { id name admissionNumber parentPhone schoolClass: class { id grade section academicYearId } }
+    submitter { id name phone email }
+    reviewer { id name role }
   }
   feeReminders(
     where: { student: { branchId: { eq: $branchId } } }
@@ -1189,6 +1226,38 @@ query GetFeeManagementWorkspace($branchId: UUID!, $limit: Int! = 300, $offset: I
     category
     status
     student { id name parentPhone }
+  }
+}
+
+query GetRejectedFeePaymentSubmissions($branchId: UUID!, $academicYearId: UUID!) @auth(level: USER) {
+  feePaymentSubmissions(
+    where: {
+      branchId: { eq: $branchId }
+      academicYearId: { eq: $academicYearId }
+      status: { eq: "rejected" }
+    }
+    orderBy: [{ reviewedAt: DESC }, { submittedAt: DESC }]
+    limit: 500
+  ) {
+    id
+    organizationId
+    branchId
+    academicYearId
+    studentId
+    feeCategory
+    amountClaimed
+    upiTransactionId
+    screenshotStoragePath
+    screenshotSha256
+    submittedBy
+    status
+    rejectionReason
+    reviewedBy
+    reviewedAt
+    submittedAt
+    student { id name admissionNumber parentPhone schoolClass: class { id grade section academicYearId } }
+    submitter { id name phone email }
+    reviewer { id name role }
   }
 }
 
@@ -1589,6 +1658,8 @@ query GetParentWorkspace($date: Date!, $limit: Int! = 50, $offset: Int! = 0) @au
   ) {
     id
     studentId
+    academicYearId
+    feeCategory
     amountPaid
     paymentDate
     paymentMode
@@ -1605,6 +1676,7 @@ query GetParentWorkspace($date: Date!, $limit: Int! = 50, $offset: Int! = 0) @au
     organizationId
     branchId
     studentId
+    academicYearId
     feePaymentId
     receiptNumber
     status

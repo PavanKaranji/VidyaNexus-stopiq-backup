@@ -3,7 +3,6 @@ import 'package:intl/intl.dart';
 
 import '../models/circulation_record.dart';
 import '../core/theme/colors.dart';
-import '../widgets/glassmorphic_card.dart';
 
 class LabCirculationScreen extends StatefulWidget {
   const LabCirculationScreen({super.key});
@@ -39,7 +38,6 @@ class _LabCirculationScreenState extends State<LabCirculationScreen>
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -80,7 +78,7 @@ class _LabCirculationScreenState extends State<LabCirculationScreen>
             Icon(
               isActive ? Icons.inbox_rounded : Icons.history_rounded,
               size: 64,
-              color: AppColors.mutedText.withOpacity(0.5),
+              color: AppColors.mutedText.withValues(alpha: 0.5),
             ),
             const SizedBox(height: 16),
             Text(
@@ -115,7 +113,7 @@ class _LabCirculationScreenState extends State<LabCirculationScreen>
         border:
             record.isOverdue
                 ? Border.all(
-                  color: AppColors.negative.withOpacity(0.5),
+                  color: AppColors.negative.withValues(alpha: 0.5),
                   width: 1.5,
                 )
                 : null,
@@ -138,7 +136,7 @@ class _LabCirculationScreenState extends State<LabCirculationScreen>
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: AppColors.primary.withOpacity(0.1),
+                    color: AppColors.primary.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: const Icon(
@@ -173,7 +171,7 @@ class _LabCirculationScreenState extends State<LabCirculationScreen>
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: statusColor.withOpacity(0.15),
+                    color: statusColor.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
@@ -253,7 +251,7 @@ class _LabCirculationScreenState extends State<LabCirculationScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
+        color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(

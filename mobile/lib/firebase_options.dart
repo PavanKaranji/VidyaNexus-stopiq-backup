@@ -6,7 +6,7 @@ class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
     throw UnsupportedError(
       'DefaultFirebaseOptions are not configured for this project. '
-      'Run \`flutterfire configure\` from the command line to configure Firebase.',
+      'Run `flutterfire configure` from the command line to configure Firebase.',
     );
   }
 }

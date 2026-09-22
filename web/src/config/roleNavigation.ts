@@ -81,32 +81,8 @@ export const roleNavigation: Record<ShellRole, NavigationSection[]> = {
     },
   ],
   teacher: [
-    {
-      items: [
-        { label: 'Today', path: '/teacher/today' },
-        { label: 'Timetable', path: '/teacher/timetable' },
-        { label: 'Attendance', path: '/teacher/attendance' },
-        { label: 'Classes', path: '/teacher/classes' },
-        { label: 'Assignments', path: '/teacher/assignments' },
-        { label: 'Messages', path: '/teacher/messages' },
-        { label: 'Performance', path: '/teacher/performance' },
-        { label: 'Profile', path: '/teacher/profile' },
-      ],
-    },
   ],
   parent: [
-    {
-      items: [
-        { label: 'Home', path: '/parent/home' },
-        { label: 'Child Progress', path: '/parent/progress' },
-        { label: 'Attendance', path: '/parent/attendance' },
-        { label: 'Homework', path: '/parent/homework' },
-        { label: 'Payments', path: '/parent/payments' },
-        { label: 'Messages', path: '/parent/messages' },
-        { label: 'Notices', path: '/parent/notices' },
-        { label: 'Profile', path: '/parent/profile' },
-      ],
-    },
   ],
   accountant: [
     {

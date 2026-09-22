@@ -51,12 +51,12 @@ class GlassmorphicCard extends StatelessWidget {
                   colors:
                       isDark
                           ? [
-                            Colors.white.withOpacity(opacity),
-                            Colors.white.withOpacity(opacity * 0.5),
+                            Colors.white.withValues(alpha: opacity),
+                            Colors.white.withValues(alpha: opacity * 0.5),
                           ]
                           : [
-                            Colors.white.withOpacity(0.70),
-                            Colors.white.withOpacity(0.45),
+                            Colors.white.withValues(alpha: 0.70),
+                            Colors.white.withValues(alpha: 0.45),
                           ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -65,22 +65,22 @@ class GlassmorphicCard extends StatelessWidget {
             border: Border.all(
               color:
                   isDark
-                      ? Colors.white.withOpacity(borderOpacity)
-                      : SaaSColors.borderLight.withOpacity(0.5),
+                      ? Colors.white.withValues(alpha: borderOpacity)
+                      : SaaSColors.borderLight.withValues(alpha: 0.5),
               width: 1,
             ),
             boxShadow: [
               BoxShadow(
                 color:
                     isDark
-                        ? Colors.black.withOpacity(0.35)
+                        ? Colors.black.withValues(alpha: 0.35)
                         : const Color(0x0A1E3A8A),
                 blurRadius: isDark ? 22 : 20,
                 offset: Offset(0, isDark ? 8 : 8),
               ),
               if (neonGlow)
                 BoxShadow(
-                  color: effectiveGlowColor.withOpacity(0.18),
+                  color: effectiveGlowColor.withValues(alpha: 0.18),
                   blurRadius: 20,
                   offset: const Offset(0, 0),
                 ),
@@ -123,15 +123,15 @@ class GlassmorphicGradientCard extends StatelessWidget {
           padding: padding,
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: colors.map((c) => c.withOpacity(0.90)).toList(),
+              colors: colors.map((c) => c.withValues(alpha: 0.90)).toList(),
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             borderRadius: BorderRadius.circular(borderRadius),
-            border: Border.all(color: Colors.white.withOpacity(0.20), width: 1),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.20), width: 1),
             boxShadow: [
               BoxShadow(
-                color: colors.first.withOpacity(0.35),
+                color: colors.first.withValues(alpha: 0.35),
                 blurRadius: 20,
                 offset: const Offset(0, 8),
               ),
@@ -180,14 +180,14 @@ class GlassmorphicDropdown extends StatelessWidget {
           BoxShadow(
             color:
                 isDark
-                    ? Colors.black.withOpacity(0.3)
+                    ? Colors.black.withValues(alpha: 0.3)
                     : const Color(0x0A1E3A8A),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
           if (focused)
             BoxShadow(
-              color: SaaSColors.primaryLight.withOpacity(0.15),
+              color: SaaSColors.primaryLight.withValues(alpha: 0.15),
               blurRadius: 12,
               offset: const Offset(0, 0),
             ),

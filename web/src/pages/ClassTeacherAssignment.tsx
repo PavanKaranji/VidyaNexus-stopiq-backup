@@ -8,7 +8,7 @@ import {
   getPrincipalSetup,
   type ClassRecord,
   type StaffRecord,
-} from '../services/dataconnect';
+} from '../services/schoolApi';
 import { useSetupRefresh } from '../hooks/useSetupRefresh';
 
 const cardStyle: React.CSSProperties = {
@@ -44,7 +44,7 @@ export default function ClassTeacherAssignment() {
       getBranchStaff(user.branchId),
     ]);
     setClasses(setup.classes);
-    setStaff(branchStaff.staff);
+    setStaff(branchStaff.staffMembers);
   }, [user?.branchId]);
 
   useEffect(() => {

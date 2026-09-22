@@ -46,12 +46,12 @@ class SampleData {
       },
       metadata: const {'department': 'Facilities'},
     ),
-    UserRole.admin: UserProfile(
+    UserRole.administrator: UserProfile(
       id: 'admin-001',
       displayName: 'Dr. Meera Iyer',
       email: 'meera.iyer@vidyanexus.edu',
       avatarUrl: '',
-      role: UserRole.admin,
+      role: UserRole.administrator,
       permissions: const {
         'assets.manage',
         'assets.scan',
@@ -100,8 +100,8 @@ class SampleData {
         return UserRole.parent;
       case 'maintenance':
         return UserRole.maintenance;
-      case 'admin':
-        return UserRole.admin;
+      case 'administrator':
+        return UserRole.administrator;
       case 'principal':
         return UserRole.principal;
       case 'labInstructor':

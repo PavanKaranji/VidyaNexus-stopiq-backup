@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthContext } from '../auth/AuthProvider';
-import { getSchoolSetupProgress, type SetupProgressData } from '../services/dataconnect';
+import { getSchoolSetupProgress, type SetupProgressData } from '../services/schoolApi';
 import { computeSetupProgress } from '../services/setupProgress';
 import { SETUP_REFRESH_EVENT } from '../hooks/useSetupRefresh';
 import { CheckCircle2, Lock, ArrowRight, Sparkles } from 'lucide-react';

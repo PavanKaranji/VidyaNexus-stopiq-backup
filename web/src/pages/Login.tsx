@@ -1,21 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { useMemo, useState, type CSSProperties, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
-import {
-  ConfirmationResult,
-  RecaptchaVerifier,
-  signInWithPhoneNumber,
-} from 'firebase/auth';
-import { getFirebaseAuth } from '../services/firebase';
 import { useAuthContext } from '../auth/AuthProvider';
-
-type AuthMode = 'password' | 'otp';
-
-function normalizePhone(value: string) {
-  const trimmed = value.trim().replace(/[()\s-]/g, '');
-  if (trimmed.startsWith('+')) return trimmed;
-  if (trimmed.length === 10) return `+91${trimmed}`;
-  return trimmed;
-}
+import { PLATFORM_ROLES } from '../auth/roles';
 
 function PasswordSetupView({
   onSubmit,
@@ -146,29 +132,17 @@ export default function Login() {
     completePasswordSetup,
   } = useAuthContext();
 
-  const [mode, setMode] = useState<AuthMode>('password');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [phone, setPhone] = useState('');
-  const [otpCode, setOtpCode] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
   const [localError, setLocalError] = useState('');
   const [infoMessage, setInfoMessage] = useState('');
   const [resetEmail, setResetEmail] = useState('');
   const [showReset, setShowReset] = useState(false);
   const [resetBusy, setResetBusy] = useState(false);
   const [setupBusy, setSetupBusy] = useState(false);
-  const recaptchaRef = useRef<RecaptchaVerifier | null>(null);
-  const confirmationRef = useRef<ConfirmationResult | null>(null);
-
-  useEffect(() => {
-    return () => {
-      recaptchaRef.current?.clear();
-      recaptchaRef.current = null;
-    };
-  }, []);
 
   const displayError = localError || authError || '';
+  const [setupToken, setSetupToken] = useState(() => new URLSearchParams(window.location.search).get('setupToken'));
 
   const currentResetEmail = useMemo(() => {
     if (resetEmail.trim()) return resetEmail.trim();
@@ -177,25 +151,8 @@ export default function Login() {
   }, [email, resetEmail]);
 
   if (user && !requiresPasswordSetup) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={PLATFORM_ROLES.includes(user.role) ? '/platform' : '/dashboard'} replace />;
   }
-
-  const ensureRecaptcha = async () => {
-    if (recaptchaRef.current) {
-      return recaptchaRef.current;
-    }
-    const verifier = new RecaptchaVerifier(getFirebaseAuth(), 'login-recaptcha', {
-      size: 'invisible',
-      callback: () => undefined,
-      'expired-callback': () => {
-        confirmationRef.current = null;
-        setOtpSent(false);
-      },
-    });
-    await verifier.render();
-    recaptchaRef.current = verifier;
-    return verifier;
-  };
 
   const handlePasswordLogin = async (event: FormEvent) => {
     event.preventDefault();
@@ -205,42 +162,6 @@ export default function Login() {
       await login({ email, password });
     } catch {
       // AuthProvider already stores the error.
-    }
-  };
-
-  const handleSendOtp = async (event: FormEvent) => {
-    event.preventDefault();
-    setLocalError('');
-    setInfoMessage('');
-
-    try {
-      const normalizedPhone = normalizePhone(phone);
-      if (!normalizedPhone || !/^\+[1-9]\d{9,14}$/.test(normalizedPhone)) {
-        throw new Error('Enter a valid phone number, for example +919876543210.');
-      }
-
-      const verifier = await ensureRecaptcha();
-      confirmationRef.current = await signInWithPhoneNumber(getFirebaseAuth(), normalizedPhone, verifier);
-      setOtpSent(true);
-      setInfoMessage(`OTP sent to ${normalizedPhone}.`);
-    } catch (error) {
-      setLocalError(error instanceof Error ? error.message : 'Failed to send OTP.');
-      recaptchaRef.current?.clear();
-      recaptchaRef.current = null;
-    }
-  };
-
-  const handleVerifyOtp = async (event: FormEvent) => {
-    event.preventDefault();
-    setLocalError('');
-    setInfoMessage('');
-    try {
-      if (!confirmationRef.current) {
-        throw new Error('Request an OTP first.');
-      }
-      await confirmationRef.current.confirm(otpCode.trim());
-    } catch (error) {
-      setLocalError(error instanceof Error ? error.message : 'OTP verification failed.');
     }
   };
 
@@ -263,7 +184,9 @@ export default function Login() {
     try {
       setSetupBusy(true);
       await completePasswordSetup(newPassword);
-      setInfoMessage('Password setup completed successfully.');
+      setInfoMessage('Password setup completed successfully. Sign in with your new password.');
+      window.history.replaceState(null, '', '/login');
+      setSetupToken(null);
     } catch (error) {
       setLocalError(error instanceof Error ? error.message : 'Failed to complete password setup.');
     } finally {
@@ -373,53 +296,10 @@ export default function Login() {
           </p>
         </div>
 
-        {user && requiresPasswordSetup ? (
+        {(user && requiresPasswordSetup) || setupToken ? (
           <PasswordSetupView onSubmit={handlePasswordSetup} busy={setupBusy} error={displayError} />
         ) : (
           <>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
-                gap: 8,
-                padding: 6,
-                borderRadius: 16,
-                background: '#EEF2FF',
-                marginBottom: 24,
-              }}
-            >
-              {([
-                { key: 'password', label: 'Email / Password' },
-                { key: 'otp', label: 'Phone OTP' },
-              ] as const).map((option) => {
-                const active = mode === option.key;
-                return (
-                  <button
-                    key={option.key}
-                    type="button"
-                    onClick={() => {
-                      setMode(option.key);
-                      setOtpSent(false);
-                      setLocalError('');
-                      setInfoMessage('');
-                    }}
-                    style={{
-                      border: 'none',
-                      borderRadius: 12,
-                      padding: '12px 10px',
-                      background: active ? 'linear-gradient(135deg, #1E3A8A, #3B5BDB)' : 'transparent',
-                      color: active ? '#fff' : '#475569',
-                      fontWeight: 700,
-                      fontSize: 13,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    {option.label}
-                  </button>
-                );
-              })}
-            </div>
-
             {displayError && (
               <div
                 style={{
@@ -454,106 +334,43 @@ export default function Login() {
               </div>
             )}
 
-            {mode === 'password' ? (
-              <form onSubmit={handlePasswordLogin}>
-                <div style={{ marginBottom: 16 }}>
-                  <label style={{ display: 'block', color: '#0f172a', fontSize: 13, fontWeight: 600, marginBottom: 8 }}>
-                    Email
-                  </label>
-                  <input
-                    id="login-email"
-                    type="email"
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                    required
-                    autoComplete="email"
-                    placeholder="you@school.com"
-                    style={inputStyle}
-                  />
-                </div>
+            <form onSubmit={handlePasswordLogin}>
+              <div style={{ marginBottom: 16 }}>
+                <label style={{ display: 'block', color: '#0f172a', fontSize: 13, fontWeight: 600, marginBottom: 8 }}>
+                  Email
+                </label>
+                <input
+                  id="login-email"
+                  type="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  required
+                  autoComplete="email"
+                  placeholder="you@school.com"
+                  style={inputStyle}
+                />
+              </div>
 
-                <div style={{ marginBottom: 14 }}>
-                  <label style={{ display: 'block', color: '#0f172a', fontSize: 13, fontWeight: 600, marginBottom: 8 }}>
-                    Password
-                  </label>
-                  <input
-                    id="login-password"
-                    type="password"
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    required
-                    autoComplete="current-password"
-                    placeholder="Enter your password"
-                    style={inputStyle}
-                  />
-                </div>
+              <div style={{ marginBottom: 14 }}>
+                <label style={{ display: 'block', color: '#0f172a', fontSize: 13, fontWeight: 600, marginBottom: 8 }}>
+                  Password
+                </label>
+                <input
+                  id="login-password"
+                  type="password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  required
+                  autoComplete="current-password"
+                  placeholder="Enter your password"
+                  style={inputStyle}
+                />
+              </div>
 
-                <button id="login-submit" type="submit" disabled={isLoading} style={primaryButtonStyle(isLoading)}>
-                  {isLoading ? 'Signing in...' : 'Sign in'}
-                </button>
-              </form>
-            ) : (
-              <form onSubmit={otpSent ? handleVerifyOtp : handleSendOtp}>
-                <div style={{ marginBottom: 16 }}>
-                  <label style={{ display: 'block', color: '#0f172a', fontSize: 13, fontWeight: 600, marginBottom: 8 }}>
-                    Registered phone number
-                  </label>
-                  <input
-                    type="tel"
-                    value={phone}
-                    onChange={(event) => setPhone(event.target.value)}
-                    required
-                    placeholder="+919876543210"
-                    style={inputStyle}
-                  />
-                </div>
-
-                {otpSent && (
-                  <div style={{ marginBottom: 14 }}>
-                    <label style={{ display: 'block', color: '#0f172a', fontSize: 13, fontWeight: 600, marginBottom: 8 }}>
-                      OTP
-                    </label>
-                    <input
-                      type="text"
-                      value={otpCode}
-                      onChange={(event) => setOtpCode(event.target.value)}
-                      required
-                      placeholder="Enter the 6-digit OTP"
-                      style={inputStyle}
-                    />
-                  </div>
-                )}
-
-                <button type="submit" disabled={isLoading} style={primaryButtonStyle(isLoading)}>
-                  {isLoading ? 'Processing...' : otpSent ? 'Verify OTP' : 'Send OTP'}
-                </button>
-
-                {otpSent && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOtpSent(false);
-                      setOtpCode('');
-                      setInfoMessage('');
-                    }}
-                    style={{
-                      marginTop: 12,
-                      width: '100%',
-                      padding: '12px 0',
-                      borderRadius: 12,
-                      border: '1px solid #CBD5E1',
-                      background: '#fff',
-                      color: '#334155',
-                      fontSize: 14,
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    Change phone number
-                  </button>
-                )}
-              </form>
-            )}
+              <button id="login-submit" type="submit" disabled={isLoading} style={primaryButtonStyle(isLoading)}>
+                {isLoading ? 'Signing in...' : 'Sign in'}
+              </button>
+            </form>
 
             <div style={{ marginTop: 18 }}>
               <button

@@ -2,7 +2,7 @@ import type {
   AcademicFeeEntryRecord,
   FeeManagementWorkspace,
   NonAcademicFeeAssignmentRecord,
-} from '../../services/dataconnect';
+} from '../../services/feeApi';
 
 export type FeeStatus = 'pending' | 'partially_paid' | 'paid';
 export type ReminderStatus = 'active' | 'closed';
@@ -11,6 +11,7 @@ export type SettledFeeItem = {
   id: string;
   kind: 'academic' | 'non_academic';
   studentId: string;
+  academicYearId: string;
   title: string;
   amount: number;
   grossAmount: number;
@@ -273,17 +274,39 @@ export function buildSettledFeeItems(args: {
 }) {
   const directPaymentsByItem = new Map<string, number>();
   const unassignedPaymentsByStudent = new Map<string, number>();
-  for (const payment of args.workspace.feePayments ?? []) {
-    const target = decodeFeePaymentReference(payment.reference);
-    if (target) {
-      const itemKey = settledFeeItemKey(target.kind, target.itemId);
-      directPaymentsByItem.set(itemKey, (directPaymentsByItem.get(itemKey) ?? 0) + payment.amountPaid);
-      continue;
+  const paymentLedgerEntries = (args.workspace.feeLedgerEntries ?? [])
+    .filter((entry) => entry.entryType === 'PAYMENT')
+    .filter((entry) => !args.studentId || entry.studentId === args.studentId);
+
+  if (paymentLedgerEntries.length > 0) {
+    for (const entry of paymentLedgerEntries) {
+      const amountPaid = Math.max(0, -entry.amountDelta);
+      if (amountPaid <= 0) continue;
+      const target = decodeFeePaymentReference(entry.sourcePaymentReference);
+      if (target) {
+        const itemKey = settledFeeItemKey(target.kind, target.itemId);
+        directPaymentsByItem.set(itemKey, (directPaymentsByItem.get(itemKey) ?? 0) + amountPaid);
+        continue;
+      }
+      unassignedPaymentsByStudent.set(
+        entry.studentId,
+        (unassignedPaymentsByStudent.get(entry.studentId) ?? 0) + amountPaid,
+      );
     }
-    unassignedPaymentsByStudent.set(
-      payment.studentId,
-      (unassignedPaymentsByStudent.get(payment.studentId) ?? 0) + payment.amountPaid,
-    );
+  } else {
+    for (const payment of args.workspace.feePayments ?? []) {
+      if (args.studentId && payment.studentId !== args.studentId) continue;
+      const target = decodeFeePaymentReference(payment.reference);
+      if (target) {
+        const itemKey = settledFeeItemKey(target.kind, target.itemId);
+        directPaymentsByItem.set(itemKey, (directPaymentsByItem.get(itemKey) ?? 0) + payment.amountPaid);
+        continue;
+      }
+      unassignedPaymentsByStudent.set(
+        payment.studentId,
+        (unassignedPaymentsByStudent.get(payment.studentId) ?? 0) + payment.amountPaid,
+      );
+    }
   }
 
   const academicEntries = args.academicFeeEntries ?? [];
@@ -303,6 +326,7 @@ export function buildSettledFeeItems(args: {
           id: matchingEntry?.id ?? assignment.id,
           kind: 'academic' as const,
           studentId: assignment.studentId,
+          academicYearId: assignment.student.schoolClass.academicYearId,
           title,
           amount: effectiveAmount,
           grossAmount: effectiveAmount,
@@ -329,6 +353,7 @@ export function buildSettledFeeItems(args: {
           id: matchingEntry?.id ?? `${assignment.id}:${installment.id}`,
           kind: 'academic' as const,
           studentId: assignment.studentId,
+          academicYearId: assignment.student.schoolClass.academicYearId,
           title: installmentTitle,
           amount: allocations[index],
           grossAmount: allocations[index],
@@ -350,6 +375,7 @@ export function buildSettledFeeItems(args: {
       id: entry.id,
       kind: 'academic' as const,
       studentId: entry.studentId,
+      academicYearId: entry.academicYearId,
       title: entry.name,
       amount: entry.amount,
       grossAmount: entry.amount,
@@ -369,6 +395,7 @@ export function buildSettledFeeItems(args: {
       id: assignment.id,
       kind: 'non_academic' as const,
       studentId: assignment.studentId,
+      academicYearId: assignment.student.schoolClass.academicYearId,
       title: assignment.nonAcademicFeeItem.title,
       amount: assignment.totalAmount,
       grossAmount: assignment.totalAmount,

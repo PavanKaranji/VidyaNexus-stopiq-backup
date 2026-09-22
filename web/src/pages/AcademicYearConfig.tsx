@@ -3,10 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { useAuthContext } from '../auth/AuthProvider';
 import LoadingOverlay from '../components/LoadingOverlay';
 import {
-  getPrincipalSetup,
+  getAcademicYears,
   createAcademicYear,
   type AcademicYearRecord,
-} from '../services/dataconnect';
+} from '../services/schoolApi';
 import { notifySetupChanged, useSetupRefresh } from '../hooks/useSetupRefresh';
 
 const cardStyle: React.CSSProperties = {
@@ -97,9 +97,9 @@ function academicYearForDate(date: Date) {
 
 function suggestAcademicYear(existingYears: AcademicYearRecord[]) {
   let suggestion = academicYearForDate(new Date());
-  const existing = new Set(existingYears.map((year) => year.name.trim().toLowerCase()));
+  const existing = new Set(existingYears.map(normalizeAcademicYearIdentity));
 
-  while (existing.has(suggestion.name.toLowerCase())) {
+  while (existing.has(normalizeAcademicYearIdentity(suggestion))) {
     const startYear = Number(suggestion.startDate.slice(0, 4)) + 1;
     suggestion = {
       name: formatAcademicYearName(startYear, startYear + 1),
@@ -119,6 +119,7 @@ export default function AcademicYearConfig() {
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
+  const [loadError, setLoadError] = useState('');
 
   const [form, setForm] = useState({ name: '', startDate: '', endDate: '', isActive: false });
   const hasConfiguredYears = years.length > 0;
@@ -130,11 +131,12 @@ export default function AcademicYearConfig() {
     }
     setLoading(true);
     try {
-      const data = await getPrincipalSetup(user.branchId);
-      setYears(data.academicYears);
-      return data.academicYears;
+      const data = await getAcademicYears(user.branchId);
+      setYears(data.years);
+      setLoadError('');
+      return data.years;
     } catch (e) {
-      console.error(e);
+      setLoadError(e instanceof Error ? e.message : 'Could not load academic years.');
       return [];
     }
     finally { setLoading(false); }
@@ -150,7 +152,7 @@ export default function AcademicYearConfig() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!user?.branchId || !user?.organizationId) return;
+    if (!user?.branchId || user.role !== 'principal') return;
     const normalizedName = canonicalAcademicYearName(form);
     const duplicate = years.find((year) =>
       normalizeAcademicYearIdentity(year) === normalizeAcademicYearIdentity({
@@ -167,32 +169,21 @@ export default function AcademicYearConfig() {
     setSaving(true);
     setMessage('');
     try {
-      const created = await createAcademicYear({
-        organizationId: user.organizationId,
+      await createAcademicYear({
         branchId: user.branchId,
         name: normalizedName,
         startDate: form.startDate,
         endDate: form.endDate,
         isActive: form.isActive,
       });
-      const createdYear: AcademicYearRecord = {
-        id: created.academicYear_insert.id,
-        name: normalizedName,
-        startDate: form.startDate,
-        endDate: form.endDate,
-        isActive: form.isActive,
-      };
       setShowForm(false);
       setForm({ name: '', startDate: '', endDate: '', isActive: false });
-      const refreshedYears = await loadData();
-      if (!refreshedYears.some((year) => year.id === createdYear.id)) {
-        setYears((currentYears) => [createdYear, ...currentYears.filter((year) => year.id !== createdYear.id)]);
-      }
+      await loadData();
       notifySetupChanged();
-      navigate('/attendance-config');
+      setMessage(`Academic year ${normalizedName} created.`);
     } catch (e) {
       console.error(e);
-      setMessage('Could not create academic year. Please check for duplicate year details and try again.');
+      setMessage(e instanceof Error ? e.message : 'Could not create academic year.');
     }
     finally { setSaving(false); }
   };
@@ -224,7 +215,7 @@ export default function AcademicYearConfig() {
               Continue to Attendance
             </button>
           )}
-          {(user?.role === 'principal' || user?.role === 'accountant' || user?.role === 'administrator') && (
+          {user?.role === 'principal' && (
             <button onClick={() => {
               if (!showForm) setForm(suggestAcademicYear(years));
               setShowForm(!showForm);
@@ -240,6 +231,9 @@ export default function AcademicYearConfig() {
       </div>
 
       {message && <div style={{ ...cardStyle, color: '#fde68a', borderColor: 'rgba(245,158,11,0.35)', marginBottom: 24 }}>{message}</div>}
+      {loadError && <div role="alert" style={{ ...cardStyle, color: '#fca5a5', marginBottom: 24 }}>
+        {loadError} <button type="button" onClick={() => void loadData()}>Retry</button>
+      </div>}
 
       {showForm && (
         <form onSubmit={handleSubmit} style={{ ...cardStyle, marginBottom: 24 }}>
@@ -249,8 +243,9 @@ export default function AcademicYearConfig() {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
             {(['name', 'startDate', 'endDate'] as const).map((field) => (
               <div key={field}>
-                <label style={{ display: 'block', color: '#cbd5e1', fontSize: 12, marginBottom: 4, textTransform: 'capitalize' }}>{field.replace(/([A-Z])/g, ' $1')}</label>
+                <label htmlFor={`academic-year-${field}`} style={{ display: 'block', color: '#cbd5e1', fontSize: 12, marginBottom: 4, textTransform: 'capitalize' }}>{field.replace(/([A-Z])/g, ' $1')}</label>
                 <input
+                  id={`academic-year-${field}`}
                   type={field.includes('Date') ? 'date' : 'text'}
                   value={form[field]}
                   onChange={(e) => setForm(prev => ({ ...prev, [field]: e.target.value }))}
@@ -282,7 +277,7 @@ export default function AcademicYearConfig() {
         </form>
       )}
 
-      {!loading && years.length === 0 ? (
+      {!loading && !loadError && years.length === 0 ? (
         <div style={cardStyle}><p style={{ color: '#64748b' }}>No academic years configured yet.</p></div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -293,7 +288,7 @@ export default function AcademicYearConfig() {
               <div>
                 <span style={{ color: '#f1f5f9', fontSize: 16, fontWeight: 600 }}>{year.name}</span>
                 <span style={{ color: '#94a3b8', fontSize: 12, marginLeft: 12 }}>
-                  {new Date(year.startDate).toLocaleDateString('en-IN')} – {new Date(year.endDate).toLocaleDateString('en-IN')}
+                  {year.startDate ? new Date(year.startDate).toLocaleDateString('en-IN', { timeZone: 'UTC' }) : 'Not set'} – {year.endDate ? new Date(year.endDate).toLocaleDateString('en-IN', { timeZone: 'UTC' }) : 'Not set'}
                 </span>
               </div>
               <span style={{

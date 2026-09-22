@@ -100,7 +100,7 @@ class _BookInventoryScreenState extends State<BookInventoryScreen> {
                         Icon(
                           Icons.library_books_rounded,
                           size: 64,
-                          color: AppColors.mutedText.withOpacity(0.5),
+                          color: AppColors.mutedText.withValues(alpha: 0.5),
                         ),
                         const SizedBox(height: 16),
                         Text(
@@ -164,7 +164,7 @@ class _BookInventoryScreenState extends State<BookInventoryScreen> {
                 gradient: LinearGradient(
                   colors: [
                     _colorForCategory(book.category),
-                    _colorForCategory(book.category).withOpacity(0.7),
+                    _colorForCategory(book.category).withValues(alpha: 0.7),
                   ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -172,7 +172,7 @@ class _BookInventoryScreenState extends State<BookInventoryScreen> {
                 borderRadius: BorderRadius.circular(8),
                 boxShadow: [
                   BoxShadow(
-                    color: _colorForCategory(book.category).withOpacity(0.3),
+                    color: _colorForCategory(book.category).withValues(alpha: 0.3),
                     blurRadius: 8,
                     offset: const Offset(0, 4),
                   ),
@@ -216,7 +216,7 @@ class _BookInventoryScreenState extends State<BookInventoryScreen> {
                         decoration: BoxDecoration(
                           color: _colorForCategory(
                             book.category,
-                          ).withOpacity(0.15),
+                          ).withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
@@ -234,7 +234,7 @@ class _BookInventoryScreenState extends State<BookInventoryScreen> {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: statusColor.withOpacity(0.15),
+                          color: statusColor.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(

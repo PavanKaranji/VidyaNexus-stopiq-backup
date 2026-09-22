@@ -8,19 +8,16 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  onAuthStateChanged,
-  sendPasswordResetEmail,
-  signInWithEmailAndPassword,
-  signOut,
-  updatePassword,
-  type User as FirebaseUser,
-} from 'firebase/auth';
-import { getFirebaseAuth } from '../services/firebase';
-import {
-  completePasswordSetup as completePasswordSetupRequest,
-  getCurrentUserContext,
-  type UserContext,
-} from '../services/dataconnect';
+  clearTokens,
+  confirmServerPasswordSetup,
+  getCurrentSessionUser,
+  getStoredRefreshToken,
+  loginWithPassword,
+  logoutSession,
+  refreshSession,
+  requestServerPasswordReset,
+  type NeonUser,
+} from '../services/neonApi';
 import { ALL_ROLES, mapApiRole, RolePermissions, type Permission, type Role } from './roles';
 
 export interface AuthUser {
@@ -42,7 +39,7 @@ interface LoginPayload {
 
 interface AuthContextValue {
   user: AuthUser | null;
-  firebaseUser: FirebaseUser | null;
+  firebaseUser: null;
   permissions: Permission[];
   isLoading: boolean;
   error: string | null;
@@ -57,61 +54,71 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-function mapUserContext(ctx: UserContext): AuthUser {
+function mapUserContext(ctx: NeonUser): AuthUser {
   return {
     id: ctx.id,
-    firebaseUid: ctx.firebaseUid,
+    firebaseUid: ctx.id,
     name: ctx.name,
     email: ctx.email,
     role: mapApiRole(ctx.role),
     branchId: ctx.branchId ?? null,
-    branchName: ctx.branch?.name || '',
+    branchName: '',
     organizationId: ctx.organizationId ?? null,
-    organizationName: ctx.organization?.name || '',
+    organizationName: '',
   };
+}
+
+function passwordSetupRequired(ctx: NeonUser | null) {
+  return Boolean(ctx?.requiresPasswordSetup || ctx?.passwordResetRequired);
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [requiresPasswordSetup, setRequiresPasswordSetup] = useState(false);
 
-  // Listen for Firebase Auth state changes
   useEffect(() => {
-    const auth = getFirebaseAuth();
-    const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
-      setIsLoading(true);
-      if (fbUser) {
-        setFirebaseUser(fbUser);
-        try {
-          const ctx = await getCurrentUserContext();
-          if (ctx) {
-            setUser(mapUserContext(ctx));
-            setError(null);
-            setRequiresPasswordSetup(Boolean(ctx.requiresPasswordSetup));
-          } else {
-            console.warn('Firebase user exists but no Data Connect user profile found.');
-            setUser(null);
-            setError('Your account is not provisioned in VidyaNexus. Contact your administrator.');
-            setRequiresPasswordSetup(false);
-          }
-        } catch (err) {
-          console.error('Failed to fetch user context from Data Connect:', err);
-          setUser(null);
-          setError('Failed to load user profile.');
-          setRequiresPasswordSetup(false);
-        }
-      } else {
-        setFirebaseUser(null);
-        setUser(null);
-        setRequiresPasswordSetup(false);
-      }
-      setIsLoading(false);
-    });
+    let cancelled = false;
 
-    return unsubscribe;
+    async function restoreSession() {
+      setIsLoading(true);
+      try {
+        if (!getStoredRefreshToken()) {
+          clearTokens();
+          if (!cancelled) {
+            setUser(null);
+            setRequiresPasswordSetup(false);
+            setError(null);
+          }
+          return;
+        }
+
+        await refreshSession();
+        const ctx = await getCurrentSessionUser();
+        if (!cancelled) {
+          setUser(mapUserContext(ctx));
+          setRequiresPasswordSetup(passwordSetupRequired(ctx));
+          setError(null);
+        }
+      } catch (err) {
+        console.warn('Failed to restore Neon API session:', err);
+        clearTokens();
+        if (!cancelled) {
+          setUser(null);
+          setRequiresPasswordSetup(false);
+          setError(null);
+        }
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    }
+
+    void restoreSession();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const login = useCallback(async ({ email, password }: LoginPayload) => {
@@ -122,30 +129,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!email?.trim()) throw new Error('Email is required.');
       if (!password?.trim()) throw new Error('Password is required.');
 
-      const auth = getFirebaseAuth();
-      await signInWithEmailAndPassword(auth, email.trim(), password);
-      // onAuthStateChanged will handle the rest
+      const result = await loginWithPassword(email.trim(), password);
+      setUser(mapUserContext(result.user));
+      setRequiresPasswordSetup(passwordSetupRequired(result.user));
     } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message.replace('Firebase: ', '').replace(/\(auth\/.*\)/, '').trim()
-          : 'Login failed.';
+      const message = err instanceof Error ? err.message : 'Login failed.';
+      setUser(null);
+      setRequiresPasswordSetup(false);
       setError(message);
-      setIsLoading(false);
       throw err;
+    } finally {
+      setIsLoading(false);
     }
   }, []);
 
   const logout = useCallback(async () => {
     setIsLoading(true);
     try {
-      const auth = getFirebaseAuth();
-      await signOut(auth);
+      await logoutSession();
     } catch (err) {
       console.error('Logout error:', err);
     } finally {
       setUser(null);
-      setFirebaseUser(null);
       setRequiresPasswordSetup(false);
       setIsLoading(false);
     }
@@ -156,21 +161,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!normalizedEmail) {
       throw new Error('Email is required.');
     }
-    const auth = getFirebaseAuth();
-    await sendPasswordResetEmail(auth, normalizedEmail);
+    await requestServerPasswordReset(normalizedEmail);
   }, []);
 
   const completePasswordSetup = useCallback(async (password: string) => {
-    const auth = getFirebaseAuth();
-    const currentUser = auth.currentUser;
-    if (!currentUser) {
-      throw new Error('Sign in again to complete password setup.');
+    const token = new URLSearchParams(window.location.search).get('setupToken');
+    if (!token) {
+      throw new Error('Password setup requires a setup token. Use the password reset link for now.');
     }
-    if (!password.trim()) {
-      throw new Error('Password is required.');
-    }
-    await updatePassword(currentUser, password.trim());
-    await completePasswordSetupRequest();
+    await confirmServerPasswordSetup(token, password);
+    clearTokens();
+    setUser(null);
     setRequiresPasswordSetup(false);
   }, []);
 
@@ -187,7 +188,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
-      firebaseUser,
+      firebaseUser: null,
       permissions,
       isLoading,
       error,
@@ -201,7 +202,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }),
     [
       user,
-      firebaseUser,
       permissions,
       isLoading,
       error,

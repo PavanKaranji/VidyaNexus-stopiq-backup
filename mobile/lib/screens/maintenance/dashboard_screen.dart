@@ -68,13 +68,13 @@ class MaintenanceDashboardScreen extends StatelessWidget {
                                 Icon(
                                   Icons.inbox_rounded,
                                   size: 48,
-                                  color: colorScheme.onSurface.withOpacity(0.3),
+                                  color: colorScheme.onSurface.withValues(alpha: 0.3),
                                 ),
                                 const SizedBox(height: 12),
                                 Text(
                                   'No service requests yet',
                                   style: textTheme.bodyLarge?.copyWith(
-                                    color: colorScheme.onSurface.withOpacity(0.5),
+                                    color: colorScheme.onSurface.withValues(alpha: 0.5),
                                   ),
                                 ),
                               ],

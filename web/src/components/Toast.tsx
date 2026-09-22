@@ -19,7 +19,10 @@ type ToastEventDetail = {
 const GLOBAL_TOAST_EVENT = 'vidyanexus:toast';
 
 export function notifyToast(detail: ToastEventDetail) {
-  window.dispatchEvent(new CustomEvent<ToastEventDetail>(GLOBAL_TOAST_EVENT, { detail }));
+  // Window errors can fire while React is rendering another component.
+  queueMicrotask(() => {
+    window.dispatchEvent(new CustomEvent<ToastEventDetail>(GLOBAL_TOAST_EVENT, { detail }));
+  });
 }
 
 export function GlobalToastHost() {

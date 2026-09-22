@@ -79,7 +79,7 @@ class _LibraryCirculationScreenState extends State<LibraryCirculationScreen>
             Icon(
               isActive ? Icons.menu_book_rounded : Icons.history_rounded,
               size: 64,
-              color: AppColors.mutedText.withOpacity(0.5),
+              color: AppColors.mutedText.withValues(alpha: 0.5),
             ),
             const SizedBox(height: 16),
             Text(
@@ -114,7 +114,7 @@ class _LibraryCirculationScreenState extends State<LibraryCirculationScreen>
         border:
             record.isOverdue
                 ? Border.all(
-                  color: AppColors.negative.withOpacity(0.5),
+                  color: AppColors.negative.withValues(alpha: 0.5),
                   width: 1.5,
                 )
                 : null,
@@ -137,7 +137,7 @@ class _LibraryCirculationScreenState extends State<LibraryCirculationScreen>
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE91E63).withOpacity(0.1),
+                    color: const Color(0xFFE91E63).withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: const Icon(
@@ -175,7 +175,7 @@ class _LibraryCirculationScreenState extends State<LibraryCirculationScreen>
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: statusColor.withOpacity(0.15),
+                    color: statusColor.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
@@ -255,7 +255,7 @@ class _LibraryCirculationScreenState extends State<LibraryCirculationScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
+        color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(

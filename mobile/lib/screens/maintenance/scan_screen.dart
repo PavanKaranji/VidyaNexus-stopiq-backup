@@ -21,11 +21,11 @@ class ScanScreen extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.camera_alt_rounded, size: 48, color: colorScheme.primary.withOpacity(0.5)),
+                      Icon(Icons.camera_alt_rounded, size: 48, color: colorScheme.primary.withValues(alpha: 0.5)),
                       const SizedBox(height: 12),
                       Text(
                         'Point camera at QR code',
-                        style: TextStyle(color: colorScheme.onSurface.withOpacity(0.5)),
+                        style: TextStyle(color: colorScheme.onSurface.withValues(alpha: 0.5)),
                       ),
                     ],
                   ),

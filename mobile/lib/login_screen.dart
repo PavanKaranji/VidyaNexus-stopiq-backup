@@ -95,7 +95,7 @@ class _LoginScreenState extends State<LoginScreen>
                       'School ERP — Sign in to continue',
                       style: GoogleFonts.inter(
                         fontSize: 14,
-                        color: Colors.white.withOpacity(0.7),
+                        color: Colors.white.withValues(alpha: 0.7),
                       ),
                     ),
                     const SizedBox(height: 28),
@@ -126,7 +126,7 @@ class _LoginScreenState extends State<LoginScreen>
                         border: Border.all(color: SaaSColors.borderLight),
                       ),
                       child: DropdownButtonFormField<String>(
-                        value: _selectedLanguage,
+                        initialValue: _selectedLanguage,
                         decoration: InputDecoration(
                           labelText: 'Language',
                           labelStyle: TextStyle(color: SaaSColors.textMuted),
@@ -152,7 +152,7 @@ class _LoginScreenState extends State<LoginScreen>
                       'Powered by VidyaNexus © 2025',
                       style: GoogleFonts.inter(
                         fontSize: 12,
-                        color: Colors.white.withOpacity(0.5),
+                        color: Colors.white.withValues(alpha: 0.5),
                       ),
                     ),
                   ],
@@ -200,7 +200,7 @@ class _LoginScreenState extends State<LoginScreen>
           ),
           boxShadow: [
             BoxShadow(
-              color: SaaSColors.primary.withOpacity(0.3),
+              color: SaaSColors.primary.withValues(alpha: 0.3),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -509,14 +509,14 @@ class _LoginScreenState extends State<LoginScreen>
                       end: Alignment.bottomRight,
                     ),
             color:
-                _isSubmitting ? SaaSColors.primaryLight.withOpacity(0.5) : null,
+                _isSubmitting ? SaaSColors.primaryLight.withValues(alpha: 0.5) : null,
             borderRadius: BorderRadius.circular(SaaSRadii.md),
             boxShadow:
                 _isSubmitting
                     ? null
                     : [
                       BoxShadow(
-                        color: SaaSColors.primary.withOpacity(0.3),
+                        color: SaaSColors.primary.withValues(alpha: 0.3),
                         blurRadius: 12,
                         offset: const Offset(0, 4),
                       ),
@@ -629,7 +629,7 @@ class _LoginScreenState extends State<LoginScreen>
           ),
           boxShadow: [
             BoxShadow(
-              color: SaaSColors.primary.withOpacity(0.4),
+              color: SaaSColors.primary.withValues(alpha: 0.4),
               blurRadius: 24,
               offset: const Offset(0, 8),
             ),

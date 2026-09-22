@@ -11,7 +11,31 @@
     "check:web": "npm --prefix web run typecheck",
     "build:web": "npm --prefix web run build",
     "analyze:mobile": "cd mobile && flutter analyze",
-    "check:functions": "node --check functions/index.js"
+    "check:functions": "node --check functions/index.js",
+    "test:phase1-guard": "node scripts/phase1-guard-regression.mjs && node scripts/platform-subscription-regression.mjs && node --test scripts/branch-onboarding-regression.mjs",
+    "test:setup-ui": "node --test scripts/setup-ui-regression.mjs",
+    "test:academic-setup": "node --test scripts/academic-setup-regression.mjs",
+    "test:attendance": "node --test scripts/attendance-regression.mjs",
+    "test:leave": "node --test scripts/leave-regression.mjs",
+    "test:timetable": "node --test scripts/timetable-regression.mjs",
+    "test:calendar": "node --test scripts/calendar-regression.mjs",
+    "test:exams": "node --test scripts/exam-regression.mjs",
+    "test:bulk-import": "node --test scripts/bulk-import-regression.mjs",
+    "test:notifications": "node --test scripts/notification-regression.mjs",
+    "test:class-window": "node --test scripts/class-window-regression.mjs",
+    "test:exam-results": "node --test scripts/exam-results-regression.mjs",
+    "test:client-boundary": "node --test scripts/neon-client-boundary-regression.mjs",
+    "test:learning-resources": "node --test scripts/learning-resources-regression.mjs",
+    "test:parent-fee-reads": "node --test scripts/parent-fee-reads-regression.mjs",
+    "test:phase2-fees": "node scripts/phase2-fee-ledger-regression.mjs && node --test scripts/payment-proof-routes-regression.mjs",
+    "test:neon-auth": "node --test scripts/neon-auth-regression.mjs",
+    "test:jwt": "node --test scripts/jwt-regression.mjs",
+    "deploy": "node scripts/deploy-not-configured.mjs",
+    "neon:migrate": "node scripts/apply-neon-migrations.mjs",
+    "neon-api:start": "node server/neon-api/src/index.js",
+    "neon-api:smoke": "node scripts/neon-api-smoke.mjs",
+    "neon-api:structural": "node scripts/neon-api-structural-checks.mjs && node --test scripts/school-routes-regression.mjs",
+    "seed:admin": "node scripts/seed-admin.mjs"
   },
   "repository": {
     "type": "git",
@@ -26,6 +50,12 @@
   },
   "homepage": "https://github.com/PavanKaranji/VidyaNexusTheApp#readme",
   "dependencies": {
-    "firebase-admin": "^13.7.0"
+    "argon2": "^0.41.1",
+    "dotenv": "^16.6.1",
+    "express": "^4.22.2",
+    "firebase-admin": "^13.10.0",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^2.2.0",
+    "pg": "^8.23.0"
   }
 }
