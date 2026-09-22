@@ -1,16 +1,19 @@
-import { useMemo, useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuthContext } from '../auth/AuthProvider';
 import { PLATFORM_ROLES } from '../auth/roles';
+import {getPasswordLink} from '../auth/passwordLink';
 
 function PasswordSetupView({
   onSubmit,
   busy,
   error,
+  purpose,
 }: {
   onSubmit: (password: string, confirmPassword: string) => Promise<void>;
   busy: boolean;
   error: string;
+  purpose: 'setup' | 'reset';
 }) {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -32,11 +35,10 @@ function PasswordSetupView({
             letterSpacing: '-0.03em',
           }}
         >
-          Set your password
+          {purpose === 'setup' ? 'Set your password' : 'Reset your password'}
         </h2>
         <p style={{ margin: 0, color: '#64748b', fontSize: 14, lineHeight: 1.7 }}>
-          Your account is ready, but password setup is still pending. Finish it once and the dashboard will unlock
-          immediately.
+          Choose a new password, then sign in using your usual web or mobile app.
         </p>
       </div>
 
@@ -86,7 +88,7 @@ function PasswordSetupView({
       </div>
 
       <button type="submit" disabled={busy} style={primaryButtonStyle(busy)}>
-        {busy ? 'Saving password...' : 'Complete setup'}
+        {busy ? 'Saving password...' : purpose === 'setup' ? 'Complete setup' : 'Reset password'}
       </button>
     </form>
   );
@@ -142,7 +144,21 @@ export default function Login() {
   const [setupBusy, setSetupBusy] = useState(false);
 
   const displayError = localError || authError || '';
-  const [setupToken, setSetupToken] = useState(() => new URLSearchParams(window.location.search).get('setupToken'));
+  const [passwordLink, setPasswordLink] = useState(getPasswordLink);
+
+  useEffect(() => {
+    const updateLink = () => {
+      setPasswordLink(getPasswordLink());
+      setLocalError('');
+      setInfoMessage('');
+    };
+    window.addEventListener('hashchange', updateLink);
+    window.addEventListener('popstate', updateLink);
+    return () => {
+      window.removeEventListener('hashchange', updateLink);
+      window.removeEventListener('popstate', updateLink);
+    };
+  }, []);
 
   const currentResetEmail = useMemo(() => {
     if (resetEmail.trim()) return resetEmail.trim();
@@ -150,7 +166,7 @@ export default function Login() {
     return '';
   }, [email, resetEmail]);
 
-  if (user && !requiresPasswordSetup) {
+  if (user && !requiresPasswordSetup && !passwordLink) {
     return <Navigate to={PLATFORM_ROLES.includes(user.role) ? '/platform' : '/dashboard'} replace />;
   }
 
@@ -172,8 +188,8 @@ export default function Login() {
       setLocalError('New password is required.');
       return;
     }
-    if (newPassword.trim().length < 8) {
-      setLocalError('Use at least 8 characters for the new password.');
+    if (newPassword.length < 10) {
+      setLocalError('Use at least 10 characters for the new password.');
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -184,9 +200,9 @@ export default function Login() {
     try {
       setSetupBusy(true);
       await completePasswordSetup(newPassword);
-      setInfoMessage('Password setup completed successfully. Sign in with your new password.');
+      setInfoMessage('Password saved. Sign in using your usual web or mobile app.');
       window.history.replaceState(null, '', '/login');
-      setSetupToken(null);
+      setPasswordLink(null);
     } catch (error) {
       setLocalError(error instanceof Error ? error.message : 'Failed to complete password setup.');
     } finally {
@@ -296,8 +312,8 @@ export default function Login() {
           </p>
         </div>
 
-        {(user && requiresPasswordSetup) || setupToken ? (
-          <PasswordSetupView onSubmit={handlePasswordSetup} busy={setupBusy} error={displayError} />
+        {(user && requiresPasswordSetup) || passwordLink ? (
+          <PasswordSetupView key={passwordLink?.token} onSubmit={handlePasswordSetup} busy={setupBusy} error={displayError} purpose={passwordLink?.purpose ?? 'setup'} />
         ) : (
           <>
             {displayError && (

@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import pg from 'pg';
+import {verifiedDatabaseConfig} from '../server/neon-api/src/database_config.js';
 import {createRequire} from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -54,9 +55,8 @@ process.env.REFRESH_TOKEN_PEPPER = env.REFRESH_TOKEN_PEPPER;
 process.env.PASSWORD_RESET_TOKEN_PEPPER = env.PASSWORD_RESET_TOKEN_PEPPER;
 
 const pool = new pg.Pool({
-  connectionString: databaseUrl,
+  ...verifiedDatabaseConfig(databaseUrl),
   max: 1,
-  ssl: databaseUrl.includes('localhost') ? false : {rejectUnauthorized: false},
 });
 
 const runId = crypto.randomUUID().slice(0, 8);

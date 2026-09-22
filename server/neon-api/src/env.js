@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 
 function loadLocalEnv() {
+  if (process.env.NODE_ENV === 'production') return;
   const filePath = path.resolve(__dirname, '../../..', '.env.local');
   if (!fs.existsSync(filePath)) return;
   const lines = fs.readFileSync(filePath, 'utf8').split(/\r?\n/);

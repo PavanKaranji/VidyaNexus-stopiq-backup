@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import readline from 'node:readline/promises';
 import {stdin as input, stdout as output} from 'node:process';
 import pg from 'pg';
+import {verifiedDatabaseConfig} from '../server/neon-api/src/database_config.js';
 import {createRequire} from 'node:module';
 
 const require = createRequire(import.meta.url);
@@ -64,9 +65,8 @@ try {
   const passwordHash = await hashPassword(password);
 
   const pool = new Pool({
-    connectionString: databaseUrl,
+    ...verifiedDatabaseConfig(databaseUrl),
     max: 1,
-    ssl: databaseUrl.includes('localhost') ? false : {rejectUnauthorized: false},
   });
   try {
     const result = await pool.query(

@@ -128,7 +128,7 @@ export default function PlatformConsole() {
   const [initialUsers, setInitialUsers] = useState<Array<InitialBranchUser & {enabled: boolean}>>(
     ['principal', 'administrator', 'accountant'].map((role) => ({role: role as InitialBranchUser['role'], name: '', email: '', enabled: false})),
   );
-  const [setupLinks, setSetupLinks] = useState<Array<{email: string; url?: string; error?: string}>>([]);
+  const [setupLinks, setSetupLinks] = useState<Array<{email: string; url?: string; error?: string; requested?: boolean}>>([]);
   const [planForm, setPlanForm] = useState({
     code: '',
     name: '',
@@ -314,8 +314,8 @@ export default function PlatformConsole() {
         try {
           const setup = await requestServerPasswordSetup(entry.email);
           return setup.resetToken
-            ? {email: entry.email, url: `${window.location.origin}/login?setupToken=${encodeURIComponent(setup.resetToken)}`}
-            : {email: entry.email, error: 'Account created; no setup link was returned. Password delivery must be configured.'};
+            ? {email: entry.email, url: `${window.location.origin}/login#setupToken=${encodeURIComponent(setup.resetToken)}`}
+            : {email: entry.email, requested: true};
         } catch (error) {
           return {email: entry.email, error: error instanceof Error ? error.message : 'Account created; setup link failed.'};
         }
@@ -643,18 +643,18 @@ export default function PlatformConsole() {
                       </fieldset>
                     </form>
                     {setupLinks.length > 0 && <div className="grid gap-3 border-b border-[var(--vn-border-subtle)] p-5">
-                      <h4 className="font-semibold">Password setup links</h4>
+                      <h4 className="font-semibold">Password setup</h4>
                       {setupLinks.map((entry) => <div key={entry.email} className="grid gap-2">
                         <label className="text-sm">{entry.email}
                           {entry.url && <input readOnly className="vn-input mt-1 w-full" aria-label={`Password setup link for ${entry.email}`} value={entry.url} onFocus={(event) => event.target.select()} />}
                         </label>
+                        {entry.requested && <p role="status" className="text-sm">Setup email requested. Ask the user to check their inbox.</p>}
                         {entry.error && <>
                           <p role="alert" className="text-sm text-red-700">{entry.error}</p>
                           <button type="button" className="vn-btn vn-btn-secondary justify-self-start" disabled={Boolean(busy)} onClick={() => void runAction('setup-link', async () => {
                             const setup = await requestServerPasswordSetup(entry.email);
-                            if (!setup.resetToken) throw new Error('No setup link returned. Password delivery must be configured.');
-                            const url = `${window.location.origin}/login?setupToken=${encodeURIComponent(setup.resetToken)}`;
-                            setSetupLinks((links) => links.map((link) => link.email === entry.email ? {email: entry.email, url} : link));
+                            const url = setup.resetToken ? `${window.location.origin}/login#setupToken=${encodeURIComponent(setup.resetToken)}` : undefined;
+                            setSetupLinks((links) => links.map((link) => link.email === entry.email ? {email: entry.email, url, requested: !url} : link));
                           })}>Retry setup link</button>
                         </>}
                       </div>)}

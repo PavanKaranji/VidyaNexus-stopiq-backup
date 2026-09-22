@@ -2,6 +2,10 @@
 
 Standalone Node API for the Neon/Postgres migration path.
 
+Public hosting: follow [the Render/Vercel deployment checklist](../../docs/render-vercel-deployment.md).
+Production requires Resend (`RESEND_API_KEY`, `EMAIL_FROM`, `WEB_APP_URL`) for
+password setup/reset email, verified database TLS, and persistent upload storage.
+
 Required local environment variables are read from the process environment or the repository root `.env.local`:
 
 - `DATABASE_URL`: pooled Neon runtime connection string.
@@ -9,7 +13,8 @@ Required local environment variables are read from the process environment or th
 - `JWT_ACCESS_SECRET`: access-token signing secret.
 - `REFRESH_TOKEN_PEPPER`: server-side HMAC pepper for refresh-token hashes.
 - `PASSWORD_RESET_TOKEN_PEPPER`: server-side HMAC pepper for password reset/setup tokens.
-- `PAYMENT_PROOF_STORAGE_ROOT`: local filesystem root for payment proof screenshots. In production, replace the storage adapter with S3/R2 while keeping the same `storage_provider` and `storage_key` database contract.
+- `PAYMENT_PROOF_STORAGE_ROOT`: filesystem root for payment proof screenshots; use a persistent Render disk in production. A later S3/R2 adapter can keep the same storage contract.
+- `LEARNING_RESOURCE_STORAGE_ROOT`: filesystem root for learning-resource uploads, also on the persistent disk.
 - `PORT`: optional, defaults to `4000`.
 
 The Neon API owns authentication. Runtime requests must send a server-issued access token:

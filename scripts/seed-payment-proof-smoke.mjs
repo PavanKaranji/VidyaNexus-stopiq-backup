@@ -4,11 +4,11 @@ import {randomUUID} from 'node:crypto';
 const require = createRequire(import.meta.url);
 require('../server/neon-api/src/env').loadLocalEnv();
 const {Pool} = require('pg');
+const {verifiedDatabaseConfig} = require('../server/neon-api/src/database_config');
 const {hashPassword} = require('../server/neon-api/src/passwords');
 
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  ssl: {rejectUnauthorized: false},
+  ...verifiedDatabaseConfig(process.env.DATABASE_URL),
 });
 
 const password = process.env.PAYMENT_PROOF_SMOKE_PASSWORD || 'SmokeProofPass123';

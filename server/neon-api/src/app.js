@@ -14,6 +14,7 @@ const {notificationRoutes} = require('./notification_routes');
 const {mobileRoutes} = require('./mobile_routes');
 const {runGuardedMutation} = require('./guarded_mutations');
 const {ApiError} = require('./errors');
+const {trustedProxyHops} = require('./deployment_config');
 
 const DEFAULT_CORS_ORIGINS = [
   'http://localhost:5173',
@@ -26,7 +27,7 @@ function getAllowedCorsOrigins() {
   const configured = process.env.CORS_ORIGINS?.split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
-  return new Set(configured?.length ? configured : DEFAULT_CORS_ORIGINS);
+  return new Set(configured?.length ? configured : process.env.NODE_ENV === 'production' ? [] : DEFAULT_CORS_ORIGINS);
 }
 
 function corsMiddleware(req, res, next) {
@@ -50,6 +51,8 @@ function corsMiddleware(req, res, next) {
 
 function createApp() {
   const app = express();
+  app.set('trust proxy', trustedProxyHops());
+  app.disable('x-powered-by');
   app.use(corsMiddleware);
   app.use('/api/learning-resources',verifyAccessToken,express.json({limit:'13mb'}));
   app.use(express.json({limit: '1mb'}));

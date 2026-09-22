@@ -10,6 +10,7 @@ import {
 import {
   clearTokens,
   confirmServerPasswordSetup,
+  confirmServerPasswordReset,
   getCurrentSessionUser,
   getStoredRefreshToken,
   loginWithPassword,
@@ -19,6 +20,7 @@ import {
   type NeonUser,
 } from '../services/neonApi';
 import { ALL_ROLES, mapApiRole, RolePermissions, type Permission, type Role } from './roles';
+import {getPasswordLink} from './passwordLink';
 
 export interface AuthUser {
   id: string;
@@ -165,11 +167,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const completePasswordSetup = useCallback(async (password: string) => {
-    const token = new URLSearchParams(window.location.search).get('setupToken');
-    if (!token) {
-      throw new Error('Password setup requires a setup token. Use the password reset link for now.');
+    const link = getPasswordLink();
+    if (!link) {
+      throw new Error('Open the password setup or reset link from your email.');
     }
-    await confirmServerPasswordSetup(token, password);
+    await (link.purpose === 'setup' ? confirmServerPasswordSetup : confirmServerPasswordReset)(link.token, password);
     clearTokens();
     setUser(null);
     setRequiresPasswordSetup(false);

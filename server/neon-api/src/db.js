@@ -1,4 +1,5 @@
 const {Pool} = require('pg');
+const {verifiedDatabaseConfig} = require('./database_config');
 
 let pool;
 
@@ -9,9 +10,9 @@ function getPool() {
       throw new Error('DATABASE_URL is required for the Neon API server.');
     }
     pool = new Pool({
-      connectionString,
+      ...verifiedDatabaseConfig(connectionString),
       max: Number(process.env.DATABASE_POOL_MAX ?? 8),
-      ssl: connectionString.includes('localhost') ? false : {rejectUnauthorized: false},
+      connectionTimeoutMillis: 10000,
     });
     pool.on('error', (error) => {
       console.warn('[db] idle client error', error.code || error.message);

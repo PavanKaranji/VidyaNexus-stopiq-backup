@@ -1,8 +1,9 @@
 const crypto = require('crypto');
 const {ApiError} = require('./errors');
 const {authConfig, hmacToken, randomToken} = require('./auth_config');
-const {hashPassword, verifyPassword} = require('./passwords');
+const {assertPasswordComplexity, hashPassword, verifyPassword} = require('./passwords');
 const {isPlatformRole, normalizeRole} = require('./caller_context');
+const {passwordEmailSender} = require('./password_email');
 
 const ALLOWED_USER_ROLES = new Set([
   'platform_admin',
@@ -169,9 +170,10 @@ function verifyJwt(token, secret) {
 }
 
 class AuthService {
-  constructor(store, config = authConfig()) {
+  constructor(store, config = authConfig(), options = {}) {
     this.store = store;
     this.config = config;
+    this.sendPasswordEmail = options.sendPasswordEmail;
   }
 
   signAccessToken(user, sessionId) {
@@ -333,6 +335,10 @@ class AuthService {
 
   async requestPasswordReset({email, purpose = 'reset'}, meta = {}) {
     const normalizedEmail = normalizeEmail(email);
+    if (!['setup', 'reset'].includes(purpose)) throw new ApiError('invalid-argument', 'Invalid password link purpose.');
+    const sendEmail = this.sendPasswordEmail ?? passwordEmailSender();
+    // Reserve before user lookup; known and unknown addresses share the same rate limit.
+    await this.store.reservePasswordEmailRequest({email: normalizedEmail, ipAddress: meta.ipAddress});
     const user = await this.store.findUserByEmail(normalizedEmail);
     if (!user || !user.is_active) {
       return {ok: true};
@@ -346,6 +352,15 @@ class AuthService {
       expiresAt: addMinutes(new Date(), this.config.passwordResetTtlMinutes).toISOString(),
       ipAddress: meta.ipAddress,
     });
+    if (sendEmail) {
+      try {
+        await sendEmail({email: user.email, token, purpose, expiresAt: record.expires_at, requestId: record.id});
+      } catch (error) {
+        await this.store.invalidatePasswordResetToken(record.id);
+        throw error;
+      }
+      return {ok: true};
+    }
     return {
       ok: true,
       resetToken: process.env.NODE_ENV === 'production' ? undefined : token,
@@ -354,6 +369,7 @@ class AuthService {
   }
 
   async confirmPasswordReset({token, newPassword, purpose = 'reset'}) {
+    assertPasswordComplexity(newPassword);
     const tokenHash = hmacToken(token, this.config.passwordResetTokenPepper);
     const record = await this.store.consumePasswordResetToken({tokenHash, purpose});
     if (!record) {

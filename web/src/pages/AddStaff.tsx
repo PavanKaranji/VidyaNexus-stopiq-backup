@@ -50,6 +50,7 @@ export default function AddStaff() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [createdSetupLink, setCreatedSetupLink] = useState('');
+  const [setupEmailRequested, setSetupEmailRequested] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
   const [subjectSearch, setSubjectSearch] = useState('');
   const [subjectDropdownOpen, setSubjectDropdownOpen] = useState(false);
@@ -167,6 +168,7 @@ export default function AddStaff() {
     setSaving(true);
     setError('');
     setCreatedSetupLink('');
+    setSetupEmailRequested(false);
     setSuccessMessage('');
     try {
       let staffUserId = duplicatePhoneUser?.id ?? '';
@@ -203,8 +205,9 @@ export default function AddStaff() {
       if (!reusedParentAccount) {
         await markUserPasswordSetupRequired(staffUserId);
         const setup = await requestStaffPasswordSetup(normalizedEmail);
+        setSetupEmailRequested(!setup.resetToken);
         if (setup.resetToken) {
-          setCreatedSetupLink(`${window.location.origin}/login?setupToken=${encodeURIComponent(setup.resetToken)}`);
+          setCreatedSetupLink(`${window.location.origin}/login#setupToken=${encodeURIComponent(setup.resetToken)}`);
         }
       }
 
@@ -234,7 +237,7 @@ export default function AddStaff() {
       if (reusedParentAccount) {
         setSuccessMessage('Existing parent account linked as staff. They can sign in with their existing school account.');
       } else {
-        setSuccessMessage('Staff account created. Share the setup link with the staff member so they can set their password.');
+        setSuccessMessage('Staff account created. Password setup has been requested.');
       }
       notifySetupChanged();
     } catch (e: unknown) {
@@ -251,6 +254,7 @@ export default function AddStaff() {
 
       {error && <div style={{ padding: '12px 16px', borderRadius: 10, background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.3)', color: '#fca5a5', fontSize: 13, marginBottom: 20 }}>{error}</div>}
       {setupLocked && <div style={{ padding: '12px 16px', borderRadius: 10, background: 'rgba(245,158,11,0.14)', border: '1px solid rgba(245,158,11,0.34)', color: '#fde68a', fontSize: 13, marginBottom: 20 }}>Complete Classes & Sections before creating staff.</div>}
+      {setupEmailRequested && <p role="status">Password setup email requested. Ask the staff member to check their inbox.</p>}
       {createdSetupLink && (
         <div style={{ padding: '12px 16px', borderRadius: 10, background: 'rgba(34,197,94,0.15)', border: '1px solid rgba(34,197,94,0.3)', color: '#bbf7d0', fontSize: 13, marginBottom: 20 }}>
           Staff account created. Setup link: <strong>{createdSetupLink}</strong>

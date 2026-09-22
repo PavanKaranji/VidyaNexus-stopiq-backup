@@ -196,6 +196,34 @@ class PgAuthStore {
     );
   }
 
+  async reservePasswordEmailRequest({email, ipAddress}) {
+    await this.client.query('begin');
+    try {
+      // Serialize requests sharing either key across API processes without new tables.
+      for (const key of [`password-email:${email}`, `password-ip:${ipAddress ?? 'unknown'}`].sort()) {
+        await this.client.query('select pg_advisory_xact_lock(hashtextextended($1,0))', [key]);
+      }
+      const {rows: [counts]} = await this.client.query(`select
+        count(*) filter(where lower(email)=lower($1))::int as email_count,
+        count(*) filter(where ip_address=$2)::int as ip_count
+        from login_attempts where reason='password_email_request' and created_at>now()-interval '15 minutes'
+        and (lower(email)=lower($1) or ip_address=$2)`, [email, ipAddress ?? null]);
+      if (counts.email_count >= 5 || counts.ip_count >= 20) {
+        const {ApiError} = require('./errors');
+        throw new ApiError('resource-exhausted', 'Too many password email requests. Please try again later.', 429);
+      }
+      await this.recordLoginAttempt({email, ipAddress, success: true, reason: 'password_email_request'});
+      await this.client.query('commit');
+    } catch (error) {
+      await this.client.query('rollback');
+      throw error;
+    }
+  }
+
+  async invalidatePasswordResetToken(id) {
+    await this.client.query('update password_reset_tokens set used_at=coalesce(used_at,now()) where id=$1::uuid', [id]);
+  }
+
   async createPasswordResetToken({userId, tokenHash, purpose, expiresAt, ipAddress}) {
     const result = await this.client.query(
       `

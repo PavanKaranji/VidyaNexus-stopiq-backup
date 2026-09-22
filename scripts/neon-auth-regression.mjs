@@ -32,6 +32,7 @@ class MemoryAuthStore {
     this.resetTokens = [];
     this.nextSession = 1;
     this.nextReset = 1;
+    this.emailRequests = [];
   }
 
   addUser(user) {
@@ -134,6 +135,18 @@ class MemoryAuthStore {
       session.revoked_at = new Date().toISOString();
       session.revoked_reason = reason;
     }
+  }
+
+  async reservePasswordEmailRequest({email, ipAddress}) {
+    if (this.emailRequests.filter(r => r.email === email).length >= 5 ||
+        (ipAddress && this.emailRequests.filter(r => r.ipAddress === ipAddress).length >= 20)) {
+      throw new ApiError('resource-exhausted', 'Too many password email requests.', 429);
+    }
+    this.emailRequests.push({email, ipAddress});
+  }
+
+  async invalidatePasswordResetToken(id) {
+    this.resetTokens.find(r => r.id === id).used_at = new Date().toISOString();
   }
 
   async createPasswordResetToken({userId, tokenHash, purpose, expiresAt, ipAddress}) {
@@ -263,6 +276,38 @@ test('expired password reset token is rejected', async () => {
     () => service.confirmPasswordReset({token: requested.resetToken, newPassword: 'NewCorrectPass123'}),
     (error) => error instanceof ApiError && error.code === 'invalid-argument',
   );
+});
+
+for (const purpose of ['setup', 'reset']) {
+  test(`${purpose} email uses the stored address, returns no token and is single use`, async () => {
+    const store = await setupStore();
+    const emails = [];
+    const service = new AuthService(store, config, {sendPasswordEmail: async message => emails.push(message)});
+    const result = await service.requestPasswordReset({email: 'ADMIN@example.test', purpose, returnUrl: 'https://evil.test'});
+    assert.deepEqual(result, {ok: true});
+    assert.equal(emails[0].email, 'admin@example.test');
+    assert.equal(emails[0].purpose, purpose);
+    assert.equal(store.resetTokens[0].token_hash, hmacToken(emails[0].token, config.passwordResetTokenPepper));
+    await assert.rejects(() => service.confirmPasswordReset({token: emails[0].token, purpose, newPassword: 'short'}));
+    assert.equal(store.resetTokens[0].used_at, null, 'invalid password must not consume the emailed link');
+    await service.confirmPasswordReset({token: emails[0].token, purpose, newPassword: 'ReplacementPass123'});
+    await assert.rejects(() => service.confirmPasswordReset({token: emails[0].token, purpose, newPassword: 'ReplacementPass123'}));
+  });
+}
+
+test('failed email invalidates its token and never reports success', async () => {
+  const store = await setupStore();
+  const service = new AuthService(store, config, {sendPasswordEmail: async () => {throw new ApiError('unavailable', 'Email unavailable', 503);}});
+  await assert.rejects(() => service.requestPasswordReset({email: 'admin@example.test'}), {status: 503});
+  assert.ok(store.resetTokens[0].used_at);
+});
+
+test('unknown email has generic response and cannot bypass request throttling', async () => {
+  const store = await setupStore();
+  const service = new AuthService(store, config, {sendPasswordEmail: async () => {throw new Error('Must not send');}});
+  for (let i=0;i<5;i++) assert.deepEqual(await service.requestPasswordReset({email: 'unknown@example.test'}), {ok: true});
+  await assert.rejects(() => service.requestPasswordReset({email: 'unknown@example.test'}), {status: 429});
+  assert.equal(store.resetTokens.length, 0);
 });
 
 test('inactive organization blocks non-platform login', async () => {

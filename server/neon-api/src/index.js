@@ -2,9 +2,9 @@ const {loadLocalEnv} = require('./env');
 const {createApp} = require('./app');
 
 loadLocalEnv();
-
-const port = Number(process.env.PORT ?? 4000);
-const host = process.env.HOST ?? '127.0.0.1';
+const {listenConfig, validateProductionConfig} = require('./deployment_config');
+validateProductionConfig();
+const {port, host} = listenConfig();
 const app = createApp();
 const stopNotifications = require('./notification_worker').startNotificationWorker();
 

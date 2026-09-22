@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
+import {verifiedDatabaseConfig} from '../server/neon-api/src/database_config.js';
 
 const {Pool} = pg;
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -25,7 +26,7 @@ function readEnvFile(filePath) {
   return env;
 }
 
-const env = {...readEnvFile(path.join(ROOT, '.env.local')), ...process.env};
+const env = {...(process.env.NODE_ENV === 'production' ? {} : readEnvFile(path.join(ROOT, '.env.local'))), ...process.env};
 const connectionString = env.DATABASE_URL_DIRECT;
 
 if (!connectionString) {
@@ -43,9 +44,8 @@ if (onlyIndex >= 0 && (!only || !migrations.includes(only))) {
 }
 
 const pool = new Pool({
-  connectionString,
+  ...verifiedDatabaseConfig(connectionString),
   max: 1,
-  ssl: connectionString.includes('localhost') ? false : {rejectUnauthorized: false},
   connectionTimeoutMillis: 10000,
 });
 

@@ -1,4 +1,4 @@
-const API_BASE_URL = (import.meta.env.VITE_NEON_API_BASE_URL || 'http://127.0.0.1:4000').replace(/\/$/, '');
+const API_BASE_URL = import.meta.env.VITE_NEON_API_BASE_URL;
 
 const ACCESS_TOKEN_KEY = 'vidyaNexus.accessToken';
 const REFRESH_TOKEN_KEY = 'vidyaNexus.refreshToken';
@@ -84,7 +84,7 @@ async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') {
-      throw new Error('The Vidya Nexus API did not respond. Check that the local API server is running on port 4000.');
+      throw new Error('The Vidya Nexus API did not respond. Check your connection and try again.');
     }
     throw error;
   } finally {
@@ -162,6 +162,14 @@ export async function requestServerPasswordSetup(email: string) {
 
 export async function confirmServerPasswordSetup(token: string, newPassword: string) {
   return fetchWithTimeout(`${API_BASE_URL}/auth/password/setup`, {
+    method: 'POST',
+    headers: {'content-type': 'application/json', 'x-vidya-client': CLIENT_TYPE},
+    body: JSON.stringify({token, newPassword}),
+  }).then((response) => parseResponse<{ok: boolean}>(response));
+}
+
+export async function confirmServerPasswordReset(token: string, newPassword: string) {
+  return fetchWithTimeout(`${API_BASE_URL}/auth/password-reset/confirm`, {
     method: 'POST',
     headers: {'content-type': 'application/json', 'x-vidya-client': CLIENT_TYPE},
     body: JSON.stringify({token, newPassword}),
