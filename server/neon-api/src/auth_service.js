@@ -333,7 +333,7 @@ class AuthService {
     return {user: publicUser(user)};
   }
 
-  async requestPasswordReset({email, purpose = 'reset'}, meta = {}) {
+  async requestPasswordReset({email, purpose = 'reset'}, meta = {}, invitation = null) {
     const normalizedEmail = normalizeEmail(email);
     if (!['setup', 'reset'].includes(purpose)) throw new ApiError('invalid-argument', 'Invalid password link purpose.');
     const sendEmail = this.sendPasswordEmail ?? passwordEmailSender();
@@ -341,6 +341,11 @@ class AuthService {
     await this.store.reservePasswordEmailRequest({email: normalizedEmail, ipAddress: meta.ipAddress});
     const user = await this.store.findUserByEmail(normalizedEmail);
     if (!user || !user.is_active) {
+      if (invitation) throw new ApiError('permission-denied', 'This pending account is no longer available.');
+      return {ok: true};
+    }
+    if (purpose === 'setup' && (user.password_hash || user.password_set_at)) {
+      if (invitation) throw new ApiError('permission-denied', 'This account has already set a password. Use Forgot password.');
       return {ok: true};
     }
     const token = randomToken(48);
@@ -349,8 +354,9 @@ class AuthService {
       userId: user.id,
       tokenHash,
       purpose,
-      expiresAt: addMinutes(new Date(), this.config.passwordResetTtlMinutes).toISOString(),
+      expiresAt: addMinutes(new Date(), purpose === 'setup' ? (this.config.passwordSetupTtlHours ?? 72) * 60 : this.config.passwordResetTtlMinutes).toISOString(),
       ipAddress: meta.ipAddress,
+      invitation,
     });
     if (sendEmail) {
       try {
@@ -371,13 +377,14 @@ class AuthService {
   async confirmPasswordReset({token, newPassword, purpose = 'reset'}) {
     assertPasswordComplexity(newPassword);
     const tokenHash = hmacToken(token, this.config.passwordResetTokenPepper);
-    const record = await this.store.consumePasswordResetToken({tokenHash, purpose});
+    const record = await this.store.consumePasswordResetToken({tokenHash, purpose}, async (userId) => {
+      const passwordHash = await hashPassword(newPassword);
+      await this.store.setUserPassword({userId, passwordHash});
+      await this.store.revokeAllSessionsForUser(userId, 'password_changed');
+    });
     if (!record) {
       throw new ApiError('invalid-argument', 'Password reset token is invalid, expired, or already used.');
     }
-    const passwordHash = await hashPassword(newPassword);
-    await this.store.setUserPassword({userId: record.user_id, passwordHash});
-    await this.store.revokeAllSessionsForUser(record.user_id, 'password_changed');
     return {ok: true};
   }
 

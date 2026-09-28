@@ -2,6 +2,7 @@ const {verifyAccessToken} = require('./auth');
 const {withClient} = require('./db');
 const {loadCallerContext, isPlatformRole} = require('./caller_context');
 const {ApiError} = require('./errors');
+const {pendingBranchUsers, resendBranchSetup} = require('./setup_invitations');
 
 async function requirePlatformCaller(client, auth) {
   const caller = await loadCallerContext(client, auth);
@@ -15,6 +16,14 @@ async function requirePlatformCaller(client, auth) {
 }
 
 function platformRoutes(app) {
+  app.get('/api/platform/branches/:branchId/pending-users', verifyAccessToken, async (req,res,next) => {
+    try {res.json(await withClient(async client => pendingBranchUsers(client, await requirePlatformCaller(client,req.auth), req.params.branchId)));}
+    catch(error) {next(error);}
+  });
+  app.post('/api/platform/branches/:branchId/users/:userId/resend-setup', verifyAccessToken, async (req,res,next) => {
+    try {res.json(await withClient(async client => resendBranchSetup(client, await requirePlatformCaller(client,req.auth), req.params.branchId, req.params.userId, {ipAddress:req.ip})));}
+    catch(error) {next(error);}
+  });
   app.get('/api/platform/organizations', verifyAccessToken, async (req, res, next) => {
     try {
       const data = await withClient(async (client) => {

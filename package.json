@@ -29,6 +29,7 @@
     "test:parent-fee-reads": "node --test scripts/parent-fee-reads-regression.mjs",
     "test:phase2-fees": "node scripts/phase2-fee-ledger-regression.mjs && node --test scripts/payment-proof-routes-regression.mjs",
     "test:neon-auth": "node --test scripts/neon-auth-regression.mjs",
+    "test:setup-invitations": "node --test scripts/setup-invitation-regression.mjs",
     "test:jwt": "node --test scripts/jwt-regression.mjs",
     "test:deployment": "node --test scripts/deployment-regression.mjs",
     "deploy": "node scripts/deploy-not-configured.mjs",

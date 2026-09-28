@@ -57,6 +57,7 @@ console.log(`malformed_missing_auth_status=${malformed.status}`);
 if (malformed.status !== 401) process.exit(1);
 
 const schoolReadRoutes = [
+  '/api/platform/branches/00000000-0000-4000-8000-000000000001/pending-users',
   '/api/notices/audience',
   '/api/mobile/workspace',
   '/api/class-window/workspace',
@@ -98,6 +99,9 @@ for (const route of schoolReadRoutes) {
 }
 
 let passed = 0;
+const invitationDenied = await httpRequest('POST', '/api/platform/branches/00000000-0000-4000-8000-000000000001/users/00000000-0000-4000-8000-000000000002/resend-setup', {});
+if (invitationDenied.status !== 401) process.exit(1);
+console.log('setup_invitation_missing_auth_status=401');
 for(const route of ['/api/class-window/drafts','/api/class-window/00000000-0000-4000-8000-000000000001/publish','/api/exams/00000000-0000-4000-8000-000000000001/results','/api/learning-resources']){
  const response=await httpRequest('POST',route,{});
  console.log(`${route}_missing_auth_status=${response.status}`);

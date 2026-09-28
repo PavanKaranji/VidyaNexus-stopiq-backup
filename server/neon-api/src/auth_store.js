@@ -8,7 +8,7 @@ class PgAuthStore {
       `
         select u.id, u.email, u.name, u.role, u.organization_id, u.branch_id, u.password_hash,
                u.failed_login_count, u.locked_until, u.is_active, u.requires_password_setup,
-               u.password_reset_required,
+               u.password_reset_required, u.password_set_at,
                coalesce(o.is_active, true) as organization_is_active,
                coalesce(b.is_active, true) as branch_is_active
         from users u
@@ -224,8 +224,19 @@ class PgAuthStore {
     await this.client.query('update password_reset_tokens set used_at=coalesce(used_at,now()) where id=$1::uuid', [id]);
   }
 
-  async createPasswordResetToken({userId, tokenHash, purpose, expiresAt, ipAddress}) {
-    const result = await this.client.query(
+  async createPasswordResetToken({userId, tokenHash, purpose, expiresAt, ipAddress, invitation}) {
+    await this.client.query('begin');
+    try {
+      if (purpose === 'setup') {
+        const {rows: [user]} = await this.client.query('select id, branch_id, role, is_active, password_hash, password_set_at from users where id=$1::uuid for update', [userId]);
+        if (!user || !user.is_active || user.password_hash || user.password_set_at ||
+            (invitation && (user.id !== invitation.userId || user.branch_id !== invitation.branchId || !['principal','administrator','accountant'].includes(user.role)))) {
+          const {ApiError} = require('./errors');
+          throw new ApiError('permission-denied', 'Only pending users of this branch can receive setup invitations.');
+        }
+        await this.client.query("update password_reset_tokens set used_at=now() where user_id=$1::uuid and purpose='setup' and used_at is null", [userId]);
+      }
+      const result = await this.client.query(
       `
         insert into password_reset_tokens (user_id, token_hash, purpose, expires_at, requested_ip)
         values ($1::uuid, $2, $3, $4::timestamptz, $5)
@@ -233,12 +244,20 @@ class PgAuthStore {
       `,
       [userId, tokenHash, purpose, expiresAt, ipAddress ?? null],
     );
-    return result.rows[0];
+      if (invitation) await this.client.query('insert into setup_invitation_audit (actor_id,target_user_id,branch_id,token_id) values ($1::uuid,$2::uuid,$3::uuid,$4::uuid)', [invitation.actorId,userId,invitation.branchId,result.rows[0].id]);
+      await this.client.query('commit');
+      return result.rows[0];
+    } catch (error) {await this.client.query('rollback');throw error;}
   }
 
-  async consumePasswordResetToken({tokenHash, purpose}) {
+  async consumePasswordResetToken({tokenHash, purpose}, complete) {
     await this.client.query('begin');
     try {
+      const {rows: [target]} = await this.client.query('select user_id from password_reset_tokens where token_hash=$1 and purpose=$2', [tokenHash,purpose]);
+      if (!target) {await this.client.query('rollback');return null;}
+      // All invitation issuance/completion locks the user first, then its tokens.
+      const {rows: [user]} = await this.client.query('select is_active,password_hash,password_set_at from users where id=$1::uuid for update', [target.user_id]);
+      if (!user?.is_active || (purpose === 'setup' && (user.password_hash || user.password_set_at))) {await this.client.query('rollback');return null;}
       const result = await this.client.query(
         `
           select id, user_id, expires_at, used_at
@@ -258,6 +277,7 @@ class PgAuthStore {
         'update password_reset_tokens set used_at = now() where id = $1::uuid',
         [row.id],
       );
+      await complete(row.user_id);
       await this.client.query('commit');
       return row;
     } catch (error) {

@@ -7,6 +7,8 @@ function secret(name, fallback = null) {
 }
 
 function authConfig() {
+  const passwordSetupTtlHours = Number(process.env.PASSWORD_SETUP_TTL_HOURS ?? 72);
+  if (!Number.isFinite(passwordSetupTtlHours) || passwordSetupTtlHours <= 0) throw new Error('PASSWORD_SETUP_TTL_HOURS must be positive.');
   return {
     jwtAccessSecret: secret('JWT_ACCESS_SECRET', process.env.NODE_ENV === 'test' ? 'test-access-secret-minimum-32-bytes' : null),
     refreshTokenPepper: secret('REFRESH_TOKEN_PEPPER', process.env.NODE_ENV === 'test' ? 'test-refresh-pepper-minimum-32-bytes' : null),
@@ -19,6 +21,7 @@ function authConfig() {
     accountLockFailures: Number(process.env.LOGIN_ACCOUNT_LOCK_FAILURES ?? 10),
     accountLockMinutes: Number(process.env.LOGIN_ACCOUNT_LOCK_MINUTES ?? 15),
     passwordResetTtlMinutes: Number(process.env.PASSWORD_RESET_TTL_MINUTES ?? 30),
+    passwordSetupTtlHours,
   };
 }
 

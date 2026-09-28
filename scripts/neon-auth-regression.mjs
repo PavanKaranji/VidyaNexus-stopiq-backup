@@ -150,6 +150,9 @@ class MemoryAuthStore {
   }
 
   async createPasswordResetToken({userId, tokenHash, purpose, expiresAt, ipAddress}) {
+    if (purpose === 'setup') for (const old of this.resetTokens) {
+      if (old.user_id === userId && old.purpose === 'setup' && !old.used_at) old.used_at = new Date().toISOString();
+    }
     const row = {
       id: `reset-${this.nextReset++}`,
       user_id: userId,
@@ -163,10 +166,11 @@ class MemoryAuthStore {
     return row;
   }
 
-  async consumePasswordResetToken({tokenHash, purpose}) {
+  async consumePasswordResetToken({tokenHash, purpose}, complete) {
     const row = this.resetTokens.find((token) => token.token_hash === tokenHash && token.purpose === purpose);
     if (!row || row.used_at || new Date(row.expires_at).getTime() <= Date.now()) return null;
     row.used_at = new Date().toISOString();
+    await complete(row.user_id);
     return row;
   }
 
@@ -281,6 +285,7 @@ test('expired password reset token is rejected', async () => {
 for (const purpose of ['setup', 'reset']) {
   test(`${purpose} email uses the stored address, returns no token and is single use`, async () => {
     const store = await setupStore();
+    if (purpose === 'setup') store.users.values().next().value.password_hash = null;
     const emails = [];
     const service = new AuthService(store, config, {sendPasswordEmail: async message => emails.push(message)});
     const result = await service.requestPasswordReset({email: 'ADMIN@example.test', purpose, returnUrl: 'https://evil.test'});
@@ -300,6 +305,23 @@ test('failed email invalidates its token and never reports success', async () =>
   const service = new AuthService(store, config, {sendPasswordEmail: async () => {throw new ApiError('unavailable', 'Email unavailable', 503);}});
   await assert.rejects(() => service.requestPasswordReset({email: 'admin@example.test'}), {status: 503});
   assert.ok(store.resetTokens[0].used_at);
+});
+
+test('setup invitation defaults to 72 hours, replaces earlier tokens, and refuses activated accounts', async () => {
+  const store = await setupStore();
+  const user = store.users.values().next().value;
+  user.password_hash = null;
+  const emails = [];
+  const service = new AuthService(store, config, {sendPasswordEmail: async message => emails.push(message)});
+  await service.requestPasswordReset({email:user.email,purpose:'setup'});
+  await service.requestPasswordReset({email:user.email,purpose:'setup'});
+  assert.ok(Math.abs(new Date(emails[1].expiresAt).getTime()-Date.now()-72*3600000)<2000);
+  await assert.rejects(service.setupPassword({token:emails[0].token,newPassword:'ReplacementPass123'}));
+  await service.setupPassword({token:emails[1].token,newPassword:'ReplacementPass123'});
+  await service.requestPasswordReset({email:user.email,purpose:'setup'});
+  assert.equal(emails.length,2);
+  await service.requestPasswordReset({email:user.email,purpose:'reset'});
+  assert.ok(Math.abs(new Date(emails[2].expiresAt).getTime()-Date.now()-30*60000)<2000);
 });
 
 test('unknown email has generic response and cannot bypass request throttling', async () => {

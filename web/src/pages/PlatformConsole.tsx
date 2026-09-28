@@ -31,7 +31,7 @@ import {
   getSubscriptionPlanPriceHistory,
   getSubscriptionPlans,
   requestServerPasswordReset,
-  requestServerPasswordSetup,
+  resendBranchSetup,
   revokeBranchSubscriptionDiscount,
   updateBranchSubscriptionStatus,
   updateBranchSubscriptionTrialDemo,
@@ -129,7 +129,7 @@ export default function PlatformConsole() {
   const [initialUsers, setInitialUsers] = useState<Array<InitialBranchUser & {enabled: boolean}>>(
     ['principal', 'administrator', 'accountant'].map((role) => ({role: role as InitialBranchUser['role'], name: '', email: '', enabled: false})),
   );
-  const [setupLinks, setSetupLinks] = useState<Array<{email: string; url?: string; error?: string; requested?: boolean}>>([]);
+  const [setupLinks, setSetupLinks] = useState<Array<{email: string; userId: string; branchId: string; error?: string; requested?: boolean}>>([]);
   const [planForm, setPlanForm] = useState({
     code: '',
     name: '',
@@ -313,12 +313,10 @@ export default function PlatformConsole() {
       setMessage(`Branch created${result.initialUsers.length ? ` with ${result.initialUsers.length} initial user(s)` : ''}.`);
       setSetupLinks(await Promise.all(result.initialUsers.map(async (entry) => {
         try {
-          const setup = await requestServerPasswordSetup(entry.email);
-          return setup.resetToken
-            ? {email: entry.email, url: `${window.location.origin}/login#setupToken=${encodeURIComponent(setup.resetToken)}`}
-            : {email: entry.email, requested: true};
+          await resendBranchSetup(result.branch_insert.id, entry.id);
+          return {email:entry.email, userId:entry.id, branchId:result.branch_insert.id, requested:true};
         } catch (error) {
-          return {email: entry.email, error: error instanceof Error ? error.message : 'Account created; setup link failed.'};
+          return {email: entry.email, userId:entry.id, branchId:result.branch_insert.id, error: error instanceof Error ? error.message : 'Account created; setup link failed.'};
         }
       })));
       await reload(selectedOrg.id, result.branch_insert.id);
@@ -647,15 +645,13 @@ export default function PlatformConsole() {
                       <h4 className="font-semibold">Password setup</h4>
                       {setupLinks.map((entry) => <div key={entry.email} className="grid gap-2">
                         <label className="text-sm">{entry.email}
-                          {entry.url && <input readOnly className="vn-input mt-1 w-full" aria-label={`Password setup link for ${entry.email}`} value={entry.url} onFocus={(event) => event.target.select()} />}
                         </label>
                         {entry.requested && <p role="status" className="text-sm">Setup email requested. Ask the user to check their inbox.</p>}
                         {entry.error && <>
                           <p role="alert" className="text-sm text-red-700">{entry.error}</p>
                           <button type="button" className="vn-btn vn-btn-secondary justify-self-start" disabled={Boolean(busy)} onClick={() => void runAction('setup-link', async () => {
-                            const setup = await requestServerPasswordSetup(entry.email);
-                            const url = setup.resetToken ? `${window.location.origin}/login#setupToken=${encodeURIComponent(setup.resetToken)}` : undefined;
-                            setSetupLinks((links) => links.map((link) => link.email === entry.email ? {email: entry.email, url, requested: !url} : link));
+                            await resendBranchSetup(entry.branchId, entry.userId);
+                            setSetupLinks((links) => links.map((link) => link.email === entry.email ? {...entry, error:undefined, requested:true} : link));
                           })}>Retry setup link</button>
                         </>}
                       </div>)}

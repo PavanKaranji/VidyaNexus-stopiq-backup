@@ -313,6 +313,15 @@ export async function createPlatformOrganization(name: string) {
 }
 
 export type InitialBranchUser = {role: 'principal' | 'administrator' | 'accountant'; name: string; email: string};
+export type PendingBranchUser = InitialBranchUser & {id: string};
+
+export function getPendingBranchUsers(branchId: string) {
+  return neonApi<{users: PendingBranchUser[]}>(`/api/platform/branches/${branchId}/pending-users`);
+}
+
+export function resendBranchSetup(branchId: string, userId: string) {
+  return neonApi<{ok: boolean}>(`/api/platform/branches/${branchId}/users/${userId}/resend-setup`, {method:'POST'});
+}
 
 export async function addPlatformBranchUser(branchId: string, input: InitialBranchUser) {
   const result = await neonApi<{data: {user: InitialBranchUser & {id: string; branchId: string; organizationId: string}}}>('/api/guarded-mutation', {

@@ -51,9 +51,15 @@ different secrets. Production does not load `.env.local`.
 Optional tuning retains defaults: `DATABASE_POOL_MAX=8`,
 `ACCESS_TOKEN_TTL_SECONDS=900`, `REFRESH_TOKEN_TTL_DAYS=30`,
 `PASSWORD_RESET_TTL_MINUTES=30`, `LOGIN_RATE_LIMIT_WINDOW_MINUTES=15`,
+`PASSWORD_SETUP_TTL_HOURS=72` (optional override; first-time invitations only),
 `LOGIN_EMAIL_FAILURE_LIMIT=5`, `LOGIN_IP_FAILURE_LIMIT=20`,
 `LOGIN_ACCOUNT_LOCK_FAILURES=10`, `LOGIN_ACCOUNT_LOCK_MINUTES=15`.
 Password-email requests are limited to 5/email and 20/IP per 15 minutes in Neon.
+Migration `019_setup_invitation_audit.sql` is additive and must run before the new
+platform invitation routes serve requests. Resends are scoped to never-activated
+branch users, revoke prior unused setup tokens, and record actor/target/branch/time.
+Platform invitation endpoints never return tokens, even in development. Configure
+Resend locally to exercise actual delivery; active users use Forgot password.
 For later push enablement only: `FCM_ENABLED=true`, `FCM_PROJECT_ID`, and
 `GOOGLE_APPLICATION_CREDENTIALS` pointing to a Render secret file.
 
