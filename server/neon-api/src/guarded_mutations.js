@@ -8,6 +8,7 @@ const {createGuardedSetupMutationHandler} = require(path.resolve(__dirname, '../
 const EXPOSED_OPERATIONS = new Set([
   'CreateOrganization',
   'CreateBranch',
+  'AddBranchUser',
   'UpdateOrganizationStatus',
   'UpdateBranchStatus',
   'UpdateOrganizationSubscription',

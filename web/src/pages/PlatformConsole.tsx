@@ -17,6 +17,7 @@ import {
   Tag,
 } from 'lucide-react';
 import { useAuthContext } from '../auth/AuthProvider';
+import BranchUserOnboarding from '../components/management/BranchUserOnboarding';
 import {
   assignBranchSubscription,
   createBranchSubscriptionDiscount,
@@ -725,6 +726,8 @@ export default function PlatformConsole() {
                         </button>
                       </div>
                     </div>
+
+                    <BranchUserOnboarding key={selectedBranch.id} branchId={selectedBranch.id}/>
 
                     <form onSubmit={handleSubscriptionSave} className="rounded-lg border border-[var(--vn-border-subtle)] bg-white p-5 shadow-[var(--vn-shadow-card)]">
                       <h3 className="text-base font-bold text-[var(--vn-text-strong)]">Subscription</h3>

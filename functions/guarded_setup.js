@@ -141,6 +141,28 @@ function createGuardedSetupMutationHandler(deps) {
     return writeKey(client, `insert into users (firebase_uid, organization_id, branch_id, name, email, phone, role, requires_password_setup, password_reset_required, is_active) values ($1, $2::uuid, $3::uuid, $4, lower($5), $6, $7, true, true, true) returning id`, [optional(input, 'firebaseUid'), organizationId, branchId, required(input, 'name'), required(input, 'email'), optional(input, 'phone'), required(input, 'role')]);
   }
 
+  function validateBranchSetupUsers(entries) {
+    if (!Array.isArray(entries) || entries.length > 3) {
+      throw new HttpsError('invalid-argument', 'Select at most one initial Principal, Administrator, and Accountant.');
+    }
+    const roles = new Set();
+    const emails = new Set();
+    return entries.map((entry) => {
+      if (!entry || typeof entry !== 'object') throw new HttpsError('invalid-argument', 'User details are required.');
+      const role = required(entry, 'role');
+      const email = required(entry, 'email').toLowerCase();
+      if (!['principal', 'administrator', 'accountant'].includes(role) || roles.has(role)) {
+        throw new HttpsError('invalid-argument', 'Branch onboarding roles must be unique: principal, administrator, accountant.');
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || emails.has(email)) {
+        throw new HttpsError('invalid-argument', 'Users need distinct, valid email addresses.');
+      }
+      roles.add(role);
+      emails.add(email);
+      return {role, email, name: required(entry, 'name')};
+    });
+  }
+
   async function rowById(client, table, id, fields = 'id') {
     const result = await client.query(
         `select ${fields} from ${table} where id = $1::uuid limit 1`,
@@ -550,25 +572,7 @@ function createGuardedSetupMutationHandler(deps) {
         platformOnly(caller);
         const organizationId = required(input, 'organizationId');
         await org(client, organizationId);
-        const initialUsers = input.initialUsers ?? [];
-        if (!Array.isArray(initialUsers) || initialUsers.length > 3) {
-          throw new HttpsError('invalid-argument', 'Select at most one initial Principal, Administrator, and Accountant.');
-        }
-        const roles = new Set();
-        const emails = new Set();
-        const users = initialUsers.map((entry) => {
-          const role = required(entry, 'role');
-          const email = required(entry, 'email').toLowerCase();
-          if (!['principal', 'administrator', 'accountant'].includes(role) || roles.has(role)) {
-            throw new HttpsError('invalid-argument', 'Initial branch roles must be unique: principal, administrator, accountant.');
-          }
-          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || emails.has(email)) {
-            throw new HttpsError('invalid-argument', 'Initial users need distinct, valid email addresses.');
-          }
-          roles.add(role);
-          emails.add(email);
-          return {role, email, name: required(entry, 'name')};
-        });
+        const users = validateBranchSetupUsers(input.initialUsers ?? []);
         await client.query('begin');
         try {
           const createdBranch = await writeKey(client, 'insert into branches (organization_id, name, address) values ($1::uuid, $2, $3) returning id', [organizationId, required(input, 'name'), optional(input, 'address')]);
@@ -584,6 +588,22 @@ function createGuardedSetupMutationHandler(deps) {
           if (error.code === '23505') {
             throw new HttpsError('already-exists', 'An email or branch already exists. No branch or initial users were created.');
           }
+          throw error;
+        }
+      }
+
+      case 'AddBranchUser': {
+        platformOnly(caller);
+        const [entry] = validateBranchSetupUsers([input]);
+        await client.query('begin');
+        try {
+          const b = await branch(client, required(input, 'branchId'));
+          const created = await insertSetupUser(client, entry, b.organization_id, b.id);
+          await client.query('commit');
+          return {user: {...entry, id: created.id, branchId: b.id, organizationId: b.organization_id}};
+        } catch (error) {
+          await client.query('rollback');
+          if (error.code === '23505') throw new HttpsError('already-exists', 'This email already has an account. No user was created.');
           throw error;
         }
       }

@@ -314,6 +314,13 @@ export async function createPlatformOrganization(name: string) {
 
 export type InitialBranchUser = {role: 'principal' | 'administrator' | 'accountant'; name: string; email: string};
 
+export async function addPlatformBranchUser(branchId: string, input: InitialBranchUser) {
+  const result = await neonApi<{data: {user: InitialBranchUser & {id: string; branchId: string; organizationId: string}}}>('/api/guarded-mutation', {
+    method: 'POST', body: JSON.stringify({operation: 'AddBranchUser', input: {...input, branchId}}),
+  });
+  return result.data.user;
+}
+
 export async function createPlatformBranch(input: {organizationId: string; name: string; address?: string; initialUsers?: InitialBranchUser[]}) {
   const result = await neonApi<{data: {branch_insert: {id: string}; initialUsers: Array<InitialBranchUser & {id: string}>}}>('/api/guarded-mutation', {
     method: 'POST', body: JSON.stringify({operation: 'CreateBranch', input}),
