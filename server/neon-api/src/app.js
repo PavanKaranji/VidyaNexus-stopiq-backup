@@ -55,6 +55,7 @@ function createApp() {
   app.disable('x-powered-by');
   app.use(corsMiddleware);
   app.use('/api/learning-resources',verifyAccessToken,express.json({limit:'13mb'}));
+  require('./stopiq/routes').mountStopiq(app);
   app.use(express.json({limit: '1mb'}));
 
   app.get('/healthz', (_req, res) => {

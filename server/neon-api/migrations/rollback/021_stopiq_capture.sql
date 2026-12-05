@@ -1,0 +1,18 @@
+DROP TRIGGER stopiq_immutable_event ON stopiq_outbox;
+DROP FUNCTION stopiq_immutable_event();
+DROP FUNCTION stopiq_enable_capture();
+DROP TRIGGER stopiq_guard_link ON stopiq_student_transport;
+DROP FUNCTION stopiq_guard_link();
+UPDATE stopiq_control SET capture_enabled=false;
+DROP TRIGGER stopiq_guard_membership ON stopiq_transport_memberships;
+DROP TRIGGER stopiq_capture_memberships ON stopiq_transport_memberships;
+DROP TRIGGER stopiq_capture_links ON stopiq_student_transport;
+DROP TRIGGER stopiq_capture_years ON academic_years;
+DROP TRIGGER stopiq_capture_classes ON classes;
+DROP TRIGGER stopiq_capture_organizations ON organizations;
+DROP TRIGGER stopiq_capture_branches ON branches;
+DROP TRIGGER stopiq_capture_sessions ON auth_sessions;
+DROP TRIGGER stopiq_capture_users ON users;
+DROP TRIGGER stopiq_capture_students ON students;
+DROP FUNCTION stopiq_guard_membership();
+DROP FUNCTION stopiq_capture();

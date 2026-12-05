@@ -1,0 +1,388 @@
+const crypto = require("node:crypto");
+const { fail, hash, canonical } = require("./core");
+const values = (s) => [s.tenantId, s.branchId];
+const number = (value) => {
+  const n = Number(value);
+  if (!Number.isSafeInteger(n) || n < 0) fail(503, "invalid_revision");
+  return n;
+};
+class PgStopiqStore {
+  constructor(withClient) {
+    this.withClient = withClient;
+  }
+  async transaction(action) {
+    return this.withClient(async (client) => {
+      await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ");
+      try {
+        const result = await action(new Tx(client));
+        await client.query("COMMIT");
+        return result;
+      } catch (error) {
+        await client.query("ROLLBACK");
+        if (["40001", "40P01", "55P03"].includes(error.code))
+          fail(503, "transaction_retry");
+        throw error;
+      }
+    });
+  }
+  async authorize(key, secret, s, capability) {
+    return this.withClient(async (c) => {
+      const row = (
+        await c.query(
+          `SELECT k.*, EXISTS(SELECT 1 FROM stopiq_credential_scopes x WHERE x.key_id=k.key_id AND x.organization_id=$2::uuid AND x.branch_id=$3::uuid) AS allowed
+        FROM stopiq_service_credentials k WHERE k.key_id=$1 AND k.not_before<=now() AND k.expires_at>now() AND k.revoked_at IS NULL`,
+          [key, ...values(s)],
+        )
+      ).rows[0];
+      const digest = hash(secret);
+      if (
+        !row ||
+        !crypto.timingSafeEqual(
+          Buffer.from(row.secret_hash, "hex"),
+          Buffer.from(digest, "hex"),
+        )
+      )
+        fail(401, "invalid_credential");
+      if (!row.allowed || !row.capabilities.includes(capability))
+        fail(403, "scope_denied");
+      return row.principal_id;
+    });
+  }
+  async rate(principal, limit = 300) {
+    return this.withClient(async (c) => {
+      const { rows } = await c.query(
+        `INSERT INTO stopiq_rate_limits(principal,window_start,requests) VALUES($1,date_trunc('minute',now()),1)
+       ON CONFLICT(principal) DO UPDATE SET window_start=date_trunc('minute',now()),requests=CASE WHEN stopiq_rate_limits.window_start=date_trunc('minute',now()) THEN stopiq_rate_limits.requests+1 ELSE 1 END RETURNING requests`,
+        [principal],
+      );
+      if (rows[0].requests > limit) fail(429, "rate_limited");
+    });
+  }
+  async audit(s, principal, operation, outcome) {
+    return this.withClient((c) =>
+      c.query(
+        "INSERT INTO stopiq_audit(organization_id,branch_id,principal_id,operation,outcome) VALUES($1,$2,$3,$4,$5)",
+        [
+          s?.tenantId ?? null,
+          s?.branchId ?? null,
+          principal ?? null,
+          operation,
+          outcome,
+        ],
+      ),
+    );
+  }
+  async claim(owner, batch = 20) {
+    return this.withClient(
+      async (c) =>
+        (
+          await c.query(
+            `WITH ready AS (
+      SELECT event_id FROM stopiq_outbox WHERE (SELECT capture_enabled FROM stopiq_control WHERE singleton)
+      AND ((status='pending' AND next_attempt_at<=now()) OR (status='leased' AND lease_until<now()))
+      ORDER BY created_at,event_id LIMIT $2 FOR UPDATE SKIP LOCKED)
+      UPDATE stopiq_outbox o SET status='leased',attempts=attempts+1,lease_owner=$1,lease_until=now()+interval '2 minutes'
+      FROM ready WHERE o.event_id=ready.event_id RETURNING o.*`,
+            [owner, batch],
+          )
+        ).rows,
+    );
+  }
+  async settle(event, owner, status, code, delaySeconds) {
+    return this.withClient((c) =>
+      c.query(
+        `UPDATE stopiq_outbox SET status=$3,last_error_code=$4,
+      delivered_at=CASE WHEN $3='delivered' THEN now() ELSE NULL END,next_attempt_at=now()+make_interval(secs=>$5),lease_owner=NULL,lease_until=NULL
+      WHERE event_id=$1 AND lease_owner=$2 AND status='leased'`,
+        [event.event_id, owner, status, code, delaySeconds],
+      ),
+    );
+  }
+}
+class Tx {
+  constructor(client) {
+    this.c = client;
+  }
+  async rows(sql, args) {
+    return (await this.c.query(sql, args)).rows;
+  }
+  async ensureReady(s) {
+    const rows = await this.rows(
+      "SELECT 1 FROM stopiq_branch_versions WHERE organization_id=$1 AND branch_id=$2 AND ready AND (SELECT capture_enabled FROM stopiq_control WHERE singleton)",
+      values(s),
+    );
+    if (!rows.length) fail(403, "scope_not_registered");
+  }
+  async branch(s) {
+    const r = (
+      await this.rows(
+        `SELECT b.name,v.revision,v.updated_at FROM branches b JOIN organizations o ON o.id=b.organization_id
+      JOIN stopiq_branch_versions v ON v.organization_id=b.organization_id AND v.branch_id=b.id
+      WHERE b.organization_id=$1 AND b.id=$2 AND b.is_active AND o.is_active AND v.ready
+      AND (SELECT capture_enabled FROM stopiq_control WHERE singleton)`,
+        values(s),
+      )
+    )[0];
+    if (!r) fail(503, "scope_not_ready");
+    const years = await this.rows(
+      "SELECT id FROM academic_years WHERE organization_id=$1 AND branch_id=$2 AND is_active ORDER BY id",
+      values(s),
+    );
+    if (years.length !== 1) fail(409, "academic_year_ambiguous");
+    return {
+      ...s,
+      name: r.name,
+      academicYearId: years[0].id,
+      revision: number(r.revision),
+      updatedAt: new Date(r.updated_at).toISOString(),
+    };
+  }
+  async students(s, branch, after, limit) {
+    const rows = await this.rows(
+      `SELECT s.id,s.name,s.class_id,s.status,v.revision,v.updated_at,
+      t.route_id,t.pickup_stop_id,t.drop_stop_id,t.academic_year_id,t.status AS transport_status
+      FROM students s LEFT JOIN stopiq_student_versions v ON v.organization_id=s.organization_id AND v.branch_id=s.branch_id AND v.student_id=s.id
+      LEFT JOIN stopiq_student_transport t ON t.organization_id=s.organization_id AND t.branch_id=s.branch_id AND t.student_id=s.id AND t.academic_year_id=$3
+      WHERE s.organization_id=$1 AND s.branch_id=$2 AND ($4::uuid IS NULL OR s.id>$4::uuid) ORDER BY s.id LIMIT $5`,
+      [...values(s), branch.academicYearId, after ?? null, limit + 1],
+    );
+    const students = rows.slice(0, limit).map((r) => {
+      if (r.revision == null || !r.updated_at)
+        fail(503, "projection_not_ready");
+      return {
+        ...s,
+        studentId: r.id,
+        displayName: r.name,
+        classId: r.class_id,
+        photoUrl: null,
+        revision: number(r.revision),
+        updatedAt: new Date(r.updated_at).toISOString(),
+        active: r.status === "active",
+        transport: r.route_id
+          ? {
+              routeId: r.route_id,
+              pickupStopId: r.pickup_stop_id,
+              dropStopId: r.drop_stop_id,
+              academicYearId: r.academic_year_id,
+              status: r.transport_status,
+            }
+          : null,
+      };
+    });
+    return {
+      ...s,
+      revision: branch.revision,
+      students,
+      nextCursor: rows.length > limit ? students.at(-1).studentId : null,
+    };
+  }
+  async requireStudent(s, studentId, active = false) {
+    const row = (
+      await this.rows(
+        "SELECT id,parent_id,class_id,status FROM students WHERE organization_id=$1 AND branch_id=$2 AND id=$3 FOR SHARE",
+        [...values(s), studentId],
+      )
+    )[0];
+    if (!row) fail(404, "student_not_found");
+    if (active && row.status !== "active") fail(409, "student_inactive");
+    return row;
+  }
+  async guardians(s, branch, studentId) {
+    await this.requireStudent(s, studentId);
+    const rows = await this.rows(
+      `SELECT u.id FROM students s JOIN users u ON u.id=s.parent_id AND u.organization_id=s.organization_id
+      WHERE s.organization_id=$1 AND s.branch_id=$2 AND s.id=$3 AND u.is_active AND u.role='parent'`,
+      [...values(s), studentId],
+    );
+    return {
+      ...s,
+      studentId,
+      revision: branch.revision,
+      guardians: rows.map((r) => ({
+        subject: r.id,
+        firebaseUid: `vn_${r.id}`,
+      })),
+    };
+  }
+  async classes(s, branch) {
+    const rows = await this.rows(
+      "SELECT id,grade,section FROM classes WHERE organization_id=$1 AND branch_id=$2 ORDER BY id LIMIT 2001",
+      values(s),
+    );
+    if (rows.length > 2000) fail(409, "class_limit_exceeded");
+    return {
+      ...s,
+      revision: branch.revision,
+      classes: rows.map((r) => ({
+        ...s,
+        classId: r.id,
+        name: `${r.grade}-${r.section}`,
+      })),
+    };
+  }
+  async assignment(s, branch, studentId, year) {
+    await this.requireStudent(s, studentId);
+    const r = (
+      await this.rows(
+        "SELECT * FROM stopiq_student_transport WHERE organization_id=$1 AND branch_id=$2 AND student_id=$3 AND academic_year_id=$4",
+        [...values(s), studentId, year],
+      )
+    )[0];
+    return {
+      ...s,
+      revision: branch.revision,
+      assignment: r
+        ? {
+            studentId,
+            academicYearId: year,
+            routeId: r.route_id,
+            pickupStopId: r.pickup_stop_id,
+            dropStopId: r.drop_stop_id,
+            status: r.status,
+          }
+        : null,
+    };
+  }
+  async assign(s, principal, commandId, links) {
+    // Lock the branch before any command/projection reads. Repeatable-read conflicts retry via 503.
+    await this.rows(
+      "SELECT revision FROM stopiq_branch_versions WHERE organization_id=$1 AND branch_id=$2 FOR UPDATE",
+      values(s),
+    );
+    const digest = hash(
+      canonical(
+        [...links].sort((a, b) => a.studentId.localeCompare(b.studentId)),
+      ),
+    );
+    const previous = (
+      await this.rows(
+        "SELECT body_hash,result FROM stopiq_transport_commands WHERE principal_id=$1 AND organization_id=$2 AND branch_id=$3 AND command_id=$4",
+        [principal, ...values(s), commandId],
+      )
+    )[0];
+    if (previous) {
+      if (previous.body_hash !== digest) fail(409, "idempotency_conflict");
+      return previous.result;
+    }
+    const branch = await this.branch(s);
+    await this.rows(
+      "SELECT id FROM branches WHERE organization_id=$1 AND id=$2 FOR SHARE",
+      values(s),
+    );
+    await this.rows("SELECT id FROM organizations WHERE id=$1 FOR SHARE", [
+      s.tenantId,
+    ]);
+    await this.rows(
+      "SELECT id FROM academic_years WHERE organization_id=$1 AND branch_id=$2 AND id=$3 FOR SHARE",
+      [...values(s), branch.academicYearId],
+    );
+    for (const link of [...links].sort((a, b) =>
+      a.studentId.localeCompare(b.studentId),
+    )) {
+      await this.requireStudent(s, link.studentId, link.status === "active");
+      if (link.academicYearId !== branch.academicYearId)
+        fail(409, "academic_year_conflict");
+      const refs = await this.rows(
+        `SELECT stop_id FROM stopiq_route_stops WHERE organization_id=$1 AND branch_id=$2 AND academic_year_id=$3 AND route_id=$4 AND stop_id=ANY($5::text[]) AND active FOR SHARE`,
+        [
+          ...values(s),
+          link.academicYearId,
+          link.routeId,
+          [link.pickupStopId, link.dropStopId],
+        ],
+      );
+      if (
+        new Set(refs.map((r) => r.stop_id)).size !==
+        new Set([link.pickupStopId, link.dropStopId]).size
+      )
+        fail(409, "unreviewed_route_stop");
+      try {
+        await this.c.query(
+          `INSERT INTO stopiq_student_transport(organization_id,branch_id,student_id,academic_year_id,route_id,pickup_stop_id,drop_stop_id,status)
+          VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(organization_id,branch_id,student_id,academic_year_id)
+          DO UPDATE SET route_id=EXCLUDED.route_id,pickup_stop_id=EXCLUDED.pickup_stop_id,drop_stop_id=EXCLUDED.drop_stop_id,status=EXCLUDED.status,updated_at=clock_timestamp()`,
+          [
+            ...values(s),
+            link.studentId,
+            link.academicYearId,
+            link.routeId,
+            link.pickupStopId,
+            link.dropStopId,
+            link.status,
+          ],
+        );
+      } catch (e) {
+        if (e.code === "23505") fail(409, "assignment_scope_conflict");
+        throw e;
+      }
+    }
+    const revision = number(
+      (
+        await this.rows(
+          "SELECT revision FROM stopiq_branch_versions WHERE organization_id=$1 AND branch_id=$2",
+          values(s),
+        )
+      )[0].revision,
+    );
+    const result = { ...s, commandId, revision };
+    await this.c.query(
+      "INSERT INTO stopiq_transport_commands(principal_id,organization_id,branch_id,command_id,body_hash,result) VALUES($1,$2,$3,$4,$5,$6)",
+      [principal, ...values(s), commandId, digest, result],
+    );
+    return result;
+  }
+  async staff(s, after, limit) {
+    const rows = await this.rows(
+      `SELECT st.id,u.id AS user_id,u.name,u.phone FROM staff st JOIN users u ON u.id=st.user_id AND u.organization_id=st.organization_id AND u.branch_id=st.branch_id
+      JOIN stopiq_transport_memberships m ON m.subject=u.id AND m.organization_id=st.organization_id AND m.branch_id=st.branch_id
+      WHERE st.organization_id=$1 AND st.branch_id=$2 AND u.is_active AND m.active AND m.role='driver' AND m.erp_role_at_grant=u.role
+      AND ($3::uuid IS NULL OR st.id>$3) ORDER BY st.id LIMIT $4`,
+      [...values(s), after ?? null, limit + 1],
+    );
+    return {
+      ...s,
+      items: rows
+        .slice(0, limit)
+        .map((r) => ({
+          staffId: r.id,
+          uid: `vn_${r.user_id}`,
+          displayName: r.name,
+          phone: r.phone ?? "",
+        })),
+      nextCursor: rows.length > limit ? rows[limit - 1].id : null,
+    };
+  }
+  async identity(s, subject) {
+    const state = (
+      await this.rows("SELECT stopiq_refresh_identity($1,$2,$3) AS state", [
+        ...values(s),
+        subject,
+      ])
+    )[0].state;
+    if (!state) fail(404, "identity_not_found");
+    if (state.guardianLinks.length > 20) fail(422, "guardian_limit_exceeded");
+    return state;
+  }
+  async session(s, auth) {
+    // Follow the refresh chain, including revoked/expired ancestors; reject cycles and missing successors.
+    const rows = await this.rows(
+      `WITH RECURSIVE chain AS (
+      SELECT a.*,ARRAY[a.id] AS visited,1 AS depth FROM auth_sessions a JOIN users u ON u.id=a.user_id
+      WHERE a.id=$3 AND a.user_id=$4 AND u.organization_id=$1 AND EXISTS(SELECT 1 FROM stopiq_transport_memberships WHERE organization_id=$1 AND branch_id=$2 AND subject=u.id)
+      UNION ALL SELECT a.*,chain.visited||a.id,chain.depth+1 FROM auth_sessions a JOIN chain ON a.id=chain.superseded_by
+      WHERE a.user_id=$4 AND chain.depth<100 AND NOT a.id=ANY(chain.visited))
+      SELECT id,revoked_at,expires_at,rotated_at,superseded_by,depth FROM chain ORDER BY depth`,
+      [s.tenantId, s.branchId, auth.sessionId, auth.userId],
+    );
+    if (
+      !rows.length ||
+      rows.some(
+        (r) => r.revoked_at || new Date(r.expires_at).getTime() <= Date.now(),
+      ) ||
+      rows.at(-1).superseded_by ||
+      rows.at(-1).rotated_at
+    )
+      fail(403, "session_revoked");
+  }
+}
+module.exports = { PgStopiqStore, Tx };
