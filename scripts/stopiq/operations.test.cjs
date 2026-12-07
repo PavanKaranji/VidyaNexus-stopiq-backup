@@ -107,7 +107,7 @@ test("live identity/session queries remain scoped even for revoked-scope tombsto
     query: async (sql, args) => {
       queries.push({ sql, args });
       return {
-        rows: sql.startsWith("SELECT stopiq_refresh_identity")
+        rows: sql.startsWith("SELECT stopiq_read_identity")
           ? [{ state }]
           : [
               {

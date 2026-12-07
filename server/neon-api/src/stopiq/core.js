@@ -40,41 +40,67 @@ function scope(tenantId, branchId) {
   return { tenantId: tenantId.toLowerCase(), branchId: branchId.toLowerCase() };
 }
 function signerFromEnvironment(env = process.env) {
-  const kid = env.STOPIQ_SIGNING_KEY_ID;
-  const audience = env.STOPIQ_ASSERTION_AUDIENCE;
-  const key = crypto.createPrivateKey(env.STOPIQ_SIGNING_PRIVATE_KEY ?? "");
-  const notBefore = Number(env.STOPIQ_SIGNING_NOT_BEFORE);
-  const notAfter = Number(env.STOPIQ_SIGNING_NOT_AFTER);
-  if (
-    !id(kid) ||
-    !/^stopiq:[a-z0-9-]+$/.test(audience ?? "") ||
-    key.asymmetricKeyType !== "ed25519" ||
-    !Number.isSafeInteger(notBefore) ||
-    !Number.isSafeInteger(notAfter) ||
-    notAfter <= notBefore
-  )
-    throw Error("Invalid StopIQ signing configuration");
-  const scopes = JSON.parse(env.STOPIQ_SIGNING_SCOPES ?? "[]");
-  if (!scopes.length) throw Error("Signing scopes required");
-  scopes.forEach((s) => scope(s.tenantId, s.branchId));
-  return (kind, data, now = Math.floor(Date.now() / 1000)) => {
+  const signing = new Map();
+  for (const purpose of ["identity", "outbox"]) {
+    const prefix = `STOPIQ_${purpose.toUpperCase()}`;
+    const kid = env[`${prefix}_KEY_ID`];
+    const audience = env[`${prefix}_AUDIENCE`];
+    const key = crypto.createPrivateKey(env[`${prefix}_PRIVATE_KEY`] ?? "");
+    const notBefore = Number(env[`${prefix}_NOT_BEFORE`]);
+    const notAfter = Number(env[`${prefix}_NOT_AFTER`]);
+    const scopes = JSON.parse(env[`${prefix}_SCOPES`] ?? "[]");
     if (
-      !["identity", "outbox"].includes(kind) ||
-      now < notBefore ||
-      now + 60 > notAfter ||
-      !scopes.some(
+      !id(kid) ||
+      !/^stopiq:[a-z0-9-]+$/.test(audience ?? "") ||
+      key.asymmetricKeyType !== "ed25519" ||
+      !Number.isSafeInteger(notBefore) ||
+      !Number.isSafeInteger(notAfter) ||
+      notAfter <= notBefore ||
+      !Array.isArray(scopes) ||
+      !scopes.length
+    )
+      throw Error("Invalid purpose-specific StopIQ signing configuration");
+    scopes.forEach((s) => scope(s.tenantId, s.branchId));
+    const material = crypto
+      .createPublicKey(key)
+      .export({ type: "spki", format: "der" })
+      .toString("base64");
+    signing.set(purpose, {
+      kid,
+      audience,
+      key,
+      notBefore,
+      notAfter,
+      scopes,
+      material,
+    });
+  }
+  const identity = signing.get("identity"),
+    outbox = signing.get("outbox");
+  if (identity.kid === outbox.kid || identity.material === outbox.material)
+    throw Error(
+      "Identity and outbox must use distinct key IDs and Ed25519 key material",
+    );
+  return (kind, data, now = Math.floor(Date.now() / 1000)) => {
+    const selected = signing.get(kind);
+    if (
+      !selected ||
+      now < selected.notBefore ||
+      now + 60 > selected.notAfter ||
+      !selected.scopes.some(
         (s) => s.tenantId === data.tenantId && s.branchId === data.branchId,
       )
     )
       fail(503, "signer_unavailable");
     const header = Buffer.from(
-      JSON.stringify({ alg: "EdDSA", typ: "JWT", kid }),
+      JSON.stringify({ alg: "EdDSA", typ: "JWT", kid: selected.kid }),
     ).toString("base64url");
+    // `kind` is the signed purpose field in the existing B1 wire contract.
     const payload = Buffer.from(
       JSON.stringify({
         ...data,
         iss: "vidyanexus-erp",
-        aud: audience,
+        aud: selected.audience,
         kind,
         jti: crypto.randomUUID(),
         iat: now,
@@ -82,9 +108,20 @@ function signerFromEnvironment(env = process.env) {
       }),
     ).toString("base64url");
     const input = `${header}.${payload}`;
-    return `${input}.${crypto.sign(null, Buffer.from(input), key).toString("base64url")}`;
+    return `${input}.${crypto.sign(null, Buffer.from(input), selected.key).toString("base64url")}`;
   };
 }
+const MAX_RESPONSE_BYTES = 2_000_000;
+function boundedJson(value) {
+  const json = JSON.stringify(value);
+  if (
+    json === undefined ||
+    Buffer.byteLength(json, "utf8") > MAX_RESPONSE_BYTES
+  )
+    fail(422, "response_too_large");
+  return json;
+}
+
 function destination(value) {
   const url = new URL(value);
   if (
@@ -111,5 +148,7 @@ module.exports = {
   exact,
   scope,
   signerFromEnvironment,
+  boundedJson,
+  MAX_RESPONSE_BYTES,
   destination,
 };

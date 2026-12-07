@@ -7,6 +7,7 @@ import DashboardLayout from './layouts/DashboardLayout';
 import Login from './pages/Login';
 import { GlobalToastHost } from './components/Toast';
 
+const TransportAccess = lazy(() => import('./pages/TransportAccess'));
 const DashboardHome = lazy(() => import('./pages/DashboardHome'));
 const TimetableManagement = lazy(() => import('./pages/TimetableManagement'));
 const HolidayManagement = lazy(() => import('./pages/HolidayManagement'));
@@ -91,6 +92,7 @@ function App() {
         <Route path="/" element={<RootRedirect />} />
         <Route path="/login" element={<Login />} />
         <Route path="/platform" element={withPlatform(<PlatformConsole />)} />
+        {import.meta.env.VITE_STOPIQ_ACCESS_ENABLED === 'true' && <Route path="/transport-access" element={withDashboard(<TransportAccess />, ['administrator', 'principal'])} />}
         <Route path="/dashboard" element={withDashboard(<DashboardHome />)} />
         <Route path="/setup" element={withDashboard(<SetupDashboard />, OPERATIONAL_ROLES)} />
         <Route path="/classes" element={withDashboard(<ClassSectionSetup />, OPERATIONAL_ROLES)} />

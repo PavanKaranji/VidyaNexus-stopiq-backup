@@ -1,5 +1,7 @@
 # StopIQ B2 ERP-side implementation
 
+Historical B2 report. B2.1 changes, updated signing configuration and successful local PostgreSQL verification are recorded in [B21_REPORT.md](B21_REPORT.md); its results supersede the corresponding B2 gaps below.
+
 Status (2026-12-05): implementation and local synthetic checks delivered on `stopiq-integration`; **PostgreSQL execution is not verified**. This is not staging approval. No deployment, cloud access, remote database connection, real credential, or real push was used. No StopIQ source or accepted contract was edited. Node checks/builds below were **run on Node 24.13.0**.
 
 The authority is `../StopIq/docs/ERP_CONTRACT.md` version `1.0.0-b1` and its OpenAPI file. The nine methods and wire shapes are preserved. The user explicitly approved one exception to the initial additive-only rule: **default-off capture triggers on existing master/auth-session tables**, writing only new StopIQ tables. Existing columns, routes, primary roles, auth guards and tests are unchanged.

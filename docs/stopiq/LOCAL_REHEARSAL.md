@@ -1,6 +1,8 @@
-# Local-only B2 rehearsal
+> B3 update: see [B3_RUNBOOK.md](B3_RUNBOOK.md) for migration 023, default-off access flags, local PostgreSQL rehearsal and current staging gates.
 
-No command here should use a real `DATABASE_URL`, Neon connection, real credential or remote endpoint. Do not use `npm run neon:migrate`: that existing script can read `.env.local`. The new helpers never load environment files and reject remote hosts. Nothing below has been run against PostgreSQL in this work; PostgreSQL was absent.
+# Local-only B2/B2.1 rehearsal
+
+No command here should use a real `DATABASE_URL`, Neon connection, real credential or remote endpoint. Do not use `npm run neon:migrate`: that existing script can read `.env.local`. The new helpers never load environment files and reject remote hosts. B2.1 ran the database suite successfully against an isolated temporary PostgreSQL 16.16 cluster: 12 checks passed, including migrations and rollback. No existing database was used. See `B21_REPORT.md` for the exact evidence and remaining staging gates.
 
 ## Already-executed checks
 
@@ -31,7 +33,7 @@ Use installed/cached dependencies. This work restored npm dependencies with `npm
 
 ## Owner-run PostgreSQL test (required before staging)
 
-When you have a local PostgreSQL with `pgcrypto`, create a **new, empty, disposable database** named exactly `stopiq_b2_test` on loopback. Use a local test-only role. The test rejects a nonempty public schema instead of destroying anything. It applies the existing ERP migrations 001–019 to this disposable database, applies B2 020/021, inserts synthetic records, exercises the SQL repository/HTTP gateway/capture/identity revocation, and rolls back only B2 objects. Existing ERP tables and synthetic rows remain so rollback preservation can be asserted.
+When you have a local PostgreSQL with `pgcrypto`, create a **new, empty, disposable database** named exactly `stopiq_b2_test` on loopback. Use a local test-only role. The test rejects a nonempty public schema instead of destroying anything. It applies the existing ERP migrations 001–019 to this disposable database, applies B2/B2.1 020/021/022, inserts synthetic records, exercises the SQL repository/HTTP gateway/capture/identity revocation, and rolls back only B2 objects. Existing ERP tables and synthetic rows remain so rollback preservation can be asserted.
 
 Example, after choosing your local test role (do not paste a real URL):
 
@@ -45,7 +47,7 @@ env -u DATABASE_URL -u DATABASE_URL_DIRECT NODE_ENV=test node --require ./script
 
 If local authentication requires a password, use a throwaway local-test password in this local-only variable. The guard rejects query parameters, non-loopback hosts and any database name other than `stopiq_b2_test`. The script supplies `ssl:false` only for this local fixture. It never falls back to ambient DB settings. Do not point a tunnel/proxy on loopback at a remote database; this is for a PostgreSQL instance actually running locally.
 
-The database suite must show no skipped SQL parent test and all its subtests passing. If it fails, save the local result and fix/review the migration before any staging run. It has not been executed here, so SQL parser, trigger and concurrency behavior must not be treated as verified.
+The database suite must show no skipped SQL parent test and all its subtests passing. If it fails, save the local result and fix/review the migration before any staging run. The local B2.1 run passed; replay it on your chosen local PostgreSQL version. Wider concurrent transfer/load/failure scenarios remain separate gates.
 
 After inspecting the retained synthetic rows, recreate the disposable database yourself for a fresh full-suite run. No automated test drops an existing database. A separate concurrent-client drill is still required: simultaneous assignment/transfer, role revocation during assertion issuance, two outbox workers, worker death after receiver acceptance, and capture bootstrap during an ERP write. Verify either one atomic success or a retryable transaction conflict, with no partial link/outbox commit.
 
@@ -55,13 +57,15 @@ Forward order:
 
 1. `server/neon-api/migrations/020_stopiq_transport.sql`: new tables, revision/tombstone functions and enrollment; default capture OFF.
 2. `server/neon-api/migrations/021_stopiq_capture.sql`: approved default-off master/auth capture triggers, new-table guards, atomic bootstrap and immutable events.
+3. `server/neon-api/migrations/022_stopiq_read_identity.sql`: read-only STABLE identity projection; POST/capture retain refresh ownership.
 
 Rollback order:
 
-1. `server/neon-api/migrations/rollback/021_stopiq_capture.sql`: disable capture, remove only the StopIQ triggers/functions.
-2. `server/neon-api/migrations/rollback/020_stopiq_transport.sql`: remove only new StopIQ tables/functions; no CASCADE and no master row changes.
+1. `server/neon-api/migrations/rollback/022_stopiq_read_identity.sql`: remove only the new read-only function.
+2. `server/neon-api/migrations/rollback/021_stopiq_capture.sql`: disable capture, remove only the StopIQ triggers/functions.
+3. `server/neon-api/migrations/rollback/020_stopiq_transport.sql`: remove only new StopIQ tables/functions; no CASCADE and no master row changes.
 
-For a synthetic local database already initialized through 019, apply both B2 files atomically using:
+For a synthetic local database already initialized through 019, apply all three B2/B2.1 files atomically using:
 
 ```sh
 env -u DATABASE_URL -u DATABASE_URL_DIRECT node scripts/stopiq/migrate-local.cjs up
@@ -73,7 +77,7 @@ Before rolling back, stop the API/worker and export the new transport link, memb
 env -u DATABASE_URL -u DATABASE_URL_DIRECT node scripts/stopiq/migrate-local.cjs down
 ```
 
-Both commands require the confirmed loopback variables above and run one transaction. They do not manage `schema_migrations`; these are local rehearsal helpers. Any later approved deployment must use the reviewed deployment migration ledger and record/remove 020/021 IDs consistently after successful forward/rollback. Rollback files live in a subdirectory so the existing top-level forward migration runner cannot accidentally apply them.
+Both commands require the confirmed loopback variables above and run one transaction. They do not manage `schema_migrations`; these are local rehearsal helpers. Any later approved deployment must use the reviewed deployment migration ledger and record/remove 020/021/022 IDs consistently after successful forward/rollback. Rollback files live in a subdirectory so the existing top-level forward migration runner cannot accidentally apply them.
 
 ## Operator rehearsal
 
@@ -93,7 +97,7 @@ Input fields:
 
 Use the actual synthetic UUIDs from the fixture, not arbitrary production IDs. Generate a throwaway secret locally only if needed for a manual fixture; never commit it. Call `env -u DATABASE_URL -u DATABASE_URL_DIRECT node scripts/stopiq/operator.cjs <operation>` after setting the local variables. Revoke old credentials after confirming rotation; overlapping keys share a principal so idempotency survives.
 
-Capture enabling is a deliberate operator step after both migrations, enrolled scopes, reviewed reference catalog and capability fixtures:
+Capture enabling is a deliberate operator step after the forward migrations, enrolled scopes, reviewed reference catalog and capability fixtures:
 
 ```sql
 BEGIN;

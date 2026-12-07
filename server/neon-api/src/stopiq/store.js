@@ -72,18 +72,18 @@ class PgStopiqStore {
       ),
     );
   }
-  async claim(owner, batch = 20) {
+  async claim(owner, batch = 20, identityOnly = false) {
     return this.withClient(
       async (c) =>
         (
           await c.query(
             `WITH ready AS (
       SELECT event_id FROM stopiq_outbox WHERE (SELECT capture_enabled FROM stopiq_control WHERE singleton)
-      AND ((status='pending' AND next_attempt_at<=now()) OR (status='leased' AND lease_until<now()))
+      AND (NOT $3::boolean OR entity='identity') AND ((status='pending' AND next_attempt_at<=now()) OR (status='leased' AND lease_until<now()))
       ORDER BY created_at,event_id LIMIT $2 FOR UPDATE SKIP LOCKED)
       UPDATE stopiq_outbox o SET status='leased',attempts=attempts+1,lease_owner=$1,lease_until=now()+interval '2 minutes'
       FROM ready WHERE o.event_id=ready.event_id RETURNING o.*`,
-            [owner, batch],
+            [owner, batch, identityOnly],
           )
         ).rows,
     );
@@ -105,6 +105,47 @@ class Tx {
   }
   async rows(sql, args) {
     return (await this.c.query(sql, args)).rows;
+  }
+  async authorizeCredential(key, secret, s, capability) {
+    // Lock both grant-bearing rows until commit; revocation/capability/scope changes serialize here.
+    const row = (
+      await this.rows(
+        `SELECT k.* FROM stopiq_service_credentials k
+      WHERE k.key_id=$1 FOR SHARE OF k`,
+        [key],
+      )
+    )[0];
+    if (
+      !row ||
+      !crypto.timingSafeEqual(
+        Buffer.from(row.secret_hash, "hex"),
+        Buffer.from(hash(secret), "hex"),
+      ) ||
+      row.revoked_at
+    )
+      fail(401, "invalid_credential");
+    const granted = await this.rows(
+      `SELECT 1 FROM stopiq_credential_scopes
+      WHERE key_id=$1 AND organization_id=$2 AND branch_id=$3 FOR SHARE`,
+      [key, ...values(s)],
+    );
+    if (!granted.length || !row.capabilities.includes(capability))
+      fail(403, "scope_denied");
+    const checkedAt = (
+      await this.rows("SELECT clock_timestamp() AS checked_at", [])
+    )[0].checked_at;
+    if (
+      new Date(row.not_before) > new Date(checkedAt) ||
+      new Date(row.expires_at) <= new Date(checkedAt)
+    )
+      fail(401, "invalid_credential");
+    return row.principal_id;
+  }
+  async audit(s, principal, operation, outcome) {
+    await this.c.query(
+      "INSERT INTO stopiq_audit(organization_id,branch_id,principal_id,operation,outcome) VALUES($1,$2,$3,$4,$5)",
+      [s.tenantId, s.branchId, principal, operation, outcome],
+    );
   }
   async ensureReady(s) {
     const rows = await this.rows(
@@ -332,8 +373,21 @@ class Tx {
     return result;
   }
   async staff(s, after, limit) {
+    const enabled = (
+      await this.rows(
+        "SELECT access_enabled FROM stopiq_access_control WHERE singleton",
+        [],
+      )
+    )[0]?.access_enabled;
     const rows = await this.rows(
-      `SELECT st.id,u.id AS user_id,u.name,u.phone FROM staff st JOIN users u ON u.id=st.user_id AND u.organization_id=st.organization_id AND u.branch_id=st.branch_id
+      enabled
+        ? `SELECT d.subject AS id,d.subject AS user_id,d.name,d.phone FROM stopiq_driver_registrations d
+       JOIN stopiq_transport_memberships m ON m.organization_id=d.organization_id AND m.branch_id=d.branch_id AND m.subject=d.subject
+       LEFT JOIN users u ON u.id=d.subject
+       WHERE d.organization_id=$1 AND d.branch_id=$2 AND d.active AND m.active AND m.role='driver'
+       AND (u.id IS NULL OR (u.is_active AND u.organization_id=$1 AND u.branch_id=$2 AND u.role=m.erp_role_at_grant AND u.phone=d.phone))
+       AND ($3::uuid IS NULL OR d.subject>$3) ORDER BY d.subject LIMIT $4`
+        : `SELECT st.id,u.id AS user_id,u.name,u.phone FROM staff st JOIN users u ON u.id=st.user_id AND u.organization_id=st.organization_id AND u.branch_id=st.branch_id
       JOIN stopiq_transport_memberships m ON m.subject=u.id AND m.organization_id=st.organization_id AND m.branch_id=st.branch_id
       WHERE st.organization_id=$1 AND st.branch_id=$2 AND u.is_active AND m.active AND m.role='driver' AND m.erp_role_at_grant=u.role
       AND ($3::uuid IS NULL OR st.id>$3) ORDER BY st.id LIMIT $4`,
@@ -341,18 +395,143 @@ class Tx {
     );
     return {
       ...s,
-      items: rows
-        .slice(0, limit)
-        .map((r) => ({
-          staffId: r.id,
-          uid: `vn_${r.user_id}`,
-          displayName: r.name,
-          phone: r.phone ?? "",
-        })),
+      items: rows.slice(0, limit).map((r) => ({
+        staffId: r.id,
+        uid: `vn_${r.user_id}`,
+        displayName: r.name,
+        phone: r.phone ?? "",
+      })),
       nextCursor: rows.length > limit ? rows[limit - 1].id : null,
     };
   }
+  async accessReady() {
+    if (
+      !(
+        await this.rows(
+          "SELECT 1 FROM stopiq_access_control WHERE singleton AND access_enabled",
+          [],
+        )
+      ).length
+    )
+      fail(403, "access_disabled");
+  }
+  async branchAdmin(s, auth) {
+    await this.session(s, auth, false);
+    const rows = await this.rows(
+      `SELECT u.id FROM users u JOIN branches b ON b.id=u.branch_id AND b.organization_id=u.organization_id
+      JOIN organizations o ON o.id=u.organization_id WHERE u.id=$3 AND u.organization_id=$1 AND u.branch_id=$2
+      AND u.is_active AND b.is_active AND o.is_active AND u.role IN ('administrator','principal') FOR SHARE OF u,b,o`,
+      [...values(s), auth.userId],
+    );
+    if (!rows.length) fail(403, "branch_admin_required");
+    // Serialize session logout against an authorized mutation too.
+    const session = await this.rows(
+      "SELECT revoked_at FROM auth_sessions WHERE id=$1 AND user_id=$2 FOR SHARE",
+      [auth.sessionId, auth.userId],
+    );
+    if (!session.length || session[0].revoked_at) fail(403, "session_revoked");
+  }
+  async accessList(s, after, limit) {
+    const rows = await this.rows(
+      `SELECT m.subject,m.role,m.active,m.granted_at,m.revoked_at,
+      coalesce(d.name,u.name) AS name,CASE WHEN m.role='driver' THEN coalesce(d.phone,u.phone) ELSE NULL END AS phone
+      FROM stopiq_transport_memberships m LEFT JOIN users u ON u.id=m.subject AND u.organization_id=m.organization_id
+      LEFT JOIN stopiq_driver_registrations d ON d.subject=m.subject AND d.organization_id=m.organization_id AND d.branch_id=m.branch_id
+      WHERE m.organization_id=$1 AND m.branch_id=$2 AND ($3::uuid IS NULL OR m.subject>$3) ORDER BY m.subject LIMIT $4`,
+      [...values(s), after ?? null, limit + 1],
+    );
+    return {
+      ...s,
+      items: rows.slice(0, limit),
+      nextCursor: rows.length > limit ? rows[limit - 1].subject : null,
+    };
+  }
+  async accessGrant(s, actor, subject, role, active) {
+    if (!["driver", "transport_admin"].includes(role))
+      fail(422, "invalid_role");
+    const target = (
+      await this.rows(
+        `SELECT role,name,phone FROM users WHERE id=$3 AND organization_id=$1 AND branch_id=$2 AND is_active FOR SHARE`,
+        [...values(s), subject],
+      )
+    )[0];
+    const driver = (
+      await this.rows(
+        `SELECT subject FROM stopiq_driver_registrations WHERE subject=$3 AND organization_id=$1 AND branch_id=$2 FOR UPDATE`,
+        [...values(s), subject],
+      )
+    )[0];
+    if (driver && !target && (await this.rows('SELECT 1 FROM users WHERE id=$1',[subject])).length) fail(403,'erp_user_ineligible');
+    if (
+      (!target && !driver) ||
+      (driver && role !== "driver") ||
+      (target &&
+        ["parent", "platform_admin", "super_admin"].includes(target.role))
+    )
+      fail(403, "invalid_target");
+    if (target && role === "driver" && active && !driver) {
+      if (!/^\+[1-9][0-9]{7,14}$/.test(target.phone ?? ""))
+        fail(422, "driver_phone_required");
+      await this.c.query(
+        "INSERT INTO stopiq_driver_registrations(subject,organization_id,branch_id,name,phone,registered_by) VALUES($3,$1,$2,$4,$5,$6)",
+        [...values(s), subject, target.name, target.phone, actor],
+      );
+    }
+    if (driver)
+      await this.c.query(
+        "UPDATE stopiq_driver_registrations SET active=$4 WHERE organization_id=$1 AND branch_id=$2 AND subject=$3",
+        [...values(s), subject, active],
+      );
+    await this.c.query(
+      `INSERT INTO stopiq_transport_memberships(organization_id,branch_id,subject,role,erp_role_at_grant,active,granted_by,revoked_at)
+      VALUES($1,$2,$3,$4,$5,$6,$7,CASE WHEN $6 THEN NULL ELSE clock_timestamp() END)
+      ON CONFLICT(organization_id,branch_id,subject) DO UPDATE SET role=EXCLUDED.role,erp_role_at_grant=EXCLUDED.erp_role_at_grant,
+      active=EXCLUDED.active,granted_by=EXCLUDED.granted_by,granted_at=clock_timestamp(),revoked_at=EXCLUDED.revoked_at`,
+      [
+        ...values(s),
+        subject,
+        role,
+        target?.role ?? "transport_driver",
+        active,
+        actor,
+      ],
+    );
+    return this.refreshIdentity(s, subject);
+  }
+  async registerDriver(s, actor, name, phone) {
+    const r = (
+      await this.rows(
+        `INSERT INTO stopiq_driver_registrations(organization_id,branch_id,name,phone,registered_by)
+      VALUES($1,$2,$3,$4,$5) ON CONFLICT(organization_id,branch_id,phone) DO UPDATE SET name=EXCLUDED.name,active=true,registered_by=EXCLUDED.registered_by RETURNING subject`,
+        [...values(s), name, phone, actor],
+      )
+    )[0];
+    return this.accessGrant(s, actor, r.subject, "driver", true);
+  }
+  async phoneIdentity(s, phone) {
+    const r = await this.rows(
+      `SELECT subject FROM stopiq_driver_registrations WHERE organization_id=$1 AND branch_id=$2 AND phone=$3 AND active FOR SHARE`,
+      [...values(s), phone],
+    );
+    if (r.length !== 1) fail(403, "driver_not_registered");
+    const identity = await this.refreshIdentity(s, r[0].subject);
+    if (!identity.active || identity.role !== "driver")
+      fail(403, "identity_revoked");
+    return identity;
+  }
   async identity(s, subject) {
+    const state = (
+      await this.rows("SELECT stopiq_read_identity($1,$2,$3) AS state", [
+        ...values(s),
+        subject,
+      ])
+    )[0].state;
+    if (!state) fail(404, "identity_not_found");
+    if (state.stale === true) fail(503, "identity_refresh_required");
+    if (state.guardianLinks.length > 20) fail(422, "guardian_limit_exceeded");
+    return state;
+  }
+  async refreshIdentity(s, subject) {
     const state = (
       await this.rows("SELECT stopiq_refresh_identity($1,$2,$3) AS state", [
         ...values(s),
@@ -363,16 +542,16 @@ class Tx {
     if (state.guardianLinks.length > 20) fail(422, "guardian_limit_exceeded");
     return state;
   }
-  async session(s, auth) {
+  async session(s, auth, membershipRequired = true) {
     // Follow the refresh chain, including revoked/expired ancestors; reject cycles and missing successors.
     const rows = await this.rows(
       `WITH RECURSIVE chain AS (
       SELECT a.*,ARRAY[a.id] AS visited,1 AS depth FROM auth_sessions a JOIN users u ON u.id=a.user_id
-      WHERE a.id=$3 AND a.user_id=$4 AND u.organization_id=$1 AND EXISTS(SELECT 1 FROM stopiq_transport_memberships WHERE organization_id=$1 AND branch_id=$2 AND subject=u.id)
+      WHERE a.id=$3 AND a.user_id=$4 AND u.organization_id=$1 AND (NOT $5::boolean OR EXISTS(SELECT 1 FROM stopiq_transport_memberships WHERE organization_id=$1 AND branch_id=$2 AND subject=u.id))
       UNION ALL SELECT a.*,chain.visited||a.id,chain.depth+1 FROM auth_sessions a JOIN chain ON a.id=chain.superseded_by
       WHERE a.user_id=$4 AND chain.depth<100 AND NOT a.id=ANY(chain.visited))
       SELECT id,revoked_at,expires_at,rotated_at,superseded_by,depth FROM chain ORDER BY depth`,
-      [s.tenantId, s.branchId, auth.sessionId, auth.userId],
+      [s.tenantId, s.branchId, auth.sessionId, auth.userId, membershipRequired],
     );
     if (
       !rows.length ||

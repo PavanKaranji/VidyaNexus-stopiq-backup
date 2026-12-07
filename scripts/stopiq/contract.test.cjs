@@ -138,6 +138,34 @@ test("ERP assertions verified by actual StopIQ verifier and bridge: expiry, one-
   const second = (await (await f.assertion()).json()).assertion;
   assert.notEqual(second, token);
   const result = await bridge.exchange(token, S);
+  const nonceEntry = [...mem.data.entries()].find(([key]) =>
+    key.startsWith("erpAssertionNonces/"),
+  );
+  assert.ok(nonceEntry);
+  // expiresAt is token metadata, not an enforced deletion/TTL; an expired assertion cannot purge its receipt.
+  const realNow = Date.now;
+  try {
+    Date.now = () => (parsed.exp + 6) * 1000;
+    await assert.rejects(
+      bridge.exchange(token, S),
+      /invalid_signature_or_scope/,
+    );
+    assert.ok(mem.data.has(nonceEntry[0]));
+  } finally {
+    Date.now = realNow;
+  }
+  const indexConfig = require(path.join(root, "firestore.indexes.json"));
+  assert.ok(
+    !(indexConfig.fieldOverrides ?? []).some(
+      (f) => f.collectionGroup === "erpAssertionNonces" && f.ttl,
+    ),
+  );
+  const bridgeSource = require("node:fs").readFileSync(
+    path.join(root, "functions/src/erp/bridge.ts"),
+    "utf8",
+  );
+  assert.doesNotMatch(bridgeSource, /(?:delete\(nonce\)|nonce\.delete\()/);
+
   assert.equal(result.uid, `vn_${parent}`);
   await assert.rejects(bridge.exchange(token, S), /assertion_replayed/);
   await assert.rejects(bridge.exchange(second, OTHER), /scope_mismatch/);

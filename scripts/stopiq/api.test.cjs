@@ -340,6 +340,6 @@ test("key activation, retirement and scope restrict signing", () => {
   );
   assert.throws(() => sign("identity", { ...S }, 0));
   assert.throws(() =>
-    sign("identity", { ...S }, Number(k.config.STOPIQ_SIGNING_NOT_AFTER)),
+    sign("identity", { ...S }, Number(k.config.STOPIQ_IDENTITY_NOT_AFTER)),
   );
 });

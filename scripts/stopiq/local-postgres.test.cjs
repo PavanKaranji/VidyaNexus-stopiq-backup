@@ -209,21 +209,18 @@ test(
         client.release();
       }
     });
-    const counts = async () =>
-      Object.fromEntries(
-        await Promise.all(
-          [
-            "stopiq_student_transport",
-            "stopiq_outbox",
-            "stopiq_transport_commands",
-          ].map(async (name) => [
-            name,
-            Number(
-              (await c.query(`SELECT count(*) AS n FROM ${name}`)).rows[0].n,
-            ),
-          ]),
-        ),
-      );
+    const counts = async () => {
+      const result = {};
+      for (const name of [
+        "stopiq_student_transport",
+        "stopiq_outbox",
+        "stopiq_transport_commands",
+      ])
+        result[name] = Number(
+          (await c.query(`SELECT count(*) AS n FROM ${name}`)).rows[0].n,
+        );
+      return result;
+    };
     const link = {
       studentId: uid(100),
       routeId: "route-1",
@@ -254,6 +251,160 @@ test(
         await c.query(
           "UPDATE stopiq_service_credentials SET revoked_at=NULL WHERE key_id=$1",
           ["synthetic"],
+        );
+      },
+    );
+    await t.test(
+      "B2.1 revoked-between-auth-and-transaction race and audit failure cannot commit",
+      async () => {
+        const before = await counts();
+        await store.authorize(
+          "synthetic",
+          secret,
+          S,
+          "transport.assignment.write",
+        );
+        await c.query(
+          "UPDATE stopiq_service_credentials SET revoked_at=now() WHERE key_id=$1",
+          ["synthetic"],
+        );
+        await assert.rejects(
+          store.transaction(async (tx) => {
+            await tx.authorizeCredential(
+              "synthetic",
+              secret,
+              S,
+              "transport.assignment.write",
+            );
+            await tx.assign(S, principal, "revocation-race", [link]);
+            await tx.audit(S, principal, "assign", "ok");
+          }),
+          (e) => e.status === 401,
+        );
+        assert.deepEqual(await counts(), before);
+        await c.query(
+          "UPDATE stopiq_service_credentials SET revoked_at=NULL WHERE key_id=$1",
+          ["synthetic"],
+        );
+        const audits = (await c.query("SELECT count(*) AS n FROM stopiq_audit"))
+          .rows[0].n;
+        await assert.rejects(
+          store.transaction(async (tx) => {
+            await tx.authorizeCredential(
+              "synthetic",
+              secret,
+              S,
+              "transport.assignment.write",
+            );
+            await tx.assign(S, principal, "audit-rollback", [link]);
+            await tx.audit(S, principal, "assign", null); // Force the audit NOT NULL constraint to fail.
+          }),
+        );
+        assert.deepEqual(await counts(), before);
+        assert.equal(
+          (await c.query("SELECT count(*) AS n FROM stopiq_audit")).rows[0].n,
+          audits,
+        );
+      },
+    );
+    await t.test(
+      "B2.1 concurrent revoker cannot pass a locked assignment credential; successful audit commits",
+      async () => {
+        const locker = await pool.connect(),
+          revoker = await pool.connect();
+        try {
+          await locker.query("BEGIN ISOLATION LEVEL REPEATABLE READ");
+          const tx = new (require("../../server/neon-api/src/stopiq/store").Tx)(
+            locker,
+          );
+          await tx.authorizeCredential(
+            "synthetic",
+            secret,
+            S,
+            "transport.assignment.write",
+          );
+          await revoker.query("SET lock_timeout='100ms'");
+          await assert.rejects(
+            revoker.query(
+              "UPDATE stopiq_service_credentials SET revoked_at=now() WHERE key_id=$1",
+              ["synthetic"],
+            ),
+            (e) => e.code === "55P03",
+          );
+          await assert.rejects(
+            revoker.query(
+              "DELETE FROM stopiq_credential_scopes WHERE key_id=$1 AND organization_id=$2 AND branch_id=$3",
+              ["synthetic", S.tenantId, S.branchId],
+            ),
+            (e) => e.code === "55P03",
+          );
+          await tx.assign(S, principal, "locked-write", [link]);
+          await tx.audit(S, principal, "assign", "ok");
+          await locker.query("COMMIT");
+          await revoker.query(
+            "UPDATE stopiq_service_credentials SET revoked_at=now() WHERE key_id=$1",
+            ["synthetic"],
+          );
+          assert.equal(
+            (
+              await c.query(
+                "SELECT count(*) AS n FROM stopiq_audit WHERE operation='assign' AND outcome='ok'",
+              )
+            ).rows[0].n,
+            "1",
+          );
+          await c.query(
+            "UPDATE stopiq_service_credentials SET revoked_at=NULL WHERE key_id=$1",
+            ["synthetic"],
+          );
+        } finally {
+          await locker.query("ROLLBACK");
+          locker.release();
+          revoker.release();
+        }
+      },
+    );
+    await t.test(
+      "B2.1 GET identity leaves domain state unchanged; stale read requires POST/background refresh",
+      async () => {
+        const snapshot = async () => {
+          const records = {};
+          for (const table of [
+            "stopiq_identity_counters",
+            "stopiq_identity_versions",
+            "stopiq_outbox",
+          ])
+            records[table] = (
+              await c.query(
+                `SELECT to_jsonb(t) AS row FROM ${table} t ORDER BY to_jsonb(t)::text`,
+              )
+            ).rows;
+          return records;
+        };
+        const before = await snapshot();
+        assert.equal(
+          (await store.transaction((tx) => tx.identity(S, parent))).active,
+          true,
+        );
+        assert.deepEqual(await snapshot(), before);
+        await c.query(
+          "UPDATE stopiq_identity_versions SET fingerprint='' WHERE organization_id=$1 AND branch_id=$2 AND subject=$3",
+          [S.tenantId, S.branchId, parent],
+        );
+        const stale = await snapshot();
+        await assert.rejects(
+          store.transaction((tx) => tx.identity(S, parent)),
+          (e) => e.code === "identity_refresh_required",
+        );
+        assert.deepEqual(await snapshot(), stale);
+        assert.equal(
+          (await store.transaction((tx) => tx.refreshIdentity(S, parent)))
+            .active,
+          true,
+        );
+        assert.equal(
+          (await store.transaction((tx) => tx.identity(S, parent))).active,
+          true,
         );
       },
     );
@@ -408,6 +559,14 @@ test(
       async () => {
         await c.query("BEGIN");
         try {
+          await c.query(fs.readFileSync(path.join(dir,"rollback/024_stopiq_revocation_nudge.sql"),"utf8"));
+          await c.query(fs.readFileSync(path.join(dir,"rollback/023_stopiq_access.sql"),"utf8"));
+          await c.query(
+            fs.readFileSync(
+              path.join(dir, "rollback/022_stopiq_read_identity.sql"),
+              "utf8",
+            ),
+          );
           await c.query(
             fs.readFileSync(
               path.join(dir, "rollback/021_stopiq_capture.sql"),

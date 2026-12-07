@@ -8,14 +8,17 @@ const {
   exact,
   scope,
   hash,
+  boundedJson,
   signerFromEnvironment,
 } = require("./core");
+const { ipPolicy, limiterIp } = require("./ip");
 const PREFIX = "/api/integrations/stopiq/v1";
 function createStopiqRouter(options = {}) {
   const router = express.Router();
   const store = options.store ?? new PgStopiqStore(require("../db").withClient);
   const env = options.env ?? process.env;
   let sign = options.sign;
+  const addressPolicy = ipPolicy(env);
   const authenticate =
     options.authenticate ??
     ((token) =>
@@ -29,10 +32,7 @@ function createStopiqRouter(options = {}) {
       let s, principal;
       try {
         // Shared SQL limiter bounds both invalid-credential attacks and valid callers across replicas.
-        await store.rate(
-          `ip:${hash(req.ip ?? req.socket.remoteAddress ?? "unknown")}`,
-          6000,
-        );
+        await store.rate(`ip:${hash(limiterIp(req, addressPolicy))}`, 6000);
         s = scope(
           req.params.tenantId ?? req.body?.tenantId,
           req.params.branchId ?? req.body?.branchId,
@@ -41,7 +41,7 @@ function createStopiqRouter(options = {}) {
           req.headers.authorization ?? "",
         );
         if (!match) fail(401, "invalid_credential");
-        let auth;
+        let auth, credential;
         if (capability) {
           const key = req.headers["x-stopiq-key-id"];
           if (
@@ -50,6 +50,7 @@ function createStopiqRouter(options = {}) {
             match[1].length < 32
           )
             fail(401, "invalid_credential");
+          credential = { key, secret: match[1] };
           principal = await store.authorize(key, match[1], s, capability);
         } else {
           exact(req.body, ["tenantId", "branchId"]);
@@ -66,15 +67,32 @@ function createStopiqRouter(options = {}) {
           `${capability ? "service" : "user"}:${principal}`,
           capability ? 2000 : 30,
         );
-        const result = await store.transaction(async (tx) => {
+        const json = await store.transaction(async (tx) => {
+          if (operation === "assign") {
+            const currentPrincipal = await tx.authorizeCredential(
+              credential.key,
+              credential.secret,
+              s,
+              capability,
+            );
+            if (currentPrincipal !== principal) fail(401, "credential_changed");
+          }
           await tx.ensureReady(s);
           const branch = ["identity", "assertion"].includes(operation)
             ? undefined
             : await tx.branch(s);
-          return action({ req, tx, s, branch, principal, auth });
+          const result = await action({ req, tx, s, branch, principal, auth });
+          const json = boundedJson(result); // Reject oversize results before committing writes/audit.
+          if (operation === "assign")
+            await tx.audit(s, principal, operation, "ok");
+          return json;
         });
-        await store.audit(s, principal, operation, "ok");
-        res.set("Cache-Control", "no-store").json(result);
+        if (operation !== "assign")
+          await store.audit(s, principal, operation, "ok");
+        res
+          .set("Cache-Control", "no-store")
+          .type("application/json")
+          .send(json);
       } catch (error) {
         const safe =
           error instanceof StopiqError
@@ -233,12 +251,25 @@ function createStopiqRouter(options = {}) {
     "/identity/assertions",
     endpoint("assertion", null, async ({ tx, s, auth }) => {
       await tx.session(s, auth);
-      const identity = await tx.identity(s, auth.userId);
+      const identity = await tx.refreshIdentity(s, auth.userId);
       if (!identity.active) fail(403, "identity_revoked");
+      if (env.STOPIQ_ACCESS_ENABLED === "true" && identity.role === "driver") fail(403,"phone_auth_required");
       if (!sign) sign = signerFromEnvironment(env);
       return { assertion: sign("identity", { ...s, identity }) };
     }),
   );
+  if (env.STOPIQ_ACCESS_ENABLED === "true") {
+    require("./access").mountAccess(router, {
+      store,
+      env,
+      authenticate,
+      addressPolicy,
+      signIdentity: (data) => {
+        if (!sign) sign = signerFromEnvironment(env);
+        return sign("identity", data);
+      },
+    });
+  }
   router.use((_req, res) =>
     res.status(404).json({ error: { code: "not_found", retryable: false } }),
   );

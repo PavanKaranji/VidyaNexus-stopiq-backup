@@ -17,8 +17,17 @@ async function main() {
       await c.query("BEGIN");
       const paths =
         action === "up"
-          ? ["020_stopiq_transport.sql", "021_stopiq_capture.sql"]
+          ? [
+              "020_stopiq_transport.sql",
+              "021_stopiq_capture.sql",
+              "022_stopiq_read_identity.sql",
+              "023_stopiq_access.sql",
+              "024_stopiq_revocation_nudge.sql",
+            ]
           : [
+              "rollback/024_stopiq_revocation_nudge.sql",
+              "rollback/023_stopiq_access.sql",
+              "rollback/022_stopiq_read_identity.sql",
               "rollback/021_stopiq_capture.sql",
               "rollback/020_stopiq_transport.sql",
             ];

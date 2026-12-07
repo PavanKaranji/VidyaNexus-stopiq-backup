@@ -14,6 +14,7 @@ async function main() {
       PATH: process.env.PATH,
       NODE_ENV: "test",
       STOPIQ_ENABLED: flag,
+      STOPIQ_ACCESS_ENABLED: flag,
       STOPIQ_OUTBOX_DELIVERY_ENABLED: "false",
       FCM_ENABLED: "false",
       NODE_OPTIONS: `--require=${guard}`,

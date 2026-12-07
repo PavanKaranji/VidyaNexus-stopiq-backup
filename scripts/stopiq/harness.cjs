@@ -5,12 +5,12 @@ const {
   PREFIX,
 } = require("../../server/neon-api/src/stopiq/routes");
 const { AuthService } = require("../../server/neon-api/src/auth_service");
-async function fixture(t, { flag = "true", count = 2 } = {}) {
+async function fixture(t, { flag = "true", count = 2, env = {} } = {}) {
   const store = new MemoryStore(count),
     signing = keys(),
     app = express();
   mountStopiq(app, {
-    env: { STOPIQ_ENABLED: flag },
+    env: { STOPIQ_ENABLED: flag, ...env },
     store,
     sign: signing.sign,
   });

@@ -13,35 +13,37 @@ const parent = uid(5),
   year = uid(6),
   classId = uid(7),
   sessionId = uid(8);
-function keys() {
-  const { privateKey, publicKey } = crypto.generateKeyPairSync("ed25519");
-  const now = Math.floor(Date.now() / 1000);
-  const config = {
-    STOPIQ_SIGNING_KEY_ID: "fixture-key",
-    STOPIQ_ASSERTION_AUDIENCE: "stopiq:demo-stopiq",
-    STOPIQ_SIGNING_PRIVATE_KEY: privateKey.export({
-      type: "pkcs8",
-      format: "pem",
-    }),
-    STOPIQ_SIGNING_SCOPES: JSON.stringify([S]),
-    STOPIQ_SIGNING_NOT_BEFORE: String(now - 60),
-    STOPIQ_SIGNING_NOT_AFTER: String(now + 3600),
-  };
-  return {
-    sign: signerFromEnvironment(config),
-    config,
-    publicKeys: [
-      {
-        kid: "fixture-key",
-        publicKey: publicKey.export({ type: "spki", format: "pem" }),
-        scopes: [S],
-        purposes: ["identity", "outbox"],
-        notBefore: now - 60,
-        notAfter: now + 3600,
-      },
-    ],
-  };
+function keys(suffix = "fixture") {
+  const now = Math.floor(Date.now() / 1000),
+    config = {},
+    publicKeys = [];
+  for (const purpose of ["identity", "outbox"]) {
+    const { privateKey, publicKey } = crypto.generateKeyPairSync("ed25519");
+    const prefix = `STOPIQ_${purpose.toUpperCase()}`,
+      kid = `${suffix}-${purpose}`;
+    Object.assign(config, {
+      [`${prefix}_KEY_ID`]: kid,
+      [`${prefix}_AUDIENCE`]: "stopiq:demo-stopiq",
+      [`${prefix}_PRIVATE_KEY`]: privateKey.export({
+        type: "pkcs8",
+        format: "pem",
+      }),
+      [`${prefix}_SCOPES`]: JSON.stringify([S]),
+      [`${prefix}_NOT_BEFORE`]: String(now - 60),
+      [`${prefix}_NOT_AFTER`]: String(now + 3600),
+    });
+    publicKeys.push({
+      kid,
+      publicKey: publicKey.export({ type: "spki", format: "pem" }),
+      scopes: [S],
+      purposes: [purpose],
+      notBefore: now - 60,
+      notAfter: now + 3600,
+    });
+  }
+  return { sign: signerFromEnvironment(config), config, publicKeys };
 }
+
 class MemoryStore {
   constructor(count = 2) {
     this.secret = crypto.randomBytes(32).toString("base64url");
@@ -104,14 +106,21 @@ class MemoryStore {
     if (n > limit) fail(429, "rate_limited");
   }
   async audit(s, p, o, outcome) {
+    if (this.failSuccessAudit && outcome === "ok")
+      throw Error("synthetic audit failure");
     this.audits.push({ s, p, o, outcome });
   }
+  async authorizeCredential(key, secret, s, capability) {
+    return this.authorize(key, secret, s, capability);
+  }
   async transaction(action) {
+    if (this.beforeTransaction) await this.beforeTransaction();
     const saved = structuredClone({
       students: this.studentsData,
       version: this.version,
       commands: this.commands,
       events: this.events,
+      audits: this.audits,
     });
     try {
       return await action(this);
@@ -121,6 +130,7 @@ class MemoryStore {
         version: saved.version,
         commands: saved.commands,
         events: saved.events,
+        audits: saved.audits,
       });
       throw e;
     }
@@ -223,6 +233,10 @@ class MemoryStore {
     )
       fail(404, "identity_not_found");
     return { ...this.state };
+  }
+  async refreshIdentity(s, subject) {
+    this.refreshes = (this.refreshes ?? 0) + 1;
+    return this.identity(s, subject);
   }
   async session(s, a) {
     if (

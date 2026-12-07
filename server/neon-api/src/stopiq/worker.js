@@ -23,9 +23,10 @@ async function deliverBatch({
   fetcher = fetch,
   owner = crypto.randomUUID(),
   random = Math.random,
+  identityOnly = false,
 }) {
   const target = destination(url);
-  const rows = await store.claim(owner, 20);
+  const rows = await store.claim(owner, 20, identityOnly);
   for (const row of rows) {
     let code = "receiver_unavailable",
       status = "pending";
@@ -74,19 +75,54 @@ function startStopiqWorker(options = {}) {
   const sign = options.sign ?? signerFromEnvironment(env);
   const url = destination(env.STOPIQ_OUTBOX_URL).href;
   let busy = false,
-    stopped = false;
+    stopped = false,
+    identityBusy = false,
+    identityPending = false;
+  const report = () =>
+    console.warn(
+      JSON.stringify({
+        component: "stopiq_outbox",
+        code: "worker_unavailable",
+      }),
+    );
+  // Separate bounded lane: ordinary student-sync deliveries cannot block a new revocation nudge.
+  async function nudge() {
+    identityPending = true;
+    if (identityBusy || stopped) return;
+    identityBusy = true;
+    try {
+      while (identityPending && !stopped) {
+        identityPending = false;
+        const count = await deliverBatch({
+          store,
+          sign,
+          url,
+          fetcher: options.fetcher,
+          identityOnly: true,
+        });
+        if (count === 20) identityPending = true;
+      }
+    } catch {
+      report();
+    } finally {
+      identityBusy = false;
+    }
+  }
+  const stopListening = options.listen
+    ? options.listen(() => void nudge())
+    : require("./wakeup").listenIdentityChanges(
+        store.withClient,
+        () => void nudge(),
+      );
   const timer = setInterval(async () => {
+    // Also retry identity rows when a nudge was lost or its immediate attempt failed.
+    void nudge();
     if (busy || stopped) return;
     busy = true;
     try {
       await deliverBatch({ store, sign, url, fetcher: options.fetcher });
     } catch {
-      console.warn(
-        JSON.stringify({
-          component: "stopiq_outbox",
-          code: "worker_unavailable",
-        }),
-      );
+      report();
     } finally {
       busy = false;
     }
@@ -95,6 +131,7 @@ function startStopiqWorker(options = {}) {
   return () => {
     stopped = true;
     clearInterval(timer);
+    stopListening();
   };
 }
 module.exports = { eventPayload, deliverBatch, startStopiqWorker };
