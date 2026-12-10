@@ -461,7 +461,12 @@ class Tx {
         [...values(s), subject],
       )
     )[0];
-    if (driver && !target && (await this.rows('SELECT 1 FROM users WHERE id=$1',[subject])).length) fail(403,'erp_user_ineligible');
+    if (
+      driver &&
+      !target &&
+      (await this.rows("SELECT 1 FROM users WHERE id=$1", [subject])).length
+    )
+      fail(403, "erp_user_ineligible");
     if (
       (!target && !driver) ||
       (driver && role !== "driver") ||
@@ -540,6 +545,28 @@ class Tx {
     )[0].state;
     if (!state) fail(404, "identity_not_found");
     if (state.guardianLinks.length > 20) fail(422, "guardian_limit_exceeded");
+    return state;
+  }
+  async selectIdentity(s, subject) {
+    const state = await this.refreshIdentity(s, subject); // locks the subject counter
+    const [counter] = await this.rows(
+      "SELECT revision FROM stopiq_identity_counters WHERE subject=$1 FOR UPDATE",
+      [subject],
+    );
+    if (Number(counter.revision) > state.revision) {
+      const [next] = await this.rows(
+        "UPDATE stopiq_identity_counters SET revision=revision+1 WHERE subject=$1 RETURNING revision",
+        [subject],
+      );
+      state.revision = Number(next.revision);
+      await this.rows(
+        `UPDATE stopiq_identity_versions SET revision=$4,state=$5::jsonb,updated_at=clock_timestamp()
+        WHERE organization_id=$1 AND branch_id=$2 AND subject=$3`,
+        [...values(s), subject, state.revision, JSON.stringify(state)],
+      );
+    }
+    // Selection is an issuance revision, not a grant mutation. Capability changes
+    // still use refreshIdentity's transactional outbox; no revocation is suppressed.
     return state;
   }
   async session(s, auth, membershipRequired = true) {

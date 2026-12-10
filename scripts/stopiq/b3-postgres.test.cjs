@@ -344,6 +344,7 @@ test(
         assert.deepEqual(await counts(), before);
       },
     );
+    await require('./b5-drill.cjs')({t,c,store,S,OTHER,principal,origin,token,secret,signing});
     await require('./b31-drill.cjs')({t,c,store,S,subject:registered.subject,signing});
     await t.test(
       "revocation and regrant change authority; deactivated ERP users cannot assert",
@@ -379,8 +380,8 @@ test(
         await c.query("UPDATE users SET phone='+15555550124' WHERE id=$1",[driver]);
         assert.equal((await call('/access/grants',{subject:driver,role:'driver',active:true})).status,200);
         await c.query("INSERT INTO auth_sessions(id,user_id,refresh_token_hash,expires_at) VALUES($1,$2,$3,now()+interval '1 day')",[uid(71),driver,hash('synthetic-driver-session')]);
-        const response=await fetch(origin+PREFIX+'/identity/assertions',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+auth.signAccessToken({id:driver},uid(71))},body:JSON.stringify(S)});
-        assert.equal(response.status,403);assert.equal((await response.json()).error.code,'phone_auth_required');
+        const response=await fetch(origin+PREFIX+'/identity/assertions',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+auth.signAccessToken({id:driver},uid(71))},body:JSON.stringify({})});
+        assert.equal(response.status,403);assert.equal((await response.json()).error.code,'no_transport_access');
         await c.query("UPDATE users SET is_active=false WHERE id=$1", [driver]);
         assert.equal((await call('/access/grants',{subject:driver,role:'driver',active:true})).status,403);
         assert.equal((await call('/identity/driver-assertions',{phone:'+15555550124'},S,secret,{'x-stopiq-key-id':'synthetic'})).status,403);

@@ -140,6 +140,25 @@ function mountAccess(
     }),
   );
   router.post(
+    `${root}/identity/driver-option`,
+    handler("driver.option", true, async (tx, s, _p, req) => {
+      exact(req.body, ["phone"]);
+      if (
+        typeof req.body.phone !== "string" ||
+        !/^\+[1-9][0-9]{7,14}$/.test(req.body.phone)
+      )
+        fail(422, "invalid_phone");
+      const identity = await tx.phoneIdentity(s, req.body.phone);
+      const { names, keyFor } = require("./discovery");
+      return {
+        ...s,
+        scopeKey: keyFor(s, identity.subject),
+        ...(await names(tx, s, identity.subject)),
+        roles: ["driver"],
+      };
+    }),
+  );
+  router.post(
     `${root}/identity/driver-assertions`,
     handler("driver.assertion", true, async (tx, s, _p, req) => {
       exact(req.body, ["phone"]);

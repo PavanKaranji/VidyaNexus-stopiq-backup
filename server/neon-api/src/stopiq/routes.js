@@ -247,17 +247,32 @@ function createStopiqRouter(options = {}) {
       return tx.identity(s, checkId(req.params.subject));
     }),
   );
-  router.post(
-    "/identity/assertions",
-    endpoint("assertion", null, async ({ tx, s, auth }) => {
-      await tx.session(s, auth);
-      const identity = await tx.refreshIdentity(s, auth.userId);
-      if (!identity.active) fail(403, "identity_revoked");
-      if (env.STOPIQ_ACCESS_ENABLED === "true" && identity.role === "driver") fail(403,"phone_auth_required");
-      if (!sign) sign = signerFromEnvironment(env);
-      return { assertion: sign("identity", { ...s, identity }) };
-    }),
-  );
+  if (env.STOPIQ_ACCESS_ENABLED === "true") {
+    require("./discovery").mountDiscovery(router, {
+      store,
+      authenticate,
+      addressPolicy,
+      login: options.transportLogin,
+      signIdentity: (data) => {
+        if (!sign) sign = signerFromEnvironment(env);
+        return sign("identity", data);
+      },
+    });
+  } else {
+    router.post(
+      "/identity/assertions",
+      endpoint("assertion", null, async ({ tx, s, auth }) => {
+        await tx.session(s, auth);
+        const identity = await tx.refreshIdentity(s, auth.userId);
+        if (!identity.active) fail(403, "identity_revoked");
+        if (env.STOPIQ_ACCESS_ENABLED === "true" && identity.role === "driver")
+          fail(403, "phone_auth_required");
+        if (!sign) sign = signerFromEnvironment(env);
+        return { assertion: sign("identity", { ...s, identity }) };
+      }),
+    );
+  }
+
   if (env.STOPIQ_ACCESS_ENABLED === "true") {
     require("./access").mountAccess(router, {
       store,
