@@ -56,8 +56,20 @@ test("B5 discovery uses live memberships, hides IDs, rejects forged handles and 
   assert.ok(!("tenantId" in choices.scopes[0]));
   assert.equal(audits, 1);
   assert.equal((await post("assertions", {})).status, 403);
-  for (const field of ["tenantId", "branchId", "role", "subject"])
+  for (const field of ["tenantId", "branchId", "role", "subject"]) {
     assert.equal((await post("assertions", { [field]: "forged" })).status, 422);
+    assert.equal((await post("options", { [field]: "forged" })).status, 422);
+    assert.equal(
+      (
+        await post("login", {
+          email: "synthetic@test.invalid",
+          password: "wrong",
+          [field]: "forged",
+        })
+      ).status,
+      422,
+    );
+  }
   assert.equal(
     (await post("assertions", { scopeKey: keyFor(S, "another-user") })).status,
     403,

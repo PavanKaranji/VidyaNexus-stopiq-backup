@@ -1,6 +1,9 @@
 const { StopiqError, fail, exact, hash, boundedJson } = require("./core");
 const { limiterIp } = require("./ip");
-const { AuthService } = require("../auth_service");
+const { transportLogin } = require("./transport_login");
+const { performance } = require("node:perf_hooks");
+const { setTimeout: delay } = require("node:timers/promises");
+const LOGIN_RESPONSE_FLOOR_MS = 200;
 const { PgAuthStore } = require("../auth_store");
 const keyFor = (s, subject) =>
   hash(JSON.stringify([subject, s.tenantId, s.branchId]));
@@ -57,9 +60,20 @@ function mountDiscovery(
 ) {
   function handler(kind, action) {
     return async (req, res) => {
+      const started = performance.now();
+      const responseFloor = async () => {
+        if (kind === "login")
+          await delay(
+            Math.max(
+              0,
+              LOGIN_RESPONSE_FLOOR_MS - (performance.now() - started),
+            ),
+          );
+      };
       try {
         await store.rate(`ip:${hash(limiterIp(req, addressPolicy))}`, 6000);
         const result = await action(req);
+        await responseFloor();
         res
           .set("Cache-Control", "no-store")
           .type("application/json")
@@ -77,6 +91,7 @@ function mountDiscovery(
           status = 429;
           code = "rate_limited";
         }
+        await responseFloor();
         res
           .status(status)
           .set("Cache-Control", "no-store")
@@ -99,6 +114,7 @@ function mountDiscovery(
     "/identity/login",
     handler("login", async (req) => {
       exact(req.body, ["email", "password"]);
+      await store.rate(`login-ip:${hash(limiterIp(req, addressPolicy))}`, 30);
       await store.transaction((tx) => tx.accessReady());
       if (
         typeof req.body.email !== "string" ||
@@ -113,18 +129,10 @@ function mountDiscovery(
         ? login(req)
         : store.withClient(async (client) => {
             const authStore = new PgAuthStore(client);
-            const user = await authStore.findUserByEmail(
-              req.body.email.trim().toLowerCase(),
-            );
-            const clientType = ["parent", "teacher"].includes(user?.role)
-              ? "mobile"
-              : "web";
-            const result = await new AuthService(authStore).login(req.body, {
-              clientType,
+            return transportLogin(authStore, req.body, {
               ipAddress: limiterIp(req, addressPolicy),
               userAgent: req.headers["user-agent"] ?? null,
             });
-            return { ...result, clientType };
           });
     }),
   );
@@ -172,4 +180,11 @@ function mountDiscovery(
       }),
     );
 }
-module.exports = { mountDiscovery, choices, names, keyFor, publicChoice };
+module.exports = {
+  mountDiscovery,
+  choices,
+  names,
+  keyFor,
+  publicChoice,
+  LOGIN_RESPONSE_FLOOR_MS,
+};
